@@ -21,3 +21,4 @@ Invoke-CourseDocker ($courseCompose + @('up', '-d', '--wait', 'api', 'gateway', 
 & node scripts/course/check.mjs
 if ($LASTEXITCODE -ne 0) { throw 'Course application verification failed' }
 Write-Output 'Course MESH: http://localhost:3400'
+Write-Output 'Acceptance: npm run course:accept:compose (recreates only the course DB container and preserves its volume)'

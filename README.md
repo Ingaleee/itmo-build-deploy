@@ -27,6 +27,12 @@ pwsh -NoProfile -File scripts/course/run.ps1
 52 операции API-контракта, границы модулей и четыре release-state tests.
 Статические проверки прошли. Это не означает выполнение всех лабораторных.
 
+9 октября добавлены переносимые проверки и девять регрессионных тестов,
+автоматическая проверка volume, метрик/dashboard/LogQL/алерта, node exporter
+и недостающий gateway для Kubernetes. Последующие runtime-прогоны ещё нужны.
+Проверка файлов без Docker: `npm run course:verify`.
+Перечень оставшихся доказательств: [CHECKLIST.md](docs/course/CHECKLIST.md).
+
 Новые доказательства: `docs/course/evidence`. Исторические `docs/evidence`
 и остальные исходные документы сохранены вместе с приложением; они относятся
 к MESH-showcase и не засчитываются за новые прогоны.

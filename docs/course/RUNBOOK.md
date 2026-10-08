@@ -19,6 +19,21 @@
 
 ## Приложение и Docker
 
+Проверки файлов доступны и при выключенном Docker:
+
+```powershell
+npm ci --ignore-scripts
+npm run course:verify
+node scripts/course/verify.mjs --infrastructure
+```
+
+Последний вариант дополнительно требует установленных Helm, actionlint и
+Terraform с уже инициализированным provider локального QEMU-модуля. `verify`
+никогда не вызывает Docker, WSL, SSH, Terraform apply или kubectl. Он проверяет
+YAML/JSON, синтаксис скриптов, контракт, TypeScript, unit tests и при наличии
+инструментов Helm render/lint, actionlint и Terraform validate. Синтетические
+digest refs Helm служат только проверке схемы.
+
 ```powershell
 npm ci --ignore-scripts
 npm run typecheck
@@ -46,6 +61,20 @@ Remove-Item Env:API_IMAGE
 Для volume-проверки создать только учебную таблицу, добавить строку, пересоздать
 контейнер `db`, прочитать ту же строку. Остальные сервисы предварительно
 остановить, чтобы проверка не создавала ошибок запросов:
+
+Этот сценарий теперь автоматизирован:
+
+```powershell
+npm run course:accept:compose
+```
+
+Команда проверяет работающие сервисы и HTTP, записывает случайный SQL marker,
+пересоздаёт только course `db`, сравнивает container IDs и читает ту же запись.
+В `finally` удаляет свою запись и возвращает учебные сервисы. Именованные volumes
+сохраняются. JSON результата: `docs/course/evidence/compose-volume.json`, включая
+ID, размер и RepoDigest реально использованных образов. `--start` предварительно
+поднимает стенд и выполняет seed. На текущем компьютере этот новый сценарий
+ещё не запускался. Ниже оставлены отдельные команды для объяснения на защите.
 
 ```powershell
 docker compose --env-file .env.course -f infra/course/compose.yaml stop api worker dispatcher gateway web edge
@@ -250,6 +279,15 @@ Secrets, применяет Terraform namespace, создаёт БД/PVC, вып
 В результате должен появиться `docs/course/evidence/kubernetes.json`.
 Этот стенд из одного узла не доказывает production HA.
 
+Private GHCR требует `course-ghcr` pull Secret: в CI он создаётся из короткоживущего
+`GITHUB_TOKEN` с package-read. При ручном запуске передать подходящий read-packages
+токен через локальную переменную `COURSE_GHCR_TOKEN` и логин `COURSE_GHCR_USER`,
+без записи в Git или report, либо заранее подготовить Secret в своём namespace.
+Не печатать содержимое Secret. Опубликованные digest refs скачивает сам узел;
+в k3d импортируется только локальный PostgreSQL tag. Gateway имеет собственную
+БД и роль; приложение использует ограниченную runtime-роль. Курс выключает
+сканирование файлов (`scanFiles=false`); отдельный ClamAV здесь не развёрнут.
+
 ## Мониторинг и логи
 
 Проверять Compose-вариант после остановки ВМ/кластера, оставив учебный Compose app.
@@ -295,9 +333,70 @@ scale только `deployment/mesh-api` в своём namespace до 0, зат�
 Этот вариант тоже ещё не запускался. `kubernetes-observability.json`
 фиксирует readiness deployments, а scrape и лог-запросы нужно записать отдельно.
 
+Живые проверки теперь выполняются одной командой после развёртывания мониторинга:
+
+```powershell
+node scripts/course/accept-observability.mjs --test-alert
+# Либо для Kubernetes:
+node scripts/course/accept-observability.mjs --kubernetes --test-alert
+```
+
+Проверяются Targets UP, числовые метрики, авторизованный доступ к dashboard,
+datasources и поиск уникального HTTP request marker в Loki. С `--test-alert`
+отключается только учебный API до firing `CourseBackendUnavailable`, проверяется
+доставка в локальный Alertmanager, затем API восстанавливается в `finally` и
+проверяется новый успешный scrape. Без флага проверка алерта не засчитывается.
+Для Kubernetes скрипт сам открывает временные localhost port-forward и закрывает
+их при выходе. Если 34091–34094 заняты ранее открытыми port-forward, завершить
+именно эти учебные процессы перед запуском. Эти acceptance checks ещё не выполнены.
+
+В Kubernetes подготовлен node exporter 1.12.1 из [официального релиза](https://github.com/prometheus/node_exporter/releases/tag/v1.12.1).
+Его DaemonSet находится в отдельном `itmo-build-deploy-metrics`: read-only host
+mounts и hostPID требуют исключения из restricted Pod Security, поэтому namespace
+приложения сохраняет restricted, а exporter namespace допускает такие mounts.
+Сам контейнер работает без root, с read-only filesystem и без capabilities.
+DaemonSet применяется только к явно выбранному учебному k3d context. Такой exporter
+видит Linux-узел и общее ядро среды k3d; эти значения нельзя выдавать за показатели
+Windows или доказательство лимита RAM отдельного pod. Prometheus получает CPU/RAM
+узла, Kubernetes dashboard дополняется двумя панелями. Основание mounts:
+[официальный node_exporter README](https://github.com/prometheus/node_exporter#docker).
+
+Сборщик Kubernetes использует label selector и получает логи всех реплик API,
+а также web/worker/dispatcher/gateway/db. Это исправляет выбор только одного pod.
+Источник и namespace остаются фиксированными. Неуспешное чтение или HTTP отказ Loki
+завершает проверку ошибкой; пустой прогон не создаёт успешное evidence.
+
+## CI и доступный runner
+
+По умолчанию `course.yml` использует Ubuntu 24.04 GitHub-hosted runner. GitHub
+сейчас отклоняет запуск до первой команды из-за billing/лимита; оплаченные ресурсы
+не подключались. Альтернатива, подготовленная в workflow, — отдельный собственный
+Ubuntu 24.04 x64 runner с label `itmo-build-deploy`. Repository variable
+`COURSE_RUNNER` должна содержать JSON:
+
+```json
+["self-hosted", "linux", "x64", "itmo-build-deploy"]
+```
+
+Регистрация runner и изменение variable ещё не выполнялись. Нужна отдельная
+чистая учебная машина: Docker-role job меняет её apt sources и настройки Docker.
+Запускать этот runner в исходном MESH-окружении нельзя. Требуются git, Node 22,
+Python venv, Docker, curl, unzip и kubectl; подробности регистрации даёт GitHub
+в Settings → Actions → Runners. Checkout и .cache этого runner считаются временными;
+важные VM disks туда не переносить.
+
+Workflow запускает проверки и backend tests перед образами, затем проверяет
+Compose и сохранность БД. На main после успешных images и Ansible выполняет
+Kubernetes, мониторинг, LogQL и alert recovery и сохраняет JSON artifacts.
+PR не публикует образы и не запускает main deploy. Успешный pipeline и screenshots
+нужно получить на реальном runner; смена labels сама по себе лабораторную не закрывает.
+
+Для выбора runner использована [официальная документация GitHub](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners).
+
 ## Сдача
 
 Обновить report/evidence только по реальным результатам. Заполнить ФИО и группу.
 Преподавателю нужно уточнить календарную дату, зачёт/экзамен, баллы и допустимость
 GitHub и локальных Terraform ВМ. После зелёного CI завершить PR merge,
 main/develop и выпуск `v0.1.0`. До отдельного указания пользователя GitHub private.
+Пошаговый перечень оставшихся доказательств: [CHECKLIST.md](CHECKLIST.md).

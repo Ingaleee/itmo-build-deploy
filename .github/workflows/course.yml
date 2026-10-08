@@ -11,27 +11,24 @@ concurrency:
   cancel-in-progress: true
 jobs:
   lint:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: '22', cache: npm}
+        with: { node-version: "22", cache: npm }
       - run: npm ci --ignore-scripts
-      - run: npm run typecheck
-      - run: npm run contract:check
-      - run: npm run test:architecture
-      - run: node --test scripts/release-state.test.mjs scripts/release-lock.test.mjs
+      - run: npm run course:verify
       - run: node scripts/course/prepare.mjs
       - run: docker compose --env-file .env.course -f infra/course/compose.yaml config --quiet
   backend:
     needs: lint
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: '22'}
+        with: { node-version: "22" }
       - run: node scripts/course/prepare.mjs
       - run: docker build --target verification -f infra/Dockerfile.api -t itmo-build-deploy-api:tests .
       - run: docker build -f infra/Dockerfile.postgres -t itmo-build-deploy-postgres:0.1.0 .
@@ -48,15 +45,17 @@ jobs:
         run: docker compose --env-file .env.course -f infra/course/compose.yaml down
   images:
     needs: backend
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 25
-    permissions: {contents: read, packages: write}
+    permissions: { contents: read, packages: write }
     outputs:
       api: ${{ steps.api.outputs.digest }}
       web: ${{ steps.web.outputs.digest }}
       postgres: ${{ steps.postgres.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         if: github.event_name != 'pull_request'
@@ -71,6 +70,7 @@ jobs:
           file: infra/Dockerfile.api
           tags: ghcr.io/ingaleee/itmo-build-deploy-api:sha-${{ github.sha }}
           push: ${{ github.event_name != 'pull_request' }}
+          load: true
           labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
           cache-from: type=gha,scope=course-api
           cache-to: type=gha,mode=max,scope=course-api
@@ -81,6 +81,7 @@ jobs:
           file: infra/Dockerfile.web
           tags: ghcr.io/ingaleee/itmo-build-deploy-web:sha-${{ github.sha }}
           push: ${{ github.event_name != 'pull_request' }}
+          load: true
           labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
           cache-from: type=gha,scope=course-web
           cache-to: type=gha,mode=max,scope=course-web
@@ -91,10 +92,31 @@ jobs:
           file: infra/Dockerfile.postgres
           tags: ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-${{ github.sha }}
           push: ${{ github.event_name != 'pull_request' }}
+          load: true
           labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
+      - name: Accept the application and verify persistent data
+        env:
+          API_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-api:sha-${{ github.sha }}
+          WEB_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-web:sha-${{ github.sha }}
+          POSTGRES_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-${{ github.sha }}
+        run: |
+          node scripts/course/prepare.mjs
+          node scripts/course/accept-compose.mjs --start
+      - name: Save Compose acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-compose-${{ github.run_id }}
+          path: |
+            docs/course/evidence/compose.json
+            docs/course/evidence/compose-volume.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: always()
+        run: docker compose --env-file .env.course -f infra/course/compose.yaml down
   ansible:
     needs: lint
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -122,20 +144,30 @@ jobs:
           grep -E 'changed=0.*failed=0' ../../../.cache/lessons-second.txt
           ansible-playbook -i 'localhost,' -c local -b lessons.yml --tags loops
           ansible-playbook -i 'localhost,' -c local -b lessons.yml --skip-tags loops
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml --tags nonexistent
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml --tags vars -e 'lesson_message=extra-vars-wins'
+          grep -q '^extra-vars-wins$' /home/student/itmo-build-deploy-lessons/info.txt
+          if ansible-playbook -i 'localhost,' -c local -b lessons.yml -e 'mode_code=invalid' > ../../../.cache/negative-vars.txt 2>&1; then
+            echo 'Invalid mode_code was unexpectedly accepted'; exit 1
+          fi
+          grep -q 'mode_code must be an octal string' ../../../.cache/negative-vars.txt
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml -e 'mode_code=0640 lesson_root=/home/student/itmo-build-deploy-mode-probe'
   kubernetes:
     if: github.ref == 'refs/heads/main'
     needs: [images, ansible]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 25
-    permissions: {contents: read, packages: read}
+    permissions: { contents: read, packages: read }
     env:
       COURSE_API_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-api@${{ needs.images.outputs.api }}
       COURSE_WEB_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-web@${{ needs.images.outputs.web }}
       COURSE_POSTGRES_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-postgres@${{ needs.images.outputs.postgres }}
+      COURSE_GHCR_USER: ${{ github.actor }}
+      COURSE_GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: '22'}
+        with: { node-version: "22" }
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -153,12 +185,16 @@ jobs:
           docker pull "$COURSE_WEB_IMAGE"
           docker pull "$COURSE_POSTGRES_IMAGE"
           node scripts/course/kubernetes.mjs
+      - name: Accept Kubernetes metrics, logs and alert recovery
+        run: |
+          node scripts/course/kubernetes-observability.mjs
+          node scripts/course/accept-observability.mjs --kubernetes --test-alert
       - name: Save sanitized evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: course-kubernetes-${{ github.run_id }}
-          path: docs/course/evidence/kubernetes.json
+          path: docs/course/evidence/kubernetes*.json
           if-no-files-found: ignore
           retention-days: 14
       - name: Remove only the ephemeral course cluster

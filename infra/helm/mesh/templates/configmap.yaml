@@ -11,6 +11,6 @@ data:
   MESH_PUBLIC_ORIGIN: {{ .Values.publicOrigin | quote }}
   MESH_GATEWAY_URL: {{ .Values.gatewayUrl | quote }}
   MESH_CLAMAV_HOST: {{ .Values.scannerHost | quote }}
-  MESH_SCAN_FILES: "true"
+  MESH_SCAN_FILES: {{ .Values.scanFiles | quote }}
   MESH_PAYOUTS_ENABLED: "false"
   OTEL_TRACES_EXPORTER: none
