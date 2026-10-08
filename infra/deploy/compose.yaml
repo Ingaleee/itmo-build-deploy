@@ -1,4 +1,4 @@
-name: mesh-showcase-release
+name: itmo-build-deploy-release
 
 x-ruby: &ruby
   image: ${API_IMAGE:?Use a release manifest}
@@ -43,7 +43,7 @@ x-ruby: &ruby
 
 services:
   db:
-    image: ${POSTGRES_IMAGE:-mesh-showcase-postgres:patched}
+    image: ${POSTGRES_IMAGE:-itmo-build-deploy-postgres:patched}
     build:
       context: ../..
       dockerfile: infra/Dockerfile.postgres
@@ -92,7 +92,7 @@ services:
     command: ["bundle", "exec", "rails", "db:prepare"]
 
   grants:
-    image: ${POSTGRES_IMAGE:-mesh-showcase-postgres:patched}
+    image: ${POSTGRES_IMAGE:-itmo-build-deploy-postgres:patched}
     profiles: [tools]
     environment:
       PGHOST: db
@@ -138,7 +138,7 @@ services:
     mem_limit: 128m
 
   scanner:
-    image: ${SCANNER_IMAGE:-mesh-showcase-scanner:patched}
+    image: ${SCANNER_IMAGE:-itmo-build-deploy-scanner:patched}
     build:
       context: ../..
       dockerfile: infra/Dockerfile.scanner
@@ -185,7 +185,7 @@ services:
     environment:
       MESH_EDGE_HOST: ${MESH_EDGE_HOST:-localhost}
     ports:
-      - "127.0.0.1:${MESH_HTTPS_PORT:-3243}:8443"
+      - "127.0.0.1:${MESH_HTTPS_PORT:-3443}:8443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

@@ -6,7 +6,7 @@ import path from "node:path";
 
 const token = process.env.MESH_PARTNER_TOKEN_SHOWCASE ?? "";
 if (token.length < 32) throw new Error("Configure a generated partner token.");
-const port = Number(process.env.PORT ?? 3216);
+const port = Number(process.env.PORT ?? 3416);
 const dataDir = process.env.MESH_PARTNER_STORAGE ?? "/data";
 mkdirSync(dataDir, { recursive: true });
 const database = new DatabaseSync(path.join(dataDir, "partner.sqlite"));

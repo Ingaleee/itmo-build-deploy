@@ -25,7 +25,7 @@
     mode: "0700"
   loop:
     - "{{ mesh_runner_directory }}"
-    - /var/lib/mesh-showcase/deployment
+    - /var/lib/itmo-build-deploy/deployment
 - name: Download the pinned runner
   ansible.builtin.get_url:
     url: "https://github.com/actions/runner/releases/download/v{{ mesh_runner_version }}/actions-runner-linux-x64-{{ mesh_runner_version }}.tar.gz"

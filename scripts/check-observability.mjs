@@ -7,8 +7,8 @@ async function read(url) {
   return response.json();
 }
 
-const prometheus = process.env.MESH_PROMETHEUS_URL || "http://localhost:32090";
-const jaeger = process.env.MESH_JAEGER_URL || "http://localhost:32686";
+const prometheus = process.env.MESH_PROMETHEUS_URL || "http://localhost:34090";
+const jaeger = process.env.MESH_JAEGER_URL || "http://localhost:34686";
 const targets = await read(`${prometheus}/api/v1/targets`);
 const apiTarget = targets.data.activeTargets.find((target) => target.labels.job === "mesh");
 assert.ok(apiTarget, "MESH scrape target is missing.");

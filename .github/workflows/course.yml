@@ -1,0 +1,69 @@
+name: ITMO laboratory verification
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: course-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run contract:check
+      - run: npm run test:architecture
+      - run: node --test scripts/release-state.test.mjs scripts/release-lock.test.mjs
+      - run: node scripts/course/prepare.mjs
+      - run: docker compose --env-file .env.course -f infra/course/compose.yaml config --quiet
+  backend:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node scripts/course/prepare.mjs
+      - run: docker build --target verification -f infra/Dockerfile.api -t itmo-build-deploy-api:tests .
+      - run: docker build -f infra/Dockerfile.postgres -t itmo-build-deploy-postgres:0.1.0 .
+      - name: Unit tests and Ruby lint
+        env:
+          API_IMAGE: itmo-build-deploy-api:tests
+        run: |
+          course() { docker compose --env-file .env.course -f infra/course/compose.yaml "$@"; }
+          course up -d --wait db
+          course run --rm -e RAILS_ENV=test -e MESH_INTERVIEW_DEMO=false api bundle exec rails db:prepare
+          course run --rm -e RAILS_ENV=test api bundle exec rspec --format progress
+          course run --rm -e BUNDLE_WITHOUT= api bundle exec rubocop --format simple
+      - if: always()
+        run: docker compose --env-file .env.course -f infra/course/compose.yaml down
+  images:
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile.api
+          tags: itmo-build-deploy-api:0.1.0
+          cache-from: type=gha,scope=course-api
+          cache-to: type=gha,mode=max,scope=course-api
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile.web
+          tags: itmo-build-deploy-web:0.1.0
+          cache-from: type=gha,scope=course-web
+          cache-to: type=gha,mode=max,scope=course-web

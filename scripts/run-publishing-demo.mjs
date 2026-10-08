@@ -8,8 +8,8 @@ const directory = process.env.MESH_EVIDENCE_DIR
   : "docs/evidence/publishing-demo";
 await mkdir(directory, { recursive: true });
 const env = await readFile(process.env.COMPOSE_ENV_FILES ?? ".env", "utf8");
-const port = /^MESH_PARTNER_PORT=(.+)$/m.exec(env)?.[1] ?? "3216";
-const baseURL = process.env.MESH_BASE_URL ?? "http://localhost:3200";
+const port = /^MESH_PARTNER_PORT=(.+)$/m.exec(env)?.[1] ?? "3416";
+const baseURL = process.env.MESH_BASE_URL ?? "http://localhost:3400";
 const token = /^MESH_PARTNER_TOKEN_SHOWCASE=(.+)$/m.exec(env)?.[1];
 if (!token) throw new Error("Prepare the isolated partner credentials first.");
 async function partner(path) {

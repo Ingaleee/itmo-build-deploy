@@ -3,10 +3,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 
-const project = process.env.MESH_DIAGNOSTIC_PROJECT ?? "mesh-showcase";
-if (!["mesh-showcase", "mesh-showcase-release"].includes(project))
+const project = process.env.MESH_DIAGNOSTIC_PROJECT ?? "itmo-build-deploy";
+if (!["itmo-build-deploy", "itmo-build-deploy-release"].includes(project))
   throw new Error("Select only an isolated showcase Compose project.");
-const origin = new URL(process.env.MESH_DIAGNOSTIC_ORIGIN ?? "http://localhost:3200");
+const origin = new URL(process.env.MESH_DIAGNOSTIC_ORIGIN ?? "http://localhost:3400");
 if (
   !["http:", "https:"].includes(origin.protocol) ||
   !["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) ||

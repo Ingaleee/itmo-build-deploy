@@ -2,7 +2,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: mesh-files
-  namespace: mesh-showcase
+  namespace: itmo-build-deploy
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: local-path

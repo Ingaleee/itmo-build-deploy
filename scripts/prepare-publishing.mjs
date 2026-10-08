@@ -8,8 +8,8 @@ let contents = await readFile(file, "utf8");
 const config = {
   MESH_METRICS_TOKEN: randomBytes(48).toString("hex"),
   MESH_PUBLISHING_ENABLED: "true",
-  MESH_PARTNER_ORIGINS: "http://partner:3216",
-  MESH_PARTNER_HTTP_ORIGINS: "http://partner:3216",
+  MESH_PARTNER_ORIGINS: "http://partner:3416",
+  MESH_PARTNER_HTTP_ORIGINS: "http://partner:3416",
   MESH_PARTNER_TOKEN_SHOWCASE: randomBytes(48).toString("hex"),
   MESH_PUBLISHING_FAILPOINTS: "true",
 };

@@ -1,0 +1,21 @@
+---
+- name: Ansible practices 1 through 12, adapted to the coursework VMs
+  hosts: all
+  gather_facts: true
+  vars:
+    lesson_message: 'Playbook variable overrides role defaults'
+  roles:
+    - {role: lesson, tags: [lessons]}
+- name: Verify idempotent files and permissions
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the created file
+      ansible.builtin.stat:
+        path: /home/student/itmo-build-deploy-lessons/info.txt
+      register: lesson_file
+      tags: [verify]
+    - name: Assert file mode
+      ansible.builtin.assert:
+        that: [lesson_file.stat.exists, lesson_file.stat.mode == '0644']
+      tags: [verify]

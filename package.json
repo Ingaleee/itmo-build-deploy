@@ -1,5 +1,5 @@
 {
-  "name": "mesh-platform",
+  "name": "itmo-build-deploy",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -20,7 +20,9 @@
     "demo": "node scripts/demo.mjs",
     "demo:incident": "node scripts/run-showcase-incident.mjs",
     "demo:publishing": "node scripts/run-publishing-demo.mjs",
-    "test:evidence": "node scripts/check-publishing-evidence.mjs"
+    "test:evidence": "node scripts/check-publishing-evidence.mjs",
+    "course:prepare": "node scripts/course/prepare.mjs",
+    "course:check": "node scripts/course/check.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",

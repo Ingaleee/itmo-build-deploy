@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 
-const reachable = "http://127.0.0.1:3212";
-const unavailable = "http://127.0.0.1:3213";
+const reachable = "http://127.0.0.1:3412";
+const unavailable = "http://127.0.0.1:3413";
 const headers = { Host: "mesh.example.test" };
 const request = (base, path) =>
   new Promise((resolve, reject) => {

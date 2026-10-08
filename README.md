@@ -1,3 +1,22 @@
+# ITMO Software Build and Deployment Technologies
+
+Private coursework repository based on MESH-showcase. Source provenance:
+`Ingaleee/MESH-showcase` at `6de4d949e17cf402fa6b836e134efb171c31f055`.
+The source repository and its live containers are separate and unchanged.
+
+Start with [the coursework guide](docs/course/README.md) and
+[the laboratory report](docs/course/REPORT.md). Course evidence is collected
+under `docs/course/evidence`; older `docs/evidence` is inherited history.
+
+```powershell
+npm run course:prepare
+npm run course:check
+```
+
+The application is Rails API, Next.js frontend and PostgreSQL, with workers and
+a payment simulator. No real payment provider is used. All local coursework
+credentials, volumes, image tags and runtime names are separate.
+
 > Это независимый MESH-showcase. Начните с npm run demo и [SHOWCASE.md](SHOWCASE.md). Главный инженерный сценарий — [Integration & Release Lab](docs/publishing-lab.md); [результаты](docs/execution-status.md) отделяют actual runs от подготовленных конфигураций.
 
 # MESH-showcase

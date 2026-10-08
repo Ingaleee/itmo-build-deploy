@@ -7,7 +7,7 @@ const phase = process.argv[2];
 const request = (path) =>
   new Promise((resolve, reject) => {
     const outgoing = httpRequest(
-      `http://127.0.0.1:3214${path}`,
+      `http://127.0.0.1:3414${path}`,
       {
         headers: { Host: "mesh.example.test", Authorization: `Bearer ${state.metrics}` },
       },
@@ -25,7 +25,7 @@ const request = (path) =>
     outgoing.end();
   });
 const prometheus = async (path) => {
-  const response = await fetch(`http://127.0.0.1:3215/api/v1/${path}`, {
+  const response = await fetch(`http://127.0.0.1:3415/api/v1/${path}`, {
     signal: AbortSignal.timeout(6000),
   });
   assert.equal(response.status, 200);

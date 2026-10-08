@@ -62,7 +62,7 @@ async function waitFor(condition) {
 }
 const report = {
   checked_at: new Date().toISOString(),
-  environment: "mesh-showcase development",
+  environment: "itmo-build-deploy development",
   lab_threshold: "queue age >10s for 5s; 5s scrapes",
   success: false,
 };
@@ -74,7 +74,7 @@ const receiptMatches = (status) =>
   );
 try {
   await waitFor(async () => {
-    const target = await (await fetch("http://localhost:32091/api/v1/targets")).json();
+    const target = await (await fetch("http://localhost:34091/api/v1/targets")).json();
     return target.data?.activeTargets.some((row) => row.health === "up");
   });
   report.stopped_at = new Date().toISOString();
@@ -82,7 +82,7 @@ try {
   report.backlog = probe("burst");
   report.http_while_worker_stopped = [];
   for (const route of ["/", "/ready", "/api/v1/session", "/api/v1/projects"]) {
-    const response = await fetch("http://localhost:3200" + route, {
+    const response = await fetch("http://localhost:3400" + route, {
       signal: AbortSignal.timeout(10000),
     });
     report.http_while_worker_stopped.push({ route, status: response.status });
@@ -105,7 +105,7 @@ try {
   report.prometheus_observations = [];
   for (const query of expressions) {
     const data = await (
-      await fetch("http://localhost:32091/api/v1/query?query=" + encodeURIComponent(query))
+      await fetch("http://localhost:34091/api/v1/query?query=" + encodeURIComponent(query))
     ).json();
     assert.equal(data.status, "success");
     assert.ok(data.data.result.length);
