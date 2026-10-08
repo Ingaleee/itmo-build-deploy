@@ -32,5 +32,5 @@ runcmd:
     await writeFile(path.join(root,vm,'meta-data'),`instance-id: itmo-build-deploy-${vm}-${randomBytes(4).toString('hex')}\nlocal-hostname: itmo-build-deploy-${vm}\n`);
   }
 }
-await writeFile('infra/course/terraform/runtime.auto.tfvars',`runtime_path = ${JSON.stringify(root.replaceAll('\\','/'))}\n`);
+await writeFile('infra/course/terraform/runtime.auto.tfvars',`runtime_path = ${JSON.stringify(root.replaceAll('\\','/'))}\n${process.platform === 'win32' ? '' : 'docker_host = "unix:///var/run/docker.sock"\n'}`);
 console.log('Prepared SSH keys and cloud-init for isolated QEMU Ubuntu guests; runtime material is ignored by Git.');

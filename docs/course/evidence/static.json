@@ -1,0 +1,78 @@
+{
+  "checked_at": "2026-10-08T20:10:00.188834+00:00",
+  "revision": "424d3b1c9a53f9609a69a2915c098bfa211df6ef",
+  "worktree_dirty": true,
+  "environment": "Windows, static file validation only",
+  "checks": [
+    {
+      "name": "YAML/JSON parsing",
+      "status": "passed",
+      "yaml_files": 16
+    },
+    {
+      "name": "Node syntax: check.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: collect-logs.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: gitverse.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: kubernetes-observability.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: kubernetes.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: prepare-observability.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: prepare-vms.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: prepare.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "GitHub workflows actionlint",
+      "status": "passed"
+    },
+    {
+      "name": "Helm lint (synthetic digests, not runtime)",
+      "status": "passed"
+    },
+    {
+      "name": "Helm render including migration and ingress",
+      "status": "passed"
+    },
+    {
+      "name": "Terraform QEMU configuration validate",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax: infra/course/vm-entrypoint.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax: scripts/course/registry-certificates.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Git diff whitespace",
+      "status": "passed"
+    },
+    {
+      "name": "Actual course runtime credentials absent from publishable files",
+      "status": "passed"
+    }
+  ],
+  "scope": "No Docker, VM, Kubernetes cluster, Ansible execution, scrape, log ingestion or remote CI success is established by these checks."
+}

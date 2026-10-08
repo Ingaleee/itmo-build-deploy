@@ -1,0 +1,54 @@
+{
+  "checked_at": "2026-10-08T20:10:45.437709+00:00",
+  "repository": {
+    "url": "https://github.com/Ingaleee/itmo-build-deploy",
+    "private": true,
+    "default_branch": "main"
+  },
+  "pull_request": {
+    "url": "https://github.com/Ingaleee/itmo-build-deploy/pull/1",
+    "state": "open",
+    "base": "develop",
+    "head": "feature/course-labs",
+    "revision": "424d3b1c9a53f9609a69a2915c098bfa211df6ef"
+  },
+  "runs": [
+    {
+      "id": 37833077596,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "revision": "424d3b1c9a53f9609a69a2915c098bfa211df6ef",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37833077596"
+    },
+    {
+      "id": 37832882686,
+      "name": "MESH verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "revision": "6de4d949e17cf402fa6b836e134efb171c31f055",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37832882686"
+    }
+  ],
+  "check_annotations": [
+    {
+      "name": "images",
+      "conclusion": "skipped",
+      "messages": []
+    },
+    {
+      "name": "backend",
+      "conclusion": "skipped",
+      "messages": []
+    },
+    {
+      "name": "lint",
+      "conclusion": "failure",
+      "messages": [
+        "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+        "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+      ]
+    }
+  ],
+  "scope": "GitHub visibility, branches and run status only; no successful CI or deployment established."
+}
