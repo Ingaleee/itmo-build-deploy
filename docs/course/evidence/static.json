@@ -1,68 +1,103 @@
 {
-  "checked_at": "2026-10-08T20:10:00.188834+00:00",
-  "revision": "424d3b1c9a53f9609a69a2915c098bfa211df6ef",
+  "checked_at": "2026-10-08T22:31:36.340Z",
+  "revision": "87406ea3cd444dac6ad671eaa837649487eba01b",
   "worktree_dirty": true,
-  "environment": "Windows, static file validation only",
+  "worktree_note": "At validation start the only tracked change was generated docs/course/evidence/static.json. Application code, scripts and configuration matched revision 87406ea3cd444dac6ad671eaa837649487eba01b; the evidence update is recorded separately.",
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Native file and unit checks; no infrastructure execution",
   "checks": [
     {
-      "name": "YAML/JSON parsing",
+      "name": "YAML/JSON syntax, Compose isolation and CI dependency gates",
       "status": "passed",
-      "yaml_files": 16
+      "yaml_files": 17
     },
     {
-      "name": "Node syntax: check.mjs",
+      "name": "Node syntax scripts\\course\\accept-compose.mjs",
       "status": "passed"
     },
     {
-      "name": "Node syntax: collect-logs.mjs",
+      "name": "Node syntax scripts\\course\\accept-observability.mjs",
       "status": "passed"
     },
     {
-      "name": "Node syntax: gitverse.mjs",
+      "name": "Node syntax scripts\\course\\check.mjs",
       "status": "passed"
     },
     {
-      "name": "Node syntax: kubernetes-observability.mjs",
+      "name": "Node syntax scripts\\course\\collect-logs.mjs",
       "status": "passed"
     },
     {
-      "name": "Node syntax: kubernetes.mjs",
+      "name": "Node syntax scripts\\course\\common.mjs",
       "status": "passed"
     },
     {
-      "name": "Node syntax: prepare-observability.mjs",
+      "name": "Node syntax scripts\\course\\config-validation.mjs",
       "status": "passed"
     },
     {
-      "name": "Node syntax: prepare-vms.mjs",
+      "name": "Node syntax scripts\\course\\config-validation.test.mjs",
       "status": "passed"
     },
     {
-      "name": "Node syntax: prepare.mjs",
+      "name": "Node syntax scripts\\course\\gateway-dependency.mjs",
       "status": "passed"
     },
     {
-      "name": "GitHub workflows actionlint",
+      "name": "Node syntax scripts\\course\\gitverse.mjs",
       "status": "passed"
     },
     {
-      "name": "Helm lint (synthetic digests, not runtime)",
+      "name": "Node syntax scripts\\course\\kubernetes-observability.mjs",
       "status": "passed"
     },
     {
-      "name": "Helm render including migration and ingress",
+      "name": "Node syntax scripts\\course\\kubernetes.mjs",
       "status": "passed"
     },
     {
-      "name": "Terraform QEMU configuration validate",
+      "name": "Node syntax scripts\\course\\log-forwarder.mjs",
       "status": "passed"
     },
     {
-      "name": "Shell syntax: infra/course/vm-entrypoint.sh",
+      "name": "Node syntax scripts\\course\\log-forwarder.test.mjs",
       "status": "passed"
     },
     {
-      "name": "Shell syntax: scripts/course/registry-certificates.sh",
+      "name": "Node syntax scripts\\course\\prepare-observability.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\prepare-vms.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\prepare.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\verify.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "check-contract.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "check-boundaries.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Release and course regression tests",
+      "status": "passed"
+    },
+    {
+      "name": "TypeScript web",
+      "status": "passed"
+    },
+    {
+      "name": "TypeScript partner",
       "status": "passed"
     },
     {
@@ -70,9 +105,38 @@
       "status": "passed"
     },
     {
-      "name": "Actual course runtime credentials absent from publishable files",
+      "name": "Helm lint (synthetic digests)",
+      "status": "passed"
+    },
+    {
+      "name": "Helm render (synthetic digests)",
+      "status": "passed"
+    },
+    {
+      "name": "Rendered Kubernetes probes, digest refs, Secrets and HTTPS routing",
+      "status": "passed"
+    },
+    {
+      "name": "GitHub workflows actionlint",
+      "status": "passed"
+    },
+    {
+      "name": "Terraform QEMU configuration validate",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax infra/course/vm-entrypoint.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax scripts/course/registry-certificates.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Private course credentials excluded from publishable files",
       "status": "passed"
     }
   ],
-  "scope": "No Docker, VM, Kubernetes cluster, Ansible execution, scrape, log ingestion or remote CI success is established by these checks."
+  "skipped": [],
+  "scope": "No Docker, Ubuntu guest, Ansible apply, live Kubernetes, scrape, log ingestion or remote CI success is established."
 }

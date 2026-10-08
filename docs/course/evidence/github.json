@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-08T20:10:45.437709+00:00",
+  "checked_at": "2026-10-08T22:32:02.176342+00:00",
   "repository": {
     "url": "https://github.com/Ingaleee/itmo-build-deploy",
     "private": true,
@@ -10,9 +10,25 @@
     "state": "open",
     "base": "develop",
     "head": "feature/course-labs",
-    "revision": "424d3b1c9a53f9609a69a2915c098bfa211df6ef"
+    "revision": "87406ea3cd444dac6ad671eaa837649487eba01b"
   },
   "runs": [
+    {
+      "id": 37853932213,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "revision": "87406ea3cd444dac6ad671eaa837649487eba01b",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37853932213"
+    },
+    {
+      "id": 37837630636,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "revision": "552e3d150f4af2313e4ec9e5e95bc3b6b8f7637d",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37837630636"
+    },
     {
       "id": 37833077596,
       "name": "ITMO laboratory verification",
@@ -32,7 +48,7 @@
   ],
   "check_annotations": [
     {
-      "name": "images",
+      "name": "kubernetes",
       "conclusion": "skipped",
       "messages": []
     },
@@ -42,11 +58,20 @@
       "messages": []
     },
     {
+      "name": "images",
+      "conclusion": "skipped",
+      "messages": []
+    },
+    {
+      "name": "ansible",
+      "conclusion": "skipped",
+      "messages": []
+    },
+    {
       "name": "lint",
       "conclusion": "failure",
       "messages": [
-        "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
-        "\"The ubuntu-latest label will migrate to Ubuntu 26 beginning October 19, 2026. For more information, see https://github.com/actions/runner-images/issues/14748\""
+        "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
       ]
     }
   ],
