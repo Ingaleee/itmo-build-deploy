@@ -1,0 +1,12 @@
+{
+  "checked_at": "2026-10-09T08:36:36.547Z",
+  "revision": "d35fb796e6aeb1784b8f9c71d4fc26aee510f02a",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Ubuntu VM1",
+  "repository": "git@github.com:Ingaleee/itmo-build-deploy.git",
+  "clone_confirmed": true,
+  "authentication": "Repository-scoped read-only deploy key; GitHub server keys retrieved over authenticated HTTPS",
+  "scope": "Actual clone/fetch/checkout on the guest; private deploy key never exported."
+}

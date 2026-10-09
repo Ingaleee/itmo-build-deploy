@@ -1,0 +1,61 @@
+{
+  "checked_at": "2026-10-09T08:15:19.634Z",
+  "revision": "9f896632f01031fece450120805d4a2a01843814",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "QEMU Ubuntu VM1; Ansible executed inside the guest with ansible_connection=local",
+  "checks": [
+    {
+      "name": "docker-first",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "docker-second",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "lessons-first",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "lessons-second",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "tags-loops",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "skip-loops",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "tags-none",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "extra-vars",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "mode-permissions",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "invalid-parameter",
+      "status": "passed",
+      "local_connection": true
+    }
+  ],
+  "scope": "Docker role, idempotence, variables, conditions, loops, tags and expected invalid-input rejection."
+}

@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-10-09T09:28:42.643Z",
+  "revision": "795b750bf77f5acdb62b5df0eed925bfaf29a029",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "namespace": "itmo-build-deploy-iac-probe-1791538103480",
+  "environment": "An independently generated empty namespace inside only the course k3d cluster",
+  "apply_summary": "Apply complete! Resources: 3 added, 0 changed, 0 destroyed.\u001b[0m",
+  "second_plan_exitcode": 0,
+  "destroy_summary": "Destroy complete! Resources: 3 destroyed.\u001b[0m",
+  "deleted": true,
+  "scope": "Creation, no-change plan and deletion of three probe resources. The application namespace and its data were preserved."
+}

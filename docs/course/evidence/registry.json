@@ -1,0 +1,27 @@
+{
+  "checked_at": "2026-10-09T08:36:15.182Z",
+  "revision": "d35fb796e6aeb1784b8f9c71d4fc26aee510f02a",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Two separate Ubuntu QEMU guests with independent Docker daemons",
+  "checks": [
+    {
+      "registry": "registry.itmo.test:35443",
+      "image": "registry.itmo.test:35443/itmo-build-deploy-probe:0.1.0",
+      "digest": "registry.itmo.test:35443/itmo-build-deploy-probe@sha256:568941c58b5d7ae70614480df9fb95aca5d2819729708e7a109216d615e65ae0",
+      "source_vm": "vm1",
+      "destination_vm": "vm2",
+      "executed": true
+    },
+    {
+      "registry": "gitverse.ru",
+      "image": "gitverse.ru/ingale/itmo-build-deploy-probe:0.1.0",
+      "digest": "gitverse.ru/ingale/itmo-build-deploy-probe@sha256:568941c58b5d7ae70614480df9fb95aca5d2819729708e7a109216d615e65ae0",
+      "source_vm": "vm1",
+      "destination_vm": "vm2",
+      "executed": true
+    }
+  ],
+  "scope": "Own Registry uses verified TLS and authentication; GitVerse publication originates on VM1; VM2 pulls and executes both artifacts."
+}

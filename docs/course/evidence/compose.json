@@ -1,7 +1,8 @@
 {
-  "checked_at": "2026-10-08T19:20:31.290Z",
-  "revision": "6de4d949e17cf402fa6b836e134efb171c31f055",
-  "environment": "Windows Docker Desktop, isolated coursework Compose",
+  "checked_at": "2026-10-09T07:33:07.676Z",
+  "revision": "fda6d6434a60188e5e69c3b8319996385b367086",
+  "worktree_dirty": true,
+  "environment": "win32, isolated coursework Compose",
   "project": "itmo-build-deploy-course",
   "http_checks": [
     {
@@ -54,7 +55,5 @@
       "health": ""
     }
   ],
-  "scope": "Application run on Docker Desktop; this does not establish a separate Ubuntu VM or remote deployment.",
-  "worktree_dirty": true,
-  "source_note": "Observed run occurred before the course changes were committed. The revision is the upstream application HEAD; the worktree contained course isolation/config changes. This note was added retrospectively from the recorded Git status, without rerunning Docker."
+  "scope": "Application HTTP and service readiness; this does not establish a separate Ubuntu VM or remote deployment."
 }
