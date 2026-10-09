@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { requireDockerMemory } from "./resource-guard.mjs";
-import { requireCourseRoot, redact, waitFor } from "./common.mjs";
+import { requireCourseRoot, redact, waitFor, sourceInfo } from "./common.mjs";
 import { gatewayObjects } from "./gateway-dependency.mjs";
 import { configureCourseProvider } from "./terraform-provider.mjs";
 await requireCourseRoot();
@@ -470,7 +470,7 @@ await writeFile(
   JSON.stringify(
     {
       checked_at: new Date().toISOString(),
-      revision,
+      ...sourceInfo(),
       environment: "Single-node k3d course cluster",
       namespace,
       images,

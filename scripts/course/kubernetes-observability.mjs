@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import path from "node:path";
-import { requireCourseRoot } from "./common.mjs";
+import { requireCourseRoot, sourceInfo } from "./common.mjs";
 await requireCourseRoot();
 const namespace = "itmo-build-deploy-course";
 const kubeconfig = path.resolve(".cache/course/kubeconfig.local");
@@ -31,6 +31,7 @@ const secret = JSON.parse(kube(["get", "secret", "mesh-runtime", "-o", "json"]))
 const token = Buffer.from(secret.data.MESH_METRICS_TOKEN, "base64").toString();
 const prometheus = `global:
   scrape_interval: 5s
+  evaluation_interval: 5s
 rule_files: [/etc/course/alerts.yml]
 alerting:
   alertmanagers:
@@ -193,6 +194,9 @@ for (const component of components) {
   const name = "course-" + component.name;
   // app=mesh permits metrics traffic through the existing application policy.
   const labels = { app: "mesh", component: name };
+  const configurationHash = createHash("sha256")
+    .update(component.configs.map(([name, type]) => kube(["get", type.toLowerCase(), name, "-o", "json"])).join("\n"))
+    .digest("hex");
   const volumes = [
     { name: "data", persistentVolumeClaim: { claimName: "course-observability" } },
     { name: "tmp", emptyDir: { sizeLimit: "128Mi" } },
@@ -217,7 +221,7 @@ for (const component of components) {
       strategy: { type: "Recreate" },
       selector: { matchLabels: labels },
       template: {
-        metadata: { labels },
+        metadata: { labels, annotations: { "course/configuration-sha256": configurationHash } },
         spec: {
           automountServiceAccountToken: false,
           securityContext: {
@@ -313,6 +317,7 @@ await writeFile(
   JSON.stringify(
     {
       checked_at: new Date().toISOString(),
+      ...sourceInfo(),
       namespace,
       services: components.map((c) => ({ name: "course-" + c.name, image: c.image, port: c.port })),
       scope:
