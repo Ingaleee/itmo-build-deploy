@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { requireDockerMemory } from "./resource-guard.mjs";
 import { requireCourseRoot, redact, waitFor } from "./common.mjs";
 import { gatewayObjects } from "./gateway-dependency.mjs";
+import { configureCourseProvider } from "./terraform-provider.mjs";
 await requireCourseRoot();
 const redactions = [];
 const cluster = "itmo-build-deploy-course";
@@ -91,6 +92,7 @@ await writeFile(kubeconfig, run("k3d", ["kubeconfig", "get", cluster]).stdout, {
 for (const image of Object.values(images).filter((ref) => !ref.includes("@sha256:")))
   run("k3d", ["image", "import", image, "--cluster", cluster]);
 const tf = ["-chdir=infra/terraform/namespace"];
+await configureCourseProvider();
 run("terraform", [...tf, "init", "-input=false"]);
 const variables = [
   "-var=kube_context=" + context,
@@ -213,7 +215,7 @@ apply({
               },
             ],
             resources: {
-              requests: { cpu: "100m", memory: "128Mi" },
+              requests: { cpu: "50m", memory: "128Mi" },
               limits: { cpu: "1", memory: "384Mi" },
             },
             readinessProbe: {
@@ -321,6 +323,9 @@ const args = [
   "--set-string",
   "publicOrigin=https://itmo-build-deploy.localhost:3443",
 ];
+// Small course guests have one vCPU. Keep production chart defaults unchanged.
+for (const component of ["api", "web", "worker", "dispatcher"])
+  args.push("--set-string", `${component}.resources.requests.cpu=50m`);
 if (imagePullSecrets.length) args.push("--set", "imagePullSecrets[0].name=course-ghcr");
 const migrationName = "mesh-migration-" + revision.slice(0, 8);
 const preflight = run("helm", [
@@ -402,7 +407,8 @@ apply({
 apply({
   apiVersion: "networking.k8s.io/v1",
   kind: "Ingress",
-  metadata: { name: "course" },
+  // Traefik otherwise ranks PathPrefix(`/`) above short exact paths by rule length.
+  metadata: { name: "course", annotations: { "traefik.ingress.kubernetes.io/router.priority": "100" } },
   spec: {
     ingressClassName: "traefik",
     tls: [{ hosts: ["itmo-build-deploy.localhost"], secretName: "course-tls" }],
@@ -415,7 +421,6 @@ apply({
             ["/ready", "Exact", "mesh-api"],
             ["/up", "Exact", "mesh-api"],
             ["/cable", "Prefix", "mesh-api"],
-            ["/", "Prefix", "mesh-web"],
           ].map(([pathname, pathType, name]) => ({
             path: pathname,
             pathType,
@@ -424,6 +429,19 @@ apply({
         },
       },
     ],
+  },
+});
+apply({
+  apiVersion: "networking.k8s.io/v1",
+  kind: "Ingress",
+  metadata: { name: "course-web", annotations: { "traefik.ingress.kubernetes.io/router.priority": "10" } },
+  spec: {
+    ingressClassName: "traefik",
+    tls: [{ hosts: ["itmo-build-deploy.localhost"], secretName: "course-tls" }],
+    rules: [{ host: "itmo-build-deploy.localhost", http: { paths: [{
+      path: "/", pathType: "Prefix",
+      backend: { service: { name: "mesh-web", port: { number: 3000 } } },
+    }] } }],
   },
 });
 for (const route of ["/", "/ready", "/api/v1/session"]) {

@@ -9,7 +9,7 @@ if ($LASTEXITCODE -ne 0) { throw 'VM preparation failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Hypervisor image build failed' }
 & $Terraform -chdir=infra/course/terraform init -input=false
 if ($LASTEXITCODE -ne 0) { throw 'Terraform init failed' }
-& $Terraform -chdir=infra/course/terraform plan -input=false -out=course.tfplan
+& $Terraform -chdir=infra/course/terraform plan -input=false -var=launch_guests=true -out=course.tfplan
 if ($LASTEXITCODE -ne 0) { throw 'Terraform plan failed' }
 & $Terraform -chdir=infra/course/terraform apply -input=false course.tfplan
 if ($LASTEXITCODE -ne 0) { throw 'Terraform apply failed' }

@@ -7,6 +7,7 @@ terraform {
 provider "docker" { host = var.docker_host }
 variable "docker_host" { default = "npipe:////./pipe/docker_engine" }
 variable "runtime_path" { type = string }
+variable "launch_guests" { default = true }
 resource "docker_network" "lab" { name = "itmo-build-deploy-vms" }
 resource "docker_image" "qemu" {
   name         = "itmo-build-deploy-vm:0.1.0"
@@ -19,11 +20,14 @@ resource "docker_container" "vm" {
     vm1 = { memory = 2048, ssh = 3421, registry = 35441, web = 3430 }
     vm2 = { memory = 1536, ssh = 3422, registry = 35443, web = 3432 }
   }
-  name     = "itmo-build-deploy-${each.key}"
-  hostname = "itmo-build-deploy-${each.key}"
-  image    = docker_image.qemu.image_id
-  env      = ["VM_NAME=${each.key}", "VM_MEMORY=${each.value.memory}"]
-  memory   = each.value.memory + 256
+  name        = "itmo-build-deploy-${each.key}"
+  hostname    = "itmo-build-deploy-${each.key}"
+  image       = docker_image.qemu.image_id
+  env         = ["VM_NAME=${each.key}", "VM_MEMORY=${each.value.memory}"]
+  memory      = each.value.memory + 256
+  memory_swap = 2 * (each.value.memory + 256)
+  start       = var.launch_guests
+  must_run    = var.launch_guests
   volumes {
     host_path      = var.runtime_path
     container_path = "/lab"

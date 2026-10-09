@@ -35,7 +35,7 @@ export function gatewayObjects(apiImage, imagePullSecrets) {
                 ports: [{ name: "http", containerPort: 3102 }],
                 readinessProbe: { httpGet: { path: "/health", port: "http" }, periodSeconds: 3 },
                 resources: {
-                  requests: { cpu: "100m", memory: "128Mi" },
+                  requests: { cpu: "50m", memory: "128Mi" },
                   limits: { cpu: "1", memory: "256Mi" },
                 },
                 securityContext: {

@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: npm }
-      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --registry=https://registry.npmjs.org --no-audit --no-fund
       - run: npm run course:verify
       - run: node scripts/course/prepare.mjs
       - run: docker compose --env-file .env.course -f infra/course/compose.yaml config --quiet
@@ -40,7 +40,7 @@ jobs:
           course up -d --wait db
           course run --rm -e RAILS_ENV=test -e MESH_INTERVIEW_DEMO=false api bundle exec rails db:prepare
           course run --rm -e RAILS_ENV=test -e MESH_INTERVIEW_DEMO=false api bundle exec rspec --format progress
-          course run --rm -e BUNDLE_WITHOUT= api bundle exec rubocop --format simple
+          course run --rm -e BUNDLE_WITHOUT= api bundle exec rubocop --no-parallel --format simple
       - if: always()
         run: docker compose --env-file .env.course -f infra/course/compose.yaml down
   images:
@@ -165,7 +165,7 @@ jobs:
     timeout-minutes: 25
     permissions: { contents: read, packages: read }
     env:
-      COURSE_CLUSTER_MEMORY_MIB: ${{ vars.COURSE_CLUSTER_MEMORY_MIB || '4096' }}
+      COURSE_CLUSTER_MEMORY_MIB: ${{ vars.COURSE_CLUSTER_MEMORY_MIB || '3072' }}
       COURSE_API_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-api@${{ needs.images.outputs.api }}
       COURSE_WEB_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-web@${{ needs.images.outputs.web }}
       COURSE_POSTGRES_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-postgres@${{ needs.images.outputs.postgres }}

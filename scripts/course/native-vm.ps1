@@ -22,7 +22,8 @@ if (Test-Path $courseMetadata) {
             Write-Output "$VMName panic stopped; disk and diagnostic backup retained"
             exit 0
         }
-        & ssh -o BatchMode=yes -o ConnectTimeout=30 -o "UserKnownHostsFile=$courseRoot/.cache/course/vms/known_hosts" -i "$courseRoot/.cache/course/vms/id_ed25519" -p $coursePort student@127.0.0.1 'sudo shutdown -h now'
+        $courseKnownHosts='UserKnownHostsFile="'+($courseRoot.Replace('\','/')+'/.cache/course/vms/known_hosts')+'"'
+        & ssh -o BatchMode=yes -o ConnectTimeout=30 -o $courseKnownHosts -i "$courseRoot/.cache/course/vms/id_ed25519" -p $coursePort student@127.0.0.1 'sudo shutdown -h now'
         if ($LASTEXITCODE -ne 0) {throw 'Guest shutdown failed; no process was forcibly terminated'}
         if (-not $courseProcess.WaitForExit(60000)) {throw 'Guest has not shut down yet'}
         Write-Output "$VMName shut down cleanly"

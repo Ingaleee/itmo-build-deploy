@@ -236,7 +236,7 @@ for (const component of components) {
               ports: [{ name: "http", containerPort: component.port }],
               securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } },
               resources: {
-                requests: { cpu: "100m", memory: "128Mi" },
+                requests: { cpu: "25m", memory: "128Mi" },
                 limits: { cpu: "1", memory: component.memory + "Mi" },
               },
               readinessProbe: {
