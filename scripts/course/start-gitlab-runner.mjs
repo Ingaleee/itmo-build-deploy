@@ -33,6 +33,8 @@ mkdir -p /home/student/gitlab-runner
 cat > /home/student/gitlab-runner/config.toml <<'COURSE_CONFIG'
 ${config}COURSE_CONFIG
 cd /home/student/gitlab-runner
+# Keep config.toml private, but let non-root containers read checked-out sources.
+umask 022
 exec gitlab-runner run --config config.toml --working-directory /home/student/gitlab-runner
 `;
 console.log("GitLab project runner starting in isolated Ubuntu; keep this process open until jobs finish.");

@@ -54,7 +54,8 @@ images:
     - |
       set -eu
       for component in api web postgres; do
-        ref="$CI_REGISTRY_IMAGE/itmo-build-deploy-$component:sha-$CI_COMMIT_SHA"
+        repository="$CI_REGISTRY_IMAGE/itmo-build-deploy-$component"
+        ref="$repository:sha-$CI_COMMIT_SHA"
         docker build -f "infra/Dockerfile.$component" -t "$ref" .
         docker push "$ref"
         case "$component" in
@@ -62,7 +63,11 @@ images:
           web) name=COURSE_WEB_IMAGE;;
           postgres) name=COURSE_POSTGRES_IMAGE;;
         esac
-        digest=$(docker inspect "$ref" --format '{{index .RepoDigests 0}}')
+        digest=$(docker inspect "$ref" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "$repository@" | head -n 1)
+        case "$digest" in
+          "$repository"@sha256:*) ;;
+          *) echo 'The pushed GitLab repository digest is missing' >&2; exit 1;;
+        esac
         printf '%s=%s\n' "$name" "$digest" >> course-images.env
       done
     - |
