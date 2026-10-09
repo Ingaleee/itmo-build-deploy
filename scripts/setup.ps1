@@ -23,4 +23,4 @@ Invoke-MeshCommand -Arguments @('compose', 'run', '--rm', '--no-deps', 'web', 'n
 Invoke-MeshCommand -Arguments @('compose', 'run', '--rm', 'api', 'bin/rails', 'db:prepare')
 Invoke-MeshCommand -Arguments @('compose', 'run', '--rm', 'api', 'bin/rails', 'db:seed')
 Invoke-MeshCommand -Arguments @('compose', '--profile', 'files', 'up', '-d', 'api', 'gateway', 'worker', 'dispatcher', 'web', 'edge')
-Write-Host 'MESH: http://localhost:3200'
+Write-Host 'MESH: http://localhost:3400'

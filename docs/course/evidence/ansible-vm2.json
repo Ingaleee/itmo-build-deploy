@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-10-09T08:08:31.138Z",
+  "revision": "9f896632f01031fece450120805d4a2a01843814",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Ubuntu vm2",
+  "checks": [
+    {
+      "name": "docker-first",
+      "status": "passed",
+      "local_connection": true
+    },
+    {
+      "name": "docker-second",
+      "status": "passed",
+      "local_connection": true
+    }
+  ],
+  "scope": "Docker role executed locally twice; second application changed=0."
+}

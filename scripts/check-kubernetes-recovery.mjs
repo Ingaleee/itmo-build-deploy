@@ -10,9 +10,9 @@ const prefix = [
   "--kubeconfig",
   path.resolve(".cache/kubernetes/config"),
   "--context",
-  "k3d-mesh-showcase",
+  "k3d-itmo-build-deploy",
   "-n",
-  "mesh-showcase",
+  "itmo-build-deploy",
 ];
 function run(program, args, input) {
   const result = spawnSync(program, args, {
@@ -85,7 +85,7 @@ async function probe(phase) {
 }
 const report = {
   checked_at: new Date().toISOString(),
-  context: "k3d-mesh-showcase",
+  context: "k3d-itmo-build-deploy",
   success: false,
   scope:
     "One local node, separate databases and private PVC; controlled synthetic events. API liveness/readiness during DB outage and worker drain are measured, not physical HA or production SLO.",
@@ -109,7 +109,7 @@ try {
   report.worker_recovery = await probe("drain");
   assert.deepEqual(report.worker_recovery.effects_per_event, [1]);
   report.database_stopped_at = new Date().toISOString();
-  docker(["stop", "mesh-showcase-db-1"]);
+  docker(["stop", "itmo-build-deploy-db-1"]);
   report.api_while_database_down = await waitFor(() => {
     const state = snapshot();
     return state.length === 2 && state.every((row) => row.ready === "False") && state;
@@ -123,7 +123,7 @@ try {
     report.api_after_liveness_cycles.map((row) => [row.uid, row.restarts]),
     report.api_before.map((row) => [row.uid, row.restarts]),
   );
-  docker(["start", "mesh-showcase-db-1"]);
+  docker(["start", "itmo-build-deploy-db-1"]);
   report.api_restored = await waitFor(() => {
     const state = snapshot();
     return state.length === 2 && state.every((row) => row.ready === "True") && state;
@@ -134,7 +134,7 @@ try {
   report.failure = error.message;
   throw error;
 } finally {
-  docker(["start", "mesh-showcase-db-1"]);
+  docker(["start", "itmo-build-deploy-db-1"]);
   kubectl(["scale", "deployment/mesh-worker", "--replicas=1"]);
   await writeFile(directory + "/recovery.json", JSON.stringify(report, null, 2) + "\n");
 }

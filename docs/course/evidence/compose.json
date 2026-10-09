@@ -1,0 +1,59 @@
+{
+  "checked_at": "2026-10-09T07:33:07.676Z",
+  "revision": "fda6d6434a60188e5e69c3b8319996385b367086",
+  "worktree_dirty": true,
+  "environment": "win32, isolated coursework Compose",
+  "project": "itmo-build-deploy-course",
+  "http_checks": [
+    {
+      "route": "/",
+      "status": 200
+    },
+    {
+      "route": "/ready",
+      "status": 200
+    },
+    {
+      "route": "/api/v1/session",
+      "status": 200
+    }
+  ],
+  "services": [
+    {
+      "service": "api",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "db",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "dispatcher",
+      "state": "running",
+      "health": ""
+    },
+    {
+      "service": "edge",
+      "state": "running",
+      "health": ""
+    },
+    {
+      "service": "gateway",
+      "state": "running",
+      "health": ""
+    },
+    {
+      "service": "web",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "worker",
+      "state": "running",
+      "health": ""
+    }
+  ],
+  "scope": "Application HTTP and service readiness; this does not establish a separate Ubuntu VM or remote deployment."
+}

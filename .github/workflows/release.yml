@@ -78,7 +78,7 @@ jobs:
           for key in ("API_DIGEST", "WEB_DIGEST", "POSTGRES_DIGEST", "CLAMAV_DIGEST"):
               assert re.fullmatch(r"sha256:[0-9a-f]{64}", os.environ[key])
           release = {
-              "schema_version": 2, "project": "mesh-showcase-release",
+              "schema_version": 2, "project": "itmo-build-deploy-release",
               "revision": os.environ["REVISION"], "working_tree_dirty": False,
               "images": {
                   "api": os.environ["PREFIX"] + "-api@" + os.environ["API_DIGEST"],

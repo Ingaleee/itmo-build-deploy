@@ -1,8 +1,8 @@
 variable "namespace" {
   type    = string
-  default = "mesh-showcase"
+  default = "itmo-build-deploy"
   validation {
-    condition     = can(regex("^mesh-showcase(?:-[a-z0-9-]+)?$", var.namespace))
+    condition     = can(regex("^itmo-build-deploy(?:-[a-z0-9-]+)?$", var.namespace))
     error_message = "Use an isolated showcase namespace."
   }
 }

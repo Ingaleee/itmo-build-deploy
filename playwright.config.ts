@@ -11,7 +11,7 @@ export default defineConfig({
     ["json", { outputFile: `${process.env.MESH_EVIDENCE_DIR ?? "docs/evidence"}/playwright.json` }],
   ],
   use: {
-    baseURL: process.env.MESH_BASE_URL ?? "http://localhost:3200",
+    baseURL: process.env.MESH_BASE_URL ?? "http://localhost:3400",
     channel:
       process.env.PLAYWRIGHT_CHANNEL ?? (process.platform === "win32" ? "msedge" : "chromium"),
     headless: true,

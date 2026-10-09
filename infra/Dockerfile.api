@@ -7,8 +7,10 @@ RUN bundle install --jobs 4
 
 FROM dependencies AS verification
 ENV BUNDLE_WITHOUT="" RAILS_ENV=test
+RUN apk add --no-cache postgresql18-client
 RUN bundle install --jobs 4
 COPY apps/api/ ./
+COPY infra/runtime-role.sql /infra/runtime-role.sql
 CMD ["bundle", "exec", "rspec"]
 
 FROM dependencies AS build

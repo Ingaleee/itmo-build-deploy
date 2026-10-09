@@ -51,12 +51,12 @@ function Start-LabWorker {
 function Remove-LabResources {
   $id = $script:taskLab.id
   if ($id -notmatch '^[a-f0-9]{12}$' -or $script:taskLab.database -ne "mesh_lab_$id" -or
-      $script:taskLab.prefix -ne "mesh-showcase-architecture-$id" -or $script:taskLab.volume -ne "mesh-showcase-architecture-files-$id" -or
-      $script:taskLab.restore_volume -ne "mesh-showcase-architecture-restore-files-$id") { throw 'Invalid cleanup target.' }
+      $script:taskLab.prefix -ne "itmo-build-deploy-architecture-$id" -or $script:taskLab.volume -ne "itmo-build-deploy-architecture-files-$id" -or
+      $script:taskLab.restore_volume -ne "itmo-build-deploy-architecture-restore-files-$id") { throw 'Invalid cleanup target.' }
   $containers = & docker ps -aq --filter "label=mesh.lab=$($script:taskLab.id)"
   foreach ($container in $containers) {
     $name = & docker inspect $container --format '{{.Name}}'
-    if ($name -notmatch "^/mesh-showcase-architecture-$id-(api|prometheus|worker|dispatcher|restore-worker|restore-dispatcher)$") {
+    if ($name -notmatch "^/itmo-build-deploy-architecture-$id-(api|prometheus|worker|dispatcher|restore-worker|restore-dispatcher)$") {
       throw 'Refusing to remove an unrelated container.'
     }
     Invoke-LabDocker -Arguments @('rm', '-f', '-v', $container)
@@ -81,8 +81,8 @@ if ($Step -in @('All', 'Prepare')) {
   New-Item -ItemType Directory -Force $taskDirectory | Out-Null
   New-Item -ItemType Directory -Force 'docs/evidence/showcase-architecture-lab' | Out-Null
   $script:taskLab = [ordered]@{
-    id = $id; status = 'active'; database = "mesh_lab_$id"; prefix = "mesh-showcase-architecture-$id"
-    volume = "mesh-showcase-architecture-files-$id"; restore_volume = "mesh-showcase-architecture-restore-files-$id"
+    id = $id; status = 'active'; database = "mesh_lab_$id"; prefix = "itmo-build-deploy-architecture-$id"
+    volume = "itmo-build-deploy-architecture-files-$id"; restore_volume = "itmo-build-deploy-architecture-restore-files-$id"
     state_path = "/workspace/.cache/architecture-lab/$id/fixtures.json"
     backup_path = "/workspace/.cache/architecture-lab/$id/backup"
     secret = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')

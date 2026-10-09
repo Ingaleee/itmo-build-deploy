@@ -1,0 +1,42 @@
+{
+  "checked_at": "2026-10-09T07:32:47.028Z",
+  "revision": "fda6d6434a60188e5e69c3b8319996385b367086",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Isolated coursework Docker Compose",
+  "project": "itmo-build-deploy-course",
+  "db_container_before": "d5a183a11f43f3bc2d6905aa9bc6813e3788e539f6555f77df75627b6ece2853",
+  "db_container_after": "77f38adfc716eb2e755d4da9d086b95f8121fbd952472f29295466d41413ff12",
+  "data_preserved": true,
+  "images": [
+    {
+      "service": "api",
+      "reference": "itmo-build-deploy-api:0.1.0",
+      "id": "sha256:abf97bd31cfebd6a9bc4225775622441dc2f11ccf40d72be930c57cf947527dc",
+      "size_bytes": 98668221,
+      "repo_digests": [
+        "itmo-build-deploy-api@sha256:abf97bd31cfebd6a9bc4225775622441dc2f11ccf40d72be930c57cf947527dc"
+      ]
+    },
+    {
+      "service": "web",
+      "reference": "itmo-build-deploy-web:0.1.0",
+      "id": "sha256:3087a71e1b125b17e49099a17bdfb051e83af647bc2bc26fad4d32783541e626",
+      "size_bytes": 118520695,
+      "repo_digests": [
+        "itmo-build-deploy-web@sha256:3087a71e1b125b17e49099a17bdfb051e83af647bc2bc26fad4d32783541e626"
+      ]
+    },
+    {
+      "service": "db",
+      "reference": "itmo-build-deploy-postgres:0.1.0",
+      "id": "sha256:91966bf2fd24361fc4be420fa9de81fc7161b1ea266f8342a946d4baa1f77eef",
+      "size_bytes": 123077182,
+      "repo_digests": [
+        "itmo-build-deploy-postgres@sha256:91966bf2fd24361fc4be420fa9de81fc7161b1ea266f8342a946d4baa1f77eef"
+      ]
+    }
+  ],
+  "scope": "A unique SQL probe survived actual DB container recreation with the named volume retained."
+}

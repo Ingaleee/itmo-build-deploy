@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-10-09T09:02:14.907Z",
+  "revision": "5ee259e792cbd160368f82051d1566a45dc32726",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Local k3d namespace, policies and quota",
+  "detailed_exitcode": 0,
+  "checks": [
+    "Apply created namespace with restricted pod security",
+    "Namespace network policy and quota are managed",
+    "Second plan contains no changes"
+  ],
+  "scope": "This proves local Kubernetes IaC. No cloud VM was provisioned."
+}

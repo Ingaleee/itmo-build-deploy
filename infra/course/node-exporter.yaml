@@ -1,0 +1,71 @@
+# Apply only to the explicit k3d-itmo-build-deploy-course context.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: itmo-build-deploy-metrics
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: course-node-exporter
+  namespace: itmo-build-deploy-metrics
+spec:
+  selector:
+    matchLabels: { app: course-node-exporter }
+  template:
+    metadata:
+      labels: { app: course-node-exporter }
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: { kubernetes.io/os: linux }
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: node-exporter
+          image: quay.io/prometheus/node-exporter:v1.12.1
+          args:
+            # k3d replaces its hostPath meminfo with a two-line cgroup limit stub.
+            # Kernel CPU/memory counters in the pod's /proc describe the Linux host.
+            - --path.procfs=/proc
+            - --path.sysfs=/host/sys
+            - --path.rootfs=/host/root
+            - --collector.disable-defaults
+            - --collector.cpu
+            - --collector.meminfo
+            - --collector.filesystem
+            - --collector.loadavg
+            - --collector.uname
+            - --collector.time
+          ports: [{ name: metrics, containerPort: 9100 }]
+          readinessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 100m, memory: 96Mi }
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: sys, mountPath: /host/sys, readOnly: true }
+            - { name: root, mountPath: /host/root, readOnly: true }
+      volumes:
+        - name: sys
+          hostPath: { path: /sys, type: Directory }
+        - name: root
+          hostPath: { path: /, type: Directory }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: course-node-exporter
+  namespace: itmo-build-deploy-metrics
+spec:
+  selector: { app: course-node-exporter }
+  ports: [{ name: metrics, port: 9100, targetPort: metrics }]

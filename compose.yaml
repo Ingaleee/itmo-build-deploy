@@ -1,7 +1,7 @@
-name: mesh-showcase
+name: itmo-build-deploy
 
 x-ruby: &ruby
-  image: mesh-showcase-ruby-dev:local
+  image: itmo-build-deploy-ruby-dev:local
   build:
     context: .
     dockerfile: infra/Dockerfile.ruby-dev
@@ -28,7 +28,7 @@ x-ruby: &ruby
     MESH_PUBLISHING_FAILPOINTS: ${MESH_PUBLISHING_FAILPOINTS:-false}
     MESH_PAYOUTS_ENABLED: ${MESH_PAYOUTS_ENABLED:-true}
     RAILS_LOG_TO_STDOUT: "1"
-    MESH_PUBLIC_ORIGIN: http://localhost:${MESH_WEB_PORT:-3200}
+    MESH_PUBLIC_ORIGIN: http://localhost:${MESH_WEB_PORT:-3400}
     MESH_SCAN_FILES: ${MESH_SCAN_FILES:-false}
     MESH_CLAMAV_HOST: scanner
     MESH_METRICS_TOKEN: ${MESH_METRICS_TOKEN:?Run prepare-publishing.mjs}
@@ -40,7 +40,7 @@ x-ruby: &ruby
 
 services:
   db:
-    image: mesh-showcase-postgres:patched
+    image: itmo-build-deploy-postgres:patched
     build:
       context: .
       dockerfile: infra/Dockerfile.postgres
@@ -61,7 +61,7 @@ services:
     <<: *ruby
     command: ["bundle", "exec", "rails", "server", "-b", "0.0.0.0", "-p", "3000"]
     ports:
-      - "127.0.0.1:${MESH_API_PORT:-3201}:3000"
+      - "127.0.0.1:${MESH_API_PORT:-3401}:3000"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://localhost:3000/ready"]
       interval: 5s
@@ -84,7 +84,7 @@ services:
       GATEWAY_DATABASE_URL: postgres://mesh:mesh_development@db:5432/mesh_gateway
     command: ["bundle", "exec", "puma", "-b", "tcp://0.0.0.0:3102", "../gateway/config.ru"]
     ports:
-      - "127.0.0.1:${MESH_GATEWAY_PORT:-3202}:3102"
+      - "127.0.0.1:${MESH_GATEWAY_PORT:-3402}:3102"
 
   web:
     image: node:22-bookworm-slim
@@ -113,7 +113,7 @@ services:
   edge:
     image: caddy:2.11.7-alpine
     ports:
-      - "127.0.0.1:${MESH_WEB_PORT:-3200}:80"
+      - "127.0.0.1:${MESH_WEB_PORT:-3400}:80"
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
@@ -124,7 +124,7 @@ services:
 
   partner:
     profiles: ["publishing"]
-    image: mesh-showcase-partner:local
+    image: itmo-build-deploy-partner:local
     build:
       context: .
       dockerfile: infra/Dockerfile.partner
@@ -139,7 +139,7 @@ services:
       MESH_PARTNER_TOKEN_SHOWCASE: ${MESH_PARTNER_TOKEN_SHOWCASE:?Run prepare-publishing.mjs}
       MESH_PUBLISHING_FAILPOINTS: ${MESH_PUBLISHING_FAILPOINTS:-false}
       MESH_PARTNER_CALLBACK_ORIGIN: http://api:3000
-    ports: ["127.0.0.1:${MESH_PARTNER_PORT:-3216}:3216"]
+    ports: ["127.0.0.1:${MESH_PARTNER_PORT:-3416}:3416"]
     mem_limit: 128m
     pids_limit: 64
     healthcheck:
@@ -148,14 +148,14 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://localhost:3216/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+          "fetch('http://localhost:3416/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
         ]
       interval: 5s
       timeout: 5s
       retries: 12
 
   scanner:
-    image: mesh-showcase-scanner:patched
+    image: itmo-build-deploy-scanner:patched
     build:
       context: .
       dockerfile: infra/Dockerfile.scanner
@@ -167,7 +167,7 @@ services:
     image: jaegertracing/jaeger:2.22.0
     profiles: ["observability"]
     ports:
-      - "127.0.0.1:32686:16686"
+      - "127.0.0.1:34686:16686"
 
   prometheus:
     image: prom/prometheus:v3.15.0
@@ -176,7 +176,7 @@ services:
       - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infra/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports:
-      - "127.0.0.1:32090:9090"
+      - "127.0.0.1:34090:9090"
 
 volumes:
   database:

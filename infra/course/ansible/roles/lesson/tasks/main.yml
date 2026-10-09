@@ -1,0 +1,47 @@
+---
+- name: Validate role parameters (practice 8)
+  ansible.builtin.assert:
+    that:
+      - mode_code is defined
+      - mode_code is match('^0[0-7]{3}$')
+      - lesson_root is match('^/home/student/itmo-build-deploy-')
+    fail_msg: "mode_code must be an octal string such as 0644 and lesson_root must name the course directory"
+  tags: [always]
+- name: Create the lesson directory (practices 3-5)
+  ansible.builtin.file:
+    path: "{{ lesson_root }}"
+    state: directory
+    mode: "0755"
+  tags: [files]
+- name: Render the variable and fact demonstration (practices 6-7)
+  ansible.builtin.copy:
+    dest: "{{ lesson_root }}/info.txt"
+    content: "{{ lesson_message }}\n{{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}\n"
+    mode: "{{ mode_code }}"
+  tags: [files, vars]
+- name: Run a condition using facts and membership (practice 9)
+  ansible.builtin.copy:
+    dest: "{{ lesson_root }}/condition.txt"
+    content: "Ubuntu host condition passed\n"
+    mode: "{{ mode_code }}"
+  when:
+    - ansible_facts.distribution in ['Ubuntu', 'Debian']
+    - ansible_facts.memtotal_mb | int > 512
+    - mode_code is defined
+  tags: [conditions]
+- name: Create multiple files (practice 10)
+  ansible.builtin.copy:
+    dest: "{{ lesson_root }}/{{ item }}.txt"
+    content: "{{ item }}\n"
+    mode: "{{ mode_code }}"
+  with_items: [one, two, three]
+  tags: [loops]
+- name: Cartesian product (practice 11)
+  ansible.builtin.copy:
+    dest: "{{ lesson_root }}/{{ item.0 }}-{{ item.1 }}.txt"
+    content: "{{ item.0 }} {{ item.1 }}\n"
+    mode: "{{ mode_code }}"
+  with_nested:
+    - [frontend, backend]
+    - [dev, prod]
+  tags: [loops, nested]

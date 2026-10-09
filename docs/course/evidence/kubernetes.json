@@ -1,0 +1,53 @@
+{
+  "checked_at": "2026-10-09T08:51:53.569Z",
+  "revision": "d35fb796e6aeb1784b8f9c71d4fc26aee510f02a",
+  "environment": "Single-node k3d course cluster",
+  "namespace": "itmo-build-deploy-course",
+  "images": {
+    "api": "gitverse.ru/ingale/itmo-build-deploy-api@sha256:abf97bd31cfebd6a9bc4225775622441dc2f11ccf40d72be930c57cf947527dc",
+    "web": "gitverse.ru/ingale/itmo-build-deploy-web@sha256:3087a71e1b125b17e49099a17bdfb051e83af647bc2bc26fad4d32783541e626",
+    "postgres": "itmo-build-deploy-postgres:0.1.0"
+  },
+  "pods": [
+    {
+      "name": "db-748454cff7-n855x",
+      "phase": "Running"
+    },
+    {
+      "name": "mesh-api-7f54fcb56f-gd2tp",
+      "phase": "Running"
+    },
+    {
+      "name": "mesh-api-7f54fcb56f-kflwv",
+      "phase": "Running"
+    },
+    {
+      "name": "mesh-dispatcher-97d46d766-crwnm",
+      "phase": "Running"
+    },
+    {
+      "name": "mesh-gateway-69f9b646c5-tdg2w",
+      "phase": "Running"
+    },
+    {
+      "name": "mesh-migration-d35fb796-gttcs",
+      "phase": "Succeeded"
+    },
+    {
+      "name": "mesh-web-75c85c84b-fd6vg",
+      "phase": "Running"
+    },
+    {
+      "name": "mesh-worker-5c6d84f478-xqlxz",
+      "phase": "Running"
+    }
+  ],
+  "checks": [
+    "Helm rollout",
+    "ConfigMap/Secret refs",
+    "migration job",
+    "least-privilege SQL grants",
+    "Ingress HTTPS 200 with pinned course certificate"
+  ],
+  "scope": "Local Kubernetes acceptance; not high availability or an external production service."
+}

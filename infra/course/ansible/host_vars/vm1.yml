@@ -1,0 +1,2 @@
+---
+lesson_message: 'Host variable overrides group_vars; playbook vars still win'

@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 await access("SHOWCASE.md");
-assert.ok(process.cwd().endsWith("MESH-showcase"));
+assert.ok(process.cwd().endsWith("itmo-build-deploy"));
 const directory = ".cache/kubernetes";
 await mkdir(directory, { recursive: true });
 function docker(args, input) {
@@ -26,9 +26,9 @@ function docker(args, input) {
 }
 const address = docker([
   "inspect",
-  "mesh-showcase-db-1",
+  "itmo-build-deploy-db-1",
   "--format",
-  '{{(index .NetworkSettings.Networks "mesh-showcase_default").IPAddress}}',
+  '{{(index .NetworkSettings.Networks "itmo-build-deploy_default").IPAddress}}',
 ]).trim();
 assert.match(address, /^172\.25\.\d{1,3}\.\d{1,3}$/);
 const file = path.join(directory, "runtime.env");
@@ -115,8 +115,8 @@ await writeFile(
   JSON.stringify(
     {
       kubeconfig_path: path.resolve(directory, "config").replaceAll("\\", "/"),
-      kube_context: "k3d-mesh-showcase",
-      namespace: "mesh-showcase",
+      kube_context: "k3d-itmo-build-deploy",
+      namespace: "itmo-build-deploy",
     },
     null,
     2,
@@ -124,7 +124,7 @@ await writeFile(
 );
 console.log(
   JSON.stringify({
-    environment: "mesh-showcase local k3d",
+    environment: "itmo-build-deploy local k3d",
     databases: ["mesh_kubernetes", "mesh_kubernetes_queue"],
     role: "mesh_showcase_kubernetes_runtime",
     database_address: address,

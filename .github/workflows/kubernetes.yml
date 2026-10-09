@@ -66,4 +66,4 @@ jobs:
           retention-days: 30
       - name: Remove this isolated cluster
         if: always()
-        run: k3d cluster delete mesh-acceptance
+        run: k3d cluster delete itmo-build-deploy-acceptance

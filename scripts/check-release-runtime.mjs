@@ -3,14 +3,14 @@ import { spawnSync } from "node:child_process";
 import { access, readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
-assert.ok(process.cwd().endsWith("MESH-showcase"));
+assert.ok(process.cwd().endsWith("itmo-build-deploy"));
 await access("SHOWCASE.md");
 const directory = process.env.MESH_EVIDENCE_DIR ?? "docs/evidence/publishing-release";
 await mkdir(directory, { recursive: true });
 const state = path.resolve(process.env.MESH_DEPLOYMENT_STATE ?? ".cache/deployment");
 const manifest = JSON.parse(await readFile(path.join(state, "current.json"), "utf8"));
 assert.equal(manifest.schema_version, 2);
-assert.equal(manifest.project, "mesh-showcase-release");
+assert.equal(manifest.project, "itmo-build-deploy-release");
 const compose = [
   "compose",
   "--env-file",
@@ -82,7 +82,7 @@ const snapshot = () =>
     "schema_version",
   );
 const before = snapshot();
-const baseTag = "mesh-showcase-rollback-base:" + manifest.images.web.slice(-16);
+const baseTag = "itmo-build-deploy-rollback-base:" + manifest.images.web.slice(-16);
 run("docker", ["tag", manifest.images.web, baseTag]);
 assert.equal(
   run("docker", ["image", "inspect", baseTag, "--format", "{{.Id}}"]).stdout.trim(),
@@ -90,13 +90,13 @@ assert.equal(
 );
 run(
   "docker",
-  ["build", "-t", "mesh-showcase-web:exit42", "-f", "-", "."],
+  ["build", "-t", "itmo-build-deploy-web:exit42", "-f", "-", "."],
   "FROM " + baseTag + '\nENTRYPOINT []\nCMD ["node", "-e", "process.exit(42)"]\n',
 );
 const badImage = run("docker", [
   "image",
   "inspect",
-  "mesh-showcase-web:exit42",
+  "itmo-build-deploy-web:exit42",
   "--format",
   "{{.Id}}",
 ]).stdout.trim();

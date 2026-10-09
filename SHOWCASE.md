@@ -1,3 +1,9 @@
+# Coursework copy of MESH-showcase
+
+Use `docs/course/README.md` for current coursework commands and results.
+This is a separate private copy. The material below describes the source
+showcase and its historical verification, not a new run of this course copy.
+
 # MESH-showcase
 
 Независимая копия Ruby backend и Next.js frontend для инженерной демонстрации. Основной продукт — соседний MESH. Здесь свои credentials, cookies, PostgreSQL, storage и Docker projects; исходники основного продукта этой работой не менялись.
