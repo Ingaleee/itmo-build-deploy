@@ -29,7 +29,7 @@ async function files(directory) {
   return result;
 }
 const yamlFiles = (await files("infra/course")).filter((f) => /\.ya?ml$/.test(f));
-yamlFiles.push(".github/workflows/course.yml");
+yamlFiles.push(".github/workflows/course.yml", ".gitlab-ci.yml");
 for (const file of yamlFiles) {
   for (const doc of parseAllDocuments(await readFile(file, "utf8"), { merge: true })) {
     if (doc.errors.length) throw doc.errors[0];

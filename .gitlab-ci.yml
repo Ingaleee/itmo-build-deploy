@@ -1,0 +1,91 @@
+# Optional literal GitLab variant of the RPD. Requires a separate trusted shell runner.
+stages: [verify, test, build, deploy]
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"'
+default:
+  tags: [itmo-build-deploy]
+  before_script:
+    - node --version
+    - docker info --format '{{.Name}}'
+verify:
+  stage: verify
+  script:
+    - npm ci --ignore-scripts --registry=https://registry.npmjs.org --no-audit --no-fund
+    - npm run course:verify
+backend:
+  stage: test
+  needs: [verify]
+  resource_group: itmo-build-deploy
+  script:
+    - node scripts/course/prepare.mjs
+    - docker build -f infra/Dockerfile.postgres -t itmo-build-deploy-postgres:0.1.0 .
+    - node scripts/course/backend-check.mjs
+  after_script:
+    - node scripts/course/cleanup-ci.mjs
+  artifacts:
+    when: always
+    paths: [docs/course/evidence/backend.json]
+    expire_in: 14 days
+images:
+  stage: build
+  needs: [backend]
+  resource_group: itmo-build-deploy
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"'
+  script:
+    - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
+    - |
+      set -eu
+      for component in api web postgres; do
+        ref="$CI_REGISTRY_IMAGE/itmo-build-deploy-$component:sha-$CI_COMMIT_SHA"
+        docker build -f "infra/Dockerfile.$component" -t "$ref" .
+        docker push "$ref"
+        case "$component" in
+          api) name=COURSE_API_IMAGE;;
+          web) name=COURSE_WEB_IMAGE;;
+          postgres) name=COURSE_POSTGRES_IMAGE;;
+        esac
+        digest=$(docker inspect "$ref" --format '{{index .RepoDigests 0}}')
+        printf '%s=%s\n' "$name" "$digest" >> course-images.env
+      done
+  after_script:
+    - docker logout "$CI_REGISTRY"
+  artifacts:
+    reports:
+      dotenv: course-images.env
+    expire_in: 14 days
+deploy:
+  stage: deploy
+  needs:
+    - job: images
+      artifacts: true
+  resource_group: itmo-build-deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  variables:
+    COURSE_CLUSTER_MEMORY_MIB: "3072"
+  script:
+    - |
+      set -eu
+      mkdir -p .cache/course
+      export GITHUB_PATH="$PWD/.cache/course/tools.path"
+      bash scripts/ci-tools.sh
+      export PATH="$PWD/.cache/tools-linux:$PWD/.cache/tools-linux/linux-amd64:$PATH"
+      curl -fsSL https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64 -o .cache/tools-linux/k3d
+      printf '%s  %s\n' 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0 .cache/tools-linux/k3d | sha256sum --check --status
+      chmod +x .cache/tools-linux/k3d
+      export COURSE_GHCR_USER="$CI_REGISTRY_USER" COURSE_GHCR_TOKEN="$CI_REGISTRY_PASSWORD" COURSE_REGISTRY_HOST="$CI_REGISTRY"
+      node scripts/course/kubernetes.mjs
+      node scripts/course/accept-kubernetes.mjs
+      node scripts/course/kubernetes-observability.mjs
+      node scripts/course/accept-observability.mjs --kubernetes --test-alert
+  after_script:
+    - k3d cluster delete itmo-build-deploy-course
+  artifacts:
+    when: always
+    paths: [docs/course/evidence/kubernetes*.json]
+    expire_in: 14 days

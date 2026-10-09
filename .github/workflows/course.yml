@@ -2,6 +2,7 @@ name: ITMO laboratory verification
 on:
   push:
     branches: [main, develop]
+    paths-ignore: ["docs/**", "output/**", "README.md"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -42,11 +43,11 @@ jobs:
           course run --rm -e RAILS_ENV=test -e MESH_INTERVIEW_DEMO=false api bundle exec rspec --format progress
           course run --rm -e BUNDLE_WITHOUT= api bundle exec rubocop --no-parallel --format simple
       - if: always()
-        run: docker compose --env-file .env.course -f infra/course/compose.yaml down
+        run: node scripts/course/cleanup-ci.mjs
   images:
     needs: backend
     runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions: { contents: read, packages: write }
     outputs:
       api: ${{ steps.api.outputs.digest }}
@@ -57,6 +58,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - uses: docker/setup-buildx-action@v3
+        with:
+          name: itmo-build-deploy-ci
+          keep-state: true
       - uses: docker/login-action@v3
         if: github.event_name != 'pull_request'
         with:
@@ -72,8 +76,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           load: true
           labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
-          cache-from: type=gha,scope=course-api
-          cache-to: type=gha,mode=max,scope=course-api
       - uses: docker/build-push-action@v6
         id: web
         with:
@@ -83,8 +85,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           load: true
           labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
-          cache-from: type=gha,scope=course-web
-          cache-to: type=gha,mode=max,scope=course-web
       - uses: docker/build-push-action@v6
         id: postgres
         with:
@@ -113,7 +113,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - if: always()
-        run: docker compose --env-file .env.course -f infra/course/compose.yaml down
+        run: node scripts/course/cleanup-ci.mjs
   ansible:
     needs: lint
     runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}

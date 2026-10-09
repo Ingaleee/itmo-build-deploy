@@ -13,8 +13,8 @@ try {
   if (error.code !== "ENOENT") throw error;
   const secret = () => randomBytes(32).toString("hex");
   const values = {
-    COMPOSE_PROJECT_NAME: process.env.GITHUB_RUN_ID
-      ? `itmo-build-deploy-ci-${process.env.GITHUB_RUN_ID}`
+    COMPOSE_PROJECT_NAME: (process.env.GITHUB_RUN_ID || process.env.CI_PIPELINE_ID)
+      ? `itmo-build-deploy-ci-${process.env.GITHUB_RUN_ID || process.env.CI_PIPELINE_ID}`
       : "itmo-build-deploy-course",
     COURSE_VERSION: "0.1.0",
     COURSE_WEB_PORT: "3400",

@@ -112,7 +112,7 @@ if (process.env.COURSE_GHCR_TOKEN) {
     kind: "Secret",
     metadata: { name: "course-ghcr" },
     type: "kubernetes.io/dockerconfigjson",
-    stringData: { ".dockerconfigjson": JSON.stringify({ auths: { "ghcr.io": { auth } } }) },
+    stringData: { ".dockerconfigjson": JSON.stringify({ auths: { [process.env.COURSE_REGISTRY_HOST || "ghcr.io"]: { auth } } }) },
   });
   imagePullSecrets.push({ name: "course-ghcr" });
 } else if (Object.values(images).some((ref) => ref.startsWith("ghcr.io/"))) {
