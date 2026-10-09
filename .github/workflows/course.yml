@@ -121,11 +121,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Ansible on the ephemeral Ubuntu VM
+        if: runner.environment != 'self-hosted'
         run: |
           python3 -m venv .cache/course-ansible
           .cache/course-ansible/bin/pip install ansible-core==2.19.8
           echo "$PWD/.cache/course-ansible/bin" >> "$GITHUB_PATH"
       - name: Apply Docker role locally and check idempotence
+        if: runner.environment != 'self-hosted'
         shell: bash
         run: |
           set -o pipefail
@@ -133,6 +135,7 @@ jobs:
           ansible-playbook -i 'localhost,' -c local infra/ansible/lab.yml | tee .cache/docker-role-second.txt
           grep -E 'changed=0.*failed=0' .cache/docker-role-second.txt
       - name: Execute exercises and tag selection
+        if: runner.environment != 'self-hosted'
         shell: bash
         run: |
           set -o pipefail
@@ -152,6 +155,9 @@ jobs:
           fi
           grep -q 'mode_code must be an octal string' ../../../.cache/negative-vars.txt
           ansible-playbook -i 'localhost,' -c local -b lessons.yml -e 'mode_code=0640 lesson_root=/home/student/itmo-build-deploy-mode-probe'
+      - name: Execute local role and exercises on the separate course Ubuntu guest
+        if: runner.environment == 'self-hosted'
+        run: node scripts/course/ansible-local.mjs
   kubernetes:
     if: github.ref == 'refs/heads/main'
     needs: [images, ansible]

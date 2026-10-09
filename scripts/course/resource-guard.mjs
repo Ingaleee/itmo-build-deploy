@@ -1,4 +1,5 @@
 import { freemem } from "node:os";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { run } from "./common.mjs";
@@ -8,6 +9,11 @@ export function requireDockerMemory(minimumMiB) {
   assert.equal(daemon.OSType, "linux", "The course requires a Linux Docker daemon");
   let available = freemem();
   let source = "Linux host MemAvailable";
+  if (process.platform === "linux") {
+    const match = readFileSync("/proc/meminfo", "utf8").match(/^MemAvailable:\s+(\d+) kB$/m);
+    assert.ok(match, "Linux memory information is unavailable");
+    available = Number(match[1]) * 1024;
+  }
   if (process.platform === "win32") {
     assert.match(daemon.OperatingSystem, /Docker Desktop/, "Check remote daemon memory separately");
     const memory = run("wsl", ["-d", "docker-desktop", "--", "cat", "/proc/meminfo"]).stdout;

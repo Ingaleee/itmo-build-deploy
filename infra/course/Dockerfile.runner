@@ -14,4 +14,4 @@ RUN curl -fsSL --retry 3 https://github.com/actions/runner/releases/download/v2.
     && tar -xzf /tmp/runner.tar.gz && rm /tmp/runner.tar.gz
 ENV RUNNER_ALLOW_RUNAS_ROOT=1
 # Use a repository-scoped, one-job JIT configuration mounted outside Git.
-ENTRYPOINT ["bash", "-c", "exec ./run.sh --jitconfig \"$(cat /run/secrets/course-runner-jit)\""]
+ENTRYPOINT ["bash", "-c", "if [ -f /run/secrets/course-vm-key ]; then cp /run/secrets/course-vm-key /tmp/course-vm-key; chmod 600 /tmp/course-vm-key; fi; exec ./run.sh --jitconfig \"$(cat /run/secrets/course-runner-jit)\""]

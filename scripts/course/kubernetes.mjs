@@ -71,6 +71,8 @@ if (!existing.some((c) => c.name === cluster)) {
     "rancher/k3s:v1.35.5-k3s1",
     "--servers-memory",
     "4096m",
+    "--api-port",
+    "127.0.0.1:3444",
     "--port",
     "127.0.0.1:3440:80@loadbalancer",
     "--port",
