@@ -3,13 +3,19 @@
   hosts: all
   become: true
   gather_facts: true
+  vars:
+    docker_daemon_config: >-
+      {{ {'bip':'172.29.241.1/24','default-address-pools':[{'base':'172.30.128.0/17','size':24}],
+          'log-driver':'local','log-opts':{'max-size':'10m','max-file':'3'},'live-restore':true}
+         if ansible_facts.hostname == 'itmo-build-deploy-ci'
+         else {'log-driver':'local','log-opts':{'max-size':'10m','max-file':'3'},'live-restore':true} }}
   pre_tasks:
     - name: Verify that this is a coursework Ubuntu VM
       ansible.builtin.assert:
         that:
           - ansible_facts.distribution == 'Ubuntu'
           - ansible_facts.distribution_version == '24.04'
-          - ansible_facts.hostname is match('itmo-build-deploy-vm[12]')
+          - ansible_facts.hostname is match('^itmo-build-deploy-(vm[12]|ci)$')
     - name: Install the local Ansible controller
       ansible.builtin.apt:
         name: [ansible-core, python3-venv]

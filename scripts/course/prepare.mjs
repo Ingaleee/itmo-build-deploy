@@ -17,9 +17,9 @@ try {
       ? `itmo-build-deploy-ci-${process.env.GITHUB_RUN_ID || process.env.CI_PIPELINE_ID}`
       : "itmo-build-deploy-course",
     COURSE_VERSION: "0.1.0",
-    COURSE_WEB_PORT: "3400",
-    COURSE_API_PORT: "3401",
-    COURSE_GATEWAY_PORT: "3402",
+    COURSE_WEB_PORT: process.env.COURSE_WEB_PORT || "3400",
+    COURSE_API_PORT: process.env.COURSE_API_PORT || "3401",
+    COURSE_GATEWAY_PORT: process.env.COURSE_GATEWAY_PORT || "3402",
     COURSE_DATABASE_PASSWORD: secret(),
     SECRET_KEY_BASE: secret(),
     MESH_GATEWAY_SECRET: secret(),

@@ -38,9 +38,12 @@ const remote = (script, allowFailure = false) =>
     timeout: 1800000,
     allowFailure,
   });
-const probe = remote("hostname; uname -r; cloud-init status; sudo -n true\n").stdout;
-assert.ok(probe.includes("itmo-build-deploy-" + vm));
-assert.match(probe, /status: done/);
+const wsl = local && process.env.COURSE_CI_ENVIRONMENT === "wsl";
+const probe = remote(wsl
+  ? "hostname; uname -r; test ! -e /mnt/c; sudo -n true\n"
+  : "hostname; uname -r; cloud-init status; sudo -n true\n").stdout;
+assert.ok(probe.includes(wsl ? "itmo-build-deploy-ci" : "itmo-build-deploy-" + vm));
+if (!wsl) assert.match(probe, /status: done/);
 console.log("Preparing local Ansible on " + vm);
 remote(
   "if ! command -v ansible-playbook >/dev/null; then sudo -n apt-get update -qq; sudo -n apt-get install -y --no-install-recommends ansible-core python3-venv; fi\n",
@@ -120,7 +123,9 @@ assert.match(
 );
 await stage("invalid-parameter", `${play} lessons.yml -e mode_code=invalid`, { negative: true });
 await evidence("ansible-local", {
-  environment: "QEMU Ubuntu VM1; Ansible executed inside the guest with ansible_connection=local",
+  environment: wsl
+    ? "Separate WSL Ubuntu CI; Ansible executed with ansible_connection=local"
+    : "QEMU Ubuntu VM1; Ansible executed inside the guest with ansible_connection=local",
   checks,
   scope:
     "Docker role, idempotence, variables, conditions, loops, tags and expected invalid-input rejection.",

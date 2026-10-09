@@ -42,7 +42,9 @@ try {
     $courseMemory=if ($MemoryMiB -gt 0) {$MemoryMiB} elseif ($VMName -eq 'vm1') {2048} else {1536}
     $courseRegistryPort=if ($VMName -eq 'vm1') {35441} else {35443}
     $courseWebPort=if ($VMName -eq 'vm1') {3430} else {3432}
-    $courseArguments=@('-machine','q35','-accel',$Accelerator,'-cpu','qemu64,-svm','-smp','1','-m',"$courseMemory",
+    $courseCPU=if ($Accelerator -eq 'tcg') {'max'} else {'qemu64,-svm'}
+    $courseVCPUs=if ($Accelerator -eq 'tcg') {2} else {1}
+    $courseArguments=@('-machine','q35','-accel',$Accelerator,'-cpu',$courseCPU,'-smp',"$courseVCPUs",'-m',"$courseMemory",
         '-drive','file=disk.qcow2,if=virtio,format=qcow2','-drive','file=seed.iso,if=virtio,format=raw,readonly=on',
         '-netdev',"user,id=net0,hostfwd=tcp:127.0.0.1:$coursePort-:22,hostfwd=tcp:127.0.0.1:$courseRegistryPort-:5443,hostfwd=tcp:127.0.0.1:$courseWebPort-:3400",
         '-device','virtio-net-pci,netdev=net0','-display','none','-monitor','none','-serial','file:console.log')
@@ -50,6 +52,6 @@ try {
     Start-Sleep -Seconds 3
     $courseProcess.Refresh()
     if ($courseProcess.HasExited) {Get-Content native.err; throw 'Native QEMU exited during startup'}
-    @{pid=$courseProcess.Id; started_at=$courseProcess.StartTime.ToUniversalTime().ToString('o'); accelerator=$Accelerator; memory_mib=$courseMemory; ssh_port=$coursePort; vcpus=1} | ConvertTo-Json | Set-Content $courseMetadata
+    @{pid=$courseProcess.Id; started_at=$courseProcess.StartTime.ToUniversalTime().ToString('o'); accelerator=$Accelerator; memory_mib=$courseMemory; ssh_port=$coursePort; vcpus=$courseVCPUs} | ConvertTo-Json | Set-Content $courseMetadata
     Write-Output "$VMName started with $Accelerator, SSH port $coursePort"
 } finally {Pop-Location}

@@ -44,8 +44,7 @@
   ansible.builtin.copy:
     dest: /etc/docker/daemon.json
     mode: "0644"
-    content: |
-      {"log-driver":"local","log-opts":{"max-size":"10m","max-file":"3"},"live-restore":true}
+    content: "{{ docker_daemon_config | default({'log-driver':'local','log-opts':{'max-size':'10m','max-file':'3'},'live-restore':true}) | to_nice_json }}\n"
   notify: Restart Docker
 - name: Enable Docker
   ansible.builtin.systemd_service:
