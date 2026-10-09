@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
-import { freemem } from "node:os";
+import { requireDockerMemory } from "./resource-guard.mjs";
 import { requireCourseRoot, redact, waitFor } from "./common.mjs";
 import { gatewayObjects } from "./gateway-dependency.mjs";
 await requireCourseRoot();
@@ -62,10 +62,7 @@ const apply = (object) => kube(["apply", "-f", "-"], JSON.stringify(object));
 const revision = run("git", ["rev-parse", "HEAD"]).stdout.trim();
 const existing = JSON.parse(run("k3d", ["cluster", "list", "-o", "json"]).stdout);
 if (!existing.some((c) => c.name === cluster)) {
-  assert.ok(
-    freemem() >= 4.5 * 1024 ** 3,
-    "Need at least 4.5 GiB free RAM for the isolated Kubernetes lab",
-  );
+  requireDockerMemory(4608);
   run("k3d", [
     "cluster",
     "create",
