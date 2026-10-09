@@ -19,7 +19,6 @@ spec:
       labels: { app: course-node-exporter }
     spec:
       automountServiceAccountToken: false
-      hostPID: true
       nodeSelector: { kubernetes.io/os: linux }
       securityContext:
         runAsNonRoot: true
@@ -30,7 +29,9 @@ spec:
         - name: node-exporter
           image: quay.io/prometheus/node-exporter:v1.12.1
           args:
-            - --path.procfs=/host/proc
+            # k3d replaces its hostPath meminfo with a two-line cgroup limit stub.
+            # Kernel CPU/memory counters in the pod's /proc describe the Linux host.
+            - --path.procfs=/proc
             - --path.sysfs=/host/sys
             - --path.rootfs=/host/root
             - --collector.disable-defaults
@@ -52,12 +53,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }
           volumeMounts:
-            - { name: proc, mountPath: /host/proc, readOnly: true }
             - { name: sys, mountPath: /host/sys, readOnly: true }
             - { name: root, mountPath: /host/root, readOnly: true }
       volumes:
-        - name: proc
-          hostPath: { path: /proc, type: Directory }
         - name: sys
           hostPath: { path: /sys, type: Directory }
         - name: root

@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "22", cache: npm }
+        with: { node-version: "22" }
       - run: npm ci --ignore-scripts --registry=https://registry.npmjs.org --no-audit --no-fund
       - run: npm run course:verify
       - run: node scripts/course/prepare.mjs
@@ -192,6 +192,7 @@ jobs:
           docker pull "$COURSE_WEB_IMAGE"
           docker pull "$COURSE_POSTGRES_IMAGE"
           node scripts/course/kubernetes.mjs
+          node scripts/course/accept-kubernetes.mjs
       - name: Accept Kubernetes metrics, logs and alert recovery
         run: |
           node scripts/course/kubernetes-observability.mjs
