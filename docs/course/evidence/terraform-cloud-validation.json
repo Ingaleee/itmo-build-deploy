@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-10-09T09:46:45.401Z",
+  "revision": "34994f10b9cbe3b81f20e4e1842f915150c8cf0e",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Local Windows Terraform; disabled cloud module",
+  "provider": "yandex-cloud/yandex 0.238.0",
+  "platform_lock": [
+    "windows_amd64",
+    "linux_amd64"
+  ],
+  "init": "completed using the documented Yandex mirror",
+  "validate": "passed",
+  "cloud_resources_created": false,
+  "scope": "Configuration/schema validation only. Cloud plan, apply, SSH and destroy were not executed."
+}

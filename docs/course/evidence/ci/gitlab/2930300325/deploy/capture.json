@@ -1,0 +1,14 @@
+{
+  "captured_at": "2026-10-09T11:51:09.982Z",
+  "provider": "gitlab",
+  "run_id": "2930300325",
+  "job": "deploy",
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "files": [
+    "kubernetes-application.json",
+    "kubernetes-logs.json",
+    "kubernetes-observability-acceptance.json",
+    "kubernetes-observability.json",
+    "kubernetes.json"
+  ]
+}

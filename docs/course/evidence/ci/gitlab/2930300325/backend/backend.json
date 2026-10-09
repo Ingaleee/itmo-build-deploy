@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-10-09T11:41:55.932Z",
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "worktree_dirty": false,
+  "platform": "linux",
+  "node": "v22.23.3",
+  "environment": "Dedicated coursework PostgreSQL test DBs and verification image",
+  "checks": [
+    {
+      "name": "database",
+      "status": "passed",
+      "summary": "test databases prepared"
+    },
+    {
+      "name": "rspec",
+      "status": "passed",
+      "summary": "129 examples, 0 failures"
+    },
+    {
+      "name": "rubocop",
+      "status": "passed",
+      "summary": "237 files inspected, no offenses detected"
+    }
+  ],
+  "scope": "RSpec and RuboCop executed inside a Linux verification container against only mesh_test and mesh_queue_test."
+}

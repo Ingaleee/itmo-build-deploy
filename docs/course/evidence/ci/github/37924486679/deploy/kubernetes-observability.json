@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-10-09T12:08:24.595Z",
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "worktree_dirty": true,
+  "platform": "linux",
+  "node": "v22.23.3",
+  "namespace": "itmo-build-deploy-course",
+  "services": [
+    {
+      "name": "course-prometheus",
+      "image": "prom/prometheus:v3.15.0",
+      "port": 9090
+    },
+    {
+      "name": "course-loki",
+      "image": "grafana/loki:3.7.8",
+      "port": 3100
+    },
+    {
+      "name": "course-alertmanager",
+      "image": "prom/alertmanager:v0.34.1",
+      "port": 9093
+    },
+    {
+      "name": "course-grafana",
+      "image": "grafana/grafana:13.2.3",
+      "port": 3000
+    }
+  ],
+  "scope": "Deployments became ready; verify live scrape, log delivery, queries and alerts separately."
+}

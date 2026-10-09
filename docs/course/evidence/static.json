@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-10-09T09:41:40.661Z",
-  "revision": "795b750bf77f5acdb62b5df0eed925bfaf29a029",
+  "checked_at": "2026-10-09T10:56:20.480Z",
+  "revision": "b517ac3418eb1c05ea30510e49d19ef3cb01178f",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
@@ -80,6 +80,10 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\install-gitlab-runner.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\kubernetes-observability.mjs",
       "status": "passed"
     },
@@ -112,7 +116,19 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\save-ci-evidence.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\start-gitlab-runner.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\start-vm-runner.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\start-wsl-runner.mjs",
       "status": "passed"
     },
     {

@@ -1,0 +1,19 @@
+{
+  "distro": "itmo-build-deploy-ci",
+  "hostname": "itmo-build-deploy-ci",
+  "kernel": "6.6.114.1-microsoft-standard-WSL2",
+  "docker_name": "itmo-build-deploy-ci",
+  "docker_version": "29.9.0",
+  "node": "v22.23.3",
+  "gitlab_runner": "Version:      19.4.1",
+  "windows_drive_mounted": false,
+  "automount_disabled": true,
+  "interop_disabled": true,
+  "gitlab_config_mode": "0o600",
+  "source_sql_mode": "0o644",
+  "logout_console_interactive_only": true,
+  "checked_at": "2026-10-09T11:52:40.605140+00:00",
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "environment": "Separate Ubuntu 24.04.5 WSL distribution for coursework CI",
+  "scope": "Own course Docker. Automatic Windows mounts and Windows interop are disabled. Runner credentials are private, sources readable by containers. QEMU VM evidence is separate; WSL uses a managed Linux kernel."
+}

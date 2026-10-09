@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-10-09T11:12:20.336Z",
+  "revision": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+  "worktree_dirty": true,
+  "platform": "linux",
+  "node": "v22.23.3",
+  "environment": "Isolated single-node k3d coursework namespace",
+  "project_id": "2088e8c4-aeeb-49ae-8eb7-cc6c5f978ccf",
+  "checks": [
+    "Verified HTTPS chain and hostname",
+    "CSRF-protected registration",
+    "Authenticated project creation",
+    "Idempotent POST",
+    "Replacement of one API pod",
+    "Existing session and project remain readable"
+  ],
+  "api_pods_before": [
+    "31ee170f-9fd5-4a2b-b1ec-23d901ec323a",
+    "418c6525-12f8-49f1-871f-053d6b37c327"
+  ],
+  "api_pods_after": [
+    "418c6525-12f8-49f1-871f-053d6b37c327",
+    "3e6a0004-3774-4bff-9579-d7fba879d04d"
+  ],
+  "scope": "An independent synthetic account and project are retained in the course database for demonstration. Credentials and cookies are omitted."
+}

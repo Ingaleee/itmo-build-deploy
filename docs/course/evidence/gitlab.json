@@ -1,0 +1,67 @@
+{
+  "checked_at": "2026-10-09T11:52:43.638832+00:00",
+  "project_url": "https://gitlab.com/Ingaleee/itmo-build-deploy",
+  "visibility": "private",
+  "default_branch": "main",
+  "pipelines": [
+    {
+      "id": 2930300325,
+      "sha": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+      "ref": "main",
+      "status": "success",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930300325"
+    },
+    {
+      "id": 2930185105,
+      "sha": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+      "ref": "main",
+      "status": "success",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930185105"
+    },
+    {
+      "id": 2930174006,
+      "sha": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+      "ref": "main",
+      "status": "failed",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930174006"
+    }
+  ],
+  "jobs": [
+    {
+      "id": 17058393366,
+      "name": "deploy",
+      "status": "success",
+      "stage": "deploy",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393366"
+    },
+    {
+      "id": 17058393365,
+      "name": "images",
+      "status": "success",
+      "stage": "build",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393365"
+    },
+    {
+      "id": 17058393364,
+      "name": "ansible",
+      "status": "success",
+      "stage": "test",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393364"
+    },
+    {
+      "id": 17058393363,
+      "name": "backend",
+      "status": "success",
+      "stage": "test",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393363"
+    },
+    {
+      "id": 17058393362,
+      "name": "verify",
+      "status": "success",
+      "stage": "verify",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393362"
+    }
+  ],
+  "scope": "Actual private GitLab project, pipeline and jobs. Success only establishes completed stages."
+}

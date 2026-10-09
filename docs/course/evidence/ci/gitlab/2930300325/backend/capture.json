@@ -1,0 +1,11 @@
+{
+  "captured_at": "2026-10-09T11:47:15.790874+00:00",
+  "provider": "gitlab",
+  "run_id": "2930300325",
+  "job": "backend",
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "job_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393363",
+  "files": [
+    "backend.json"
+  ]
+}

@@ -4,13 +4,22 @@
 `itmo-build-deploy`. Проверенные результаты и ограничения: [REPORT.md](REPORT.md).
 Все окружения принадлежат учебной копии. Исходный MESH-showcase не изменять.
 
+После финальной проверки 9 октября Compose работает на localhost:3400.
+Локальный Kubernetes demo cluster и QEMU ВМ остановлены с сохранением данных;
+CI Ubuntu выключена после успешных GitLab/GitHub прогонов. Для следующего
+GitLab CI запуска снова открыть `start-gitlab-runner.mjs` в отдельном терминале
+и держать его работающим. Конкурирующие тяжёлые учебные стенды заранее остановить.
+Итоговая публикация отчёта отмечена `[skip ci]`: она меняет документацию и
+evidence, без изменения проверенного приложения и инфраструктуры.
+
 ## Ресурсы
 
 На данном ПК 16 ГБ RAM. Compose, две ВМ и Kubernetes запускать последовательно.
 Registry VM2 можно выключить после демонстрации; данные сохраняются в её qcow2.
 QEMU Docker/TCG и native/WHPX не должны одновременно открывать один диск.
-WHPX на этом ПК используется с одним vCPU. Для runner VM1 выделено 4 ГБ;
-обычный VM2 Registry достаточно запускать с 1–1,5 ГБ. Docker/TCG медленнее.
+WHPX на этом ПК показал kernel panic даже с одним vCPU. Для повторяемого
+показа ВМ выбирать TCG (2 vCPU); он загружается несколько минут.
+VM2 Registry достаточно запускать с 1–1,5 ГБ. CI работает в отдельной Ubuntu WSL.
 Kubernetes требует не меньше 3 ГБ и проверяет доступную память Docker-host.
 
 ## Проверки исходников и backend
@@ -69,11 +78,11 @@ Terraform описывает гипервизоры, сеть и loopback ports.
 После первого boot дождаться cloud-init. Внутри каждой ВМ работает собственное
 ядро и Docker; контейнер launcher не является заменой Ubuntu guest.
 
-На этом ПК быстрый вариант с уже подготовленными дисками:
+На этом ПК вариант с уже подготовленными дисками без нестабильного WHPX:
 
 ```powershell
-pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm1 -Action Start -MemoryMiB 4096
-pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm2 -Action Start -MemoryMiB 1024
+pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm1 -Action Start -MemoryMiB 4096 -Accelerator tcg
+pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm2 -Action Start -MemoryMiB 1024 -Accelerator tcg
 ```
 
 Native QEMU находится в `.cache/tools/qemu`, installer не запускался.
@@ -143,6 +152,16 @@ GitVerse packages публичные по разрешению владельц�
 
 ## Kubernetes приложение
 
+Если сохранённый локальный cluster был остановлен, сначала запустить его:
+
+```powershell
+.cache/tools/k3d/k3d.exe cluster start itmo-build-deploy-course --wait --timeout 180s
+```
+
+Эта команда относится к уже созданному demo cluster. При первом запуске
+`kubernetes.mjs` создаёт его самостоятельно. Перед Kubernetes остановить
+учебный Compose и ВМ, чтобы освободить память.
+
 API/web image refs должны заканчиваться на настоящий immutable digest.
 Для уже опубликованных образов:
 
@@ -194,17 +213,53 @@ Node counters на Docker Desktop описывают Linux/WSL host, не Window
 
 GitHub repo variable COURSE_RUNNER выбирает
 `["self-hosted","linux","x64","itmo-build-deploy"]`.
-JIT runner регистрируется отдельно и обслуживает одну job внутри VM1.
-Установка: `scripts/course/setup-vm-runner.sh` внутри VM1.
-Секрет регистрации через защищённый local cache передаёт `start-vm-runner.mjs`.
-Одновременно используется один такой runner; CI работает с собственным guest Docker.
+JIT runner регистрируется отдельно и обслуживает одну job в WSL дистрибутиве
+`itmo-build-deploy-ci`. Docker этого дистрибутива самостоятельный; Windows
+automount и interop выключены через его `/etc/wsl.conf`. Собственные CI порты
+3450/3451/3452 не пересекаются с портами локальной учебной Compose среды.
+Установка: rootfs из `infra/course/runner/Dockerfile.wsl`, WSL import в
+`.cache/course/wsl`, затем `setup-wsl-runner.sh` внутри этой Ubuntu от root.
+Не заменять default WSL distro и не выполнять глобальный `wsl --shutdown`.
+Секрет регистрации через защищённый local cache передаёт `start-wsl-runner.mjs`.
+Windows WSL client остаётся в активной terminal session до окончания одной job.
+Одновременно используется один такой runner; CI работает с собственным Docker.
 Нельзя монтировать Windows Docker socket или SSH private key в CI container.
 
 `.github/workflows/course.yml` содержит verify → backend/Ansible → images →
 main Kubernetes и observability. Для CI после job удаляются только containers
 и volumes с именем текущего CI run; local demo volumes сохраняются.
-`.gitlab-ci.yml` — отдельный неподтверждённый GitLab вариант с shell runner,
-Registry и main deploy. GitLab доступ/runner необходимы для его фактической приёмки.
+GitLab mirror: https://gitlab.com/Ingaleee/itmo-build-deploy (private).
+`.gitlab-ci.yml` содержит verify → backend/Ansible → Registry images и Compose
+приёмку → main Kubernetes и observability. Project runner
+`itmo-build-deploy-course` привязан только к этому проекту, работает только
+с protected refs и tag `itmo-build-deploy`; общие instance runners выключены.
+Главная ветка должна быть protected. Не запускать GitHub и GitLab jobs одновременно
+на одном учебном Docker, особенно Kubernetes и builds.
+
+Установщик официального GitLab Runner 19.4.1 проверяет SHA-256:
+
+```powershell
+node scripts/course/install-gitlab-runner.mjs
+node scripts/course/start-gitlab-runner.mjs
+```
+
+Установщик сохраняет резервную копию стандартного Ubuntu `.bash_logout` и
+ограничивает `clear_console` интерактивным выходом. Иначе неинтерактивная login
+shell GitLab может завершиться с ошибкой ещё на prepare environment.
+
+Для регистрации создать project runner в GitLab и сохранить его authentication
+token локально в `.cache/course/gitlab/runner-token`. Не включать значение токена
+в команды истории, логи или Git. Скрипт передаёт конфигурацию через stdin,
+сохраняет её с mode 0600 в отдельной Ubuntu и оставляет runner в foreground.
+После демонстрации остановить именно этот runner. CI login Registry использует
+временные `CI_REGISTRY_USER`/`CI_REGISTRY_PASSWORD`, logout выполняется после job.
+
+GitHub Actions artifact quota аккаунта заполнена. Загрузка remote artifacts
+дополнительная; проверенные JSON обязательно сохраняет `save-ci-evidence.mjs`
+в `/home/student/itmo-build-deploy-ci-evidence/<provider>/<run-id>/<job>`.
+Он экспортирует только файлы текущей source revision. Ошибки tests, builds,
+Ansible, Compose, Kubernetes и observability продолжают блокировать pipeline.
+Копии результатов для отчёта: `docs/course/evidence/ci`.
 
 ## Terraform
 
@@ -235,4 +290,5 @@ init/validate проверены. Реальные cloud plan/apply/SSH/destroy 
 созданного ephemeral CI cluster либо явно согласованного пересоздания demo.
 
 Уточнить у преподавателя дату/email, зачёт/экзамен, баллы и допустимость
-GitHub/local infrastructure. Отправка преподавателю не автоматизирована.
+локальной инфраструктуры вместо облачного прогона. Отправка преподавателю
+не автоматизирована.

@@ -1,0 +1,194 @@
+{
+  "checked_at": "2026-10-09T12:23:14.332313+00:00",
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "worktree_dirty": true,
+  "environment": "Windows, static file validation only",
+  "checks": [
+    {
+      "name": "YAML/JSON parsing",
+      "status": "passed",
+      "yaml_files": 18
+    },
+    {
+      "name": "Node syntax: accept-compose.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: accept-kubernetes.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: accept-observability.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: accept-registry.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: ansible-local.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: ansible.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: backend-check.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: check.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: cleanup-ci.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: cleanup-ci.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: collect-logs.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: common.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: config-validation.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: config-validation.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: connect-vm-git.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: gateway-dependency.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: gitverse.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: install-gitlab-runner.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: kubernetes-observability.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: kubernetes.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: log-forwarder.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: log-forwarder.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: prepare-observability.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: prepare-vms.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: prepare.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: resource-guard.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: save-ci-evidence.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: start-gitlab-runner.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: start-vm-runner.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: start-wsl-runner.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: terraform-provider.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: trust-native-registry.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: verify.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax: vm-access.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "GitHub workflows actionlint",
+      "status": "passed"
+    },
+    {
+      "name": "Helm lint (synthetic digests, not runtime)",
+      "status": "passed"
+    },
+    {
+      "name": "Helm render including migration and ingress",
+      "status": "passed"
+    },
+    {
+      "name": "Terraform QEMU configuration validate",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax: infra/course/vm-entrypoint.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax: scripts/course/registry-certificates.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax: scripts/course/setup-gitlab-runner.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax: scripts/course/setup-vm-runner.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax: scripts/course/setup-wsl-runner.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Git diff whitespace",
+      "status": "passed"
+    },
+    {
+      "name": "Actual course runtime credentials absent from publishable files",
+      "status": "passed"
+    }
+  ],
+  "scope": "No Docker, VM, Kubernetes cluster, Ansible execution, scrape, log ingestion or remote CI success is established by these checks."
+}

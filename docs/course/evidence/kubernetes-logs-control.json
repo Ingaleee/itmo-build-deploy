@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-10-09T09:05:15.581Z",
+  "revision": "5ee259e792cbd160368f82051d1566a45dc32726",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Isolated coursework namespace",
+  "accepted_records": 389,
+  "skipped_records": 0,
+  "services": [
+    "api",
+    "web",
+    "worker",
+    "dispatcher",
+    "gateway",
+    "db"
+  ],
+  "scope": "Timestamped stdout/stderr records accepted by Loki. LogQL and alert verification are separate checks."
+}

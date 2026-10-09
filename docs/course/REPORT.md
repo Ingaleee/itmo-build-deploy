@@ -13,16 +13,29 @@ Prometheus, Grafana, Alertmanager, Loki и Terraform. Приложение со�
 Свежие результаты находятся в `docs/course/evidence`; перенесённые
 `docs/evidence` исходного приложения не используются как доказательства курса.
 
-GitHub-репозиторий остаётся приватным. PR № 1 слит в develop.
-Фактический статус CI и итоговой ветки указан в `evidence/github.json`.
+GitHub-репозиторий остаётся приватным. PR № 1 слит в develop,
+PR № 2 перенёс лабораторные в main.
+GitHub Actions [run 37924486679](https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679)
+завершился success: lint, backend, Ansible, images, Kubernetes и observability.
+Проверенная ревизия — `b4060f2c059f47894aeaf1c8abf659b51daac1ae`.
+Статусы и ссылки на jobs находятся в `evidence/github.json`, фактические JSON
+результаты — в `evidence/ci/github/37924486679`. GitLab CI на той же ревизии
+также завершился success: [pipeline 2930300325](https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930300325).
 GitHub-hosted jobs ранее не запускались из-за ограничения аккаунта;
-текущий pipeline выполняется на отдельной Ubuntu VM1 с её собственным Docker.
+успешный pipeline выполнен в отдельной Ubuntu WSL с её собственным Docker.
 Ни Docker socket Windows, ни ключи доступа к исходному MESH runner не получает.
 
-В РПД используются GitLab CI и облачная ВМ. Рабочая демонстрация использует
-GitHub Actions и локальную инфраструктуру. Также подготовлены `.gitlab-ci.yml`
-и отдельный `infra/course/terraform-cloud`; их наличие не означает выполненный
-GitLab pipeline или облачный apply. Эти различия нужно согласовать при сдаче.
+Итоговый коммит после CI добавляет только документацию, результаты проверок
+и материалы отчёта; проверенный код приложения и инфраструктуры не меняется.
+Поле `worktree_dirty` в JSON может быть true из-за сохранения результатов
+в checkout во время проверки. Ревизия исходников записана отдельно в каждом JSON.
+
+Лабораторная 1 РПД допускает Debian/Ubuntu ВМ или Yandex Cloud: использованы
+локальные Ubuntu ВМ. Лабораторная 11 формулирует знакомство с Terraform и
+написание конфигурации для облачной ВМ. Такая конфигурация находится в
+`infra/course/terraform-cloud`, её init/validate выполнены. Облачные ресурсы
+не создавались. Отдельная локальная демонстрация дополнительно проверяет
+Terraform apply, отсутствие изменений при повторном plan и destroy.
 
 ## Архитектура и изоляция
 
@@ -65,10 +78,13 @@ SSH по ключу: VM1 порт 3421, VM2 порт 3422, пользовате�
 VM1 клонирует приватный GitHub-репозиторий собственным read-only deploy key.
 VM2 содержит собственный Registry и независимый Docker daemon.
 
-Docker QEMU launchers описаны Terraform. Для рабочего Windows стенда используется
-изолированный QEMU с WHPX и одним vCPU; TCG остаётся переносимым вариантом.
-WHPX с двумя vCPU оказался нестабилен на этом ПК, поэтому такая конфигурация
-не используется для подтверждённых прогонов. Один vCPU ограничивает скорость CI.
+Docker QEMU launchers описаны Terraform. Проверки ВМ выполнены через QEMU/WHPX.
+Затем kernel panic повторился с одним и двумя vCPU: этот режим на данном ПК
+оказался нестабилен. Диски и логи сохранены; VM1 также загрузилась в TCG
+и штатно выключена по SSH. TCG использует программную эмуляцию и работает медленнее.
+Для CI создан самостоятельный WSL дистрибутив `itmo-build-deploy-ci` с Ubuntu
+24.04.5 и собственным Docker 29.9.0. Автоматические Windows mounts и interop
+отключены; runner не получает Docker socket исходного приложения.
 Диски и cloud-init находятся в игнорируемой `.cache/course/vms`.
 
 Доказательства: `vm1-ad-hoc.json`, `vm-git.json`, `ansible-local.json`,
@@ -80,7 +96,7 @@ WHPX с двумя vCPU оказался нестабилен на этом ПК
 PR № 1 оформлен и слит. Коммиты описывают конфигурации и исправления,
 `.gitignore` исключает токены, ключи, VM disks, `.env.course` и Terraform state.
 Ключ VM1 ограничен чтением именно учебного репозитория.
-Итоговая версия публикуется в main; release tag создаётся после проверок.
+Итоговая версия находится в main; выпуск — [v0.1.0](https://github.com/Ingaleee/itmo-build-deploy/releases/tag/v0.1.0).
 
 ### 3 Dockerfile и оптимизация образов
 
@@ -94,6 +110,12 @@ Runtime запускается непривилегированным польз
 PostgreSQL 123 077 182. Это значение Docker image size данного движка,
 а не оценка RAM или размера всех локальных слоёв. IDs и digest сохранены
 в `compose-volume.json`.
+
+В первом успешном Linux CI Docker отдельно измерил API 328 772 061 байт, web 411 945 085,
+PostgreSQL 443 858 775. Verification target API - 1 412 643 964 байт;
+production runtime существенно меньше этого образа с инструментами тестирования
+и сборки. Данные CI находятся в `evidence/ci/github/37920702328/images`.
+Размеры разных Docker engines не используются как прямая оценка экономии.
 
 Отдельный C-пример компилируется в builder, запускается в scratch с UID 65534.
 Он выведен, опубликован и исполнен на VM2; digest одинаков в обоих Registry.
@@ -117,19 +139,32 @@ dispatcher, gateway и Caddy. DNS имена сервисов работают �
 `.github/workflows/course.yml` связывает проверки исходников, backend,
 Ansible, сборку и публикацию образов. Main дополнительно проходит Kubernetes
 и мониторинг. PR не публикует образы. Ошибка тестов блокирует сборку и deploy.
-Каждый JIT runner обслуживает одну job внутри отдельной учебной Ubuntu.
+Каждый JIT runner обслуживает одну job внутри отдельной учебной Ubuntu WSL.
 Доступ к исходному приложению и Docker хоста ему не предоставлен.
 
 Локально: 129 RSpec examples, 0 failures; RuboCop проверил 237 файлов без нарушений.
-Статическая проверка: 45 пунктов, TypeScript двух приложений, 52 операции
+Статическая проверка: 49 пунктов, TypeScript двух приложений, 52 операции
 OpenAPI-контракта, границы модулей, 17 regression/release tests passed,
 1 Windows-only skip проверки Linux flock. В Linux CI flock проверяется.
 GitHub statuses и URL сохраняются отдельно: `github.json`.
 
-`.gitlab-ci.yml` содержит verify, test, build и deploy для отдельного GitLab
-shell runner. YAML проверен локально; серверная GitLab CI Lint и реальный
-pipeline GitLab не запускались. Runner должен иметь Node 22, Docker, Ansible
-и инфраструктурные инструменты внутри самостоятельной учебной машины.
+GitHub artifact storage quota аккаунта заполнена. Только дополнительная загрузка
+remote artifacts допускает ошибку; обязательная копия JSON сохраняется внутри
+учебной Ubuntu и перенесена в `evidence/ci`. Все tests, builds, Ansible,
+Compose, Kubernetes, metrics, logs и alert acceptance остаются обязательными.
+
+`.gitlab-ci.yml` реально выполнен в приватном проекте GitLab.
+[Pipeline 2930300325](https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930300325)
+прошёл verify, backend, Ansible, images и deploy на ревизии
+`b4060f2c059f47894aeaf1c8abf659b51daac1ae`. Предыдущий полный прогон
+`2930185105` на `ccbf3f1e` также завершился success.
+Встроенный GitLab Registry получил три образа с tags sha-commit; Compose и
+Kubernetes использовали их immutable digest. Артефакты GitLab успешно загружены
+на сервер и сохранены в `evidence/ci/gitlab/2930300325`.
+Runner 19.4.1 привязан только к этому private проекту и protected refs;
+instance runners выключены. Его token/config имеют mode 0600, исходники —
+читаемые контейнерами права. Консольная очистка `.bash_logout` ограничена
+интерактивным выходом, чтобы noninteractive shell CI не завершалась ошибкой.
 
 ### 6 Registry GitVerse и SemVer
 
@@ -183,7 +218,7 @@ Pods запускаются без root, без повышения привил�
 Main pipeline получает digest от успешно завершённой сборки и развёртывает
 эти артефакты. CI cluster после приёмки удаляется, локальный demo cluster
 сохраняется отдельно. Выполнение main CD подтверждается только успешной
-job kubernetes в `github.json` и её artifacts.
+job kubernetes в `github.json`, deploy в `gitlab.json` и их свежими evidence.
 
 ### 9 Мониторинг и алерты
 
@@ -204,9 +239,18 @@ scrape снова UP. Результат: `kubernetes-observability-acceptance.j
 Loki хранит логи в persistent volume с retention. Сборщик читает
 stdout/stderr только учебного namespace и все replicas API.
 Проверены API, web, worker, dispatcher, gateway и DB; Loki принял 389 записей
-в контрольном прогоне. Уникальный request marker найден через LogQL
+в первом контрольном прогоне (`kubernetes-logs-control.json`) и 144 при обновлении
+снимка Grafana (`kubernetes-logs.json`). Уникальный request marker найден через LogQL
 в пяти записях. Числа относятся к данному прогону, а не фиксированному объёму.
 Для непрерывного сбора предусмотрен режим без `--once`.
+
+В независимом GitHub CI прогоне Loki принял 337 записей; marker найден,
+алерт достиг firing/active и API восстановлен. JSON этого прогона находятся
+в `evidence/ci/github/37920702328/deploy`.
+
+В последнем GitLab CI прогоне Loki принял 329 записей; поиск marker,
+firing/active alert и восстановление API прошли. Результаты относятся к
+ревизии `b4060f2c` и находятся в `evidence/ci/gitlab/2930300325/deploy`.
 
 Доказательства: `kubernetes-logs.json`, `kubernetes-observability-acceptance.json`.
 Сборщик и поиск логов не обращаются к чужим namespace или исходному MESH.
@@ -224,7 +268,9 @@ Runtime state и диски не включаются в Git.
 subnet и security group. Он выключен по умолчанию. Provider зафиксирован;
 init и validate выполнены без создания ресурсов. Облачный plan/apply,
 SSH и destroy требуют аккаунта и отдельного разрешения на возможные расходы.
-Локальный Terraform не выдаётся за выполненную облачную лабораторную.
+Облачная конфигурация покрывает явно названную в РПД часть лабораторной 11.
+Локальный apply не выдаётся за создание ВМ в облаке; если преподаватель
+дополнительно потребует такой прогон, понадобятся аккаунт и бюджет.
 
 ### Ansible и практики 1–12
 
@@ -250,6 +296,8 @@ Terraform apply и повторный plan. Токены, пароли и при
 
 Снимки реально работающего приложения и Grafana: `docs/course/screenshots`.
 Краткий список перед сдачей: [CHECKLIST.md](CHECKLIST.md).
+PDF пересобирается из этого текста командой `python docs/course/tools/report-pdf.py`;
+зависимости и шрифты описаны в `tools/README.md`.
 
 ## Сроки и итоговая аттестация
 
@@ -262,5 +310,6 @@ Terraform apply и повторный plan. Токены, пароли и при
 РПД предусматривает письменный экзамен, переписка преподавателя говорит о зачёте.
 Баллы отдельных лабораторных суммируются в 75 при заявленном максимуме 60.
 Нужно уточнить дату, способ сдачи, форму аттестации, пересчёт баллов и
-допустимость GitHub/локального IaC либо необходимость GitLab/облачного прогона.
+допустимость локального k3d и необходимость облачного прогона сверх написания
+конфигурации, явно указанного в лабораторной 11.
 Самостоятельная защита и обоснование технологий остаются частью сдачи.

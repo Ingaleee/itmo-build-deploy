@@ -1,0 +1,56 @@
+{
+  "checked_at": "2026-10-09T12:09:37.650Z",
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "worktree_dirty": true,
+  "platform": "linux",
+  "node": "v22.23.3",
+  "environment": "Isolated coursework Kubernetes namespace",
+  "targets": [
+    {
+      "job": "course-api",
+      "health": "up"
+    }
+  ],
+  "metrics": [
+    {
+      "expression": "up{job=\"course-api\"}",
+      "samples": 1
+    },
+    {
+      "expression": "mesh_outbox_pending",
+      "samples": 1
+    },
+    {
+      "expression": "mesh_outbox_oldest_seconds",
+      "samples": 1
+    },
+    {
+      "expression": "up{job=\"course-node\"}",
+      "samples": 1
+    },
+    {
+      "expression": "node_memory_MemAvailable_bytes",
+      "samples": 1
+    },
+    {
+      "expression": "node_cpu_seconds_total",
+      "samples": 176
+    }
+  ],
+  "dashboard": {
+    "uid": "itmo-build-deploy",
+    "panels": 6
+  },
+  "log_probe": {
+    "marker": "e338c0ad-3840-494a-8196-86993ac369c8",
+    "matching_records": 5
+  },
+  "alert": {
+    "tested": true,
+    "name": "CourseBackendUnavailable",
+    "prometheus": "firing",
+    "alertmanager": "active",
+    "api_restored": true
+  },
+  "scope": "Live scrape, finite metric samples, provisioned dashboard and LogQL probe. Alert completion is recorded only when tested."
+}

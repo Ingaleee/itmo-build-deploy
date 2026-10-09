@@ -1,0 +1,42 @@
+{
+  "checked_at": "2026-10-09T11:05:07.116Z",
+  "revision": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+  "worktree_dirty": true,
+  "platform": "linux",
+  "node": "v22.23.3",
+  "environment": "Isolated coursework Docker Compose",
+  "project": "itmo-build-deploy-ci-37920702328",
+  "db_container_before": "d34508e9a9122273cc2cfaed1141bd7742371756f374b53d8ab1bd2702e111ec",
+  "db_container_after": "86455353095e8540e219c4b8c35b60e8f2f7bf132fd0a4d9e1524fd6885bfa8f",
+  "data_preserved": true,
+  "images": [
+    {
+      "service": "api",
+      "reference": "ghcr.io/ingaleee/itmo-build-deploy-api:sha-ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+      "id": "sha256:1fae27cf3091568023e0e0ddf2dad31f529f81cf19b4de5934401fab599b4524",
+      "size_bytes": 328772061,
+      "repo_digests": [
+        "ghcr.io/ingaleee/itmo-build-deploy-api@sha256:1fae27cf3091568023e0e0ddf2dad31f529f81cf19b4de5934401fab599b4524"
+      ]
+    },
+    {
+      "service": "web",
+      "reference": "ghcr.io/ingaleee/itmo-build-deploy-web:sha-ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+      "id": "sha256:ac49548c4f3f421c406324d02ddb0f087d0d36108146fd47ff0ea728a1581e0b",
+      "size_bytes": 411945085,
+      "repo_digests": [
+        "ghcr.io/ingaleee/itmo-build-deploy-web@sha256:ac49548c4f3f421c406324d02ddb0f087d0d36108146fd47ff0ea728a1581e0b"
+      ]
+    },
+    {
+      "service": "db",
+      "reference": "ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+      "id": "sha256:e1cfd3b5dfb584ff0e840724749a6cbf124de3b2fadc988b78c94aa1962c0115",
+      "size_bytes": 443858775,
+      "repo_digests": [
+        "ghcr.io/ingaleee/itmo-build-deploy-postgres@sha256:e1cfd3b5dfb584ff0e840724749a6cbf124de3b2fadc988b78c94aa1962c0115"
+      ]
+    }
+  ],
+  "scope": "A unique SQL probe survived actual DB container recreation with the named volume retained."
+}

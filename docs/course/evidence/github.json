@@ -1,79 +1,188 @@
 {
-  "checked_at": "2026-10-08T22:32:02.176342+00:00",
+  "checked_at": "2026-10-09T12:12:05.321235+00:00",
   "repository": {
     "url": "https://github.com/Ingaleee/itmo-build-deploy",
     "private": true,
     "default_branch": "main"
   },
-  "pull_request": {
-    "url": "https://github.com/Ingaleee/itmo-build-deploy/pull/1",
-    "state": "open",
-    "base": "develop",
-    "head": "feature/course-labs",
-    "revision": "87406ea3cd444dac6ad671eaa837649487eba01b"
-  },
+  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "pull_requests": [
+    {
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/pull/1",
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-10-09T07:19:19Z",
+      "base": "develop",
+      "head": "feature/course-labs",
+      "revision": "2bddd8774ef85eb5f67673cbe765ccf250689185"
+    },
+    {
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/pull/2",
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-10-09T09:44:18Z",
+      "base": "main",
+      "head": "develop",
+      "revision": "34c7d1e9cdcd081362e96acbfc5e58078fe1a9bd"
+    }
+  ],
   "runs": [
     {
-      "id": 37853932213,
+      "id": 37924486679,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "success",
+      "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679"
+    },
+    {
+      "id": 37920702328,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "success",
+      "revision": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37920702328"
+    },
+    {
+      "id": 37917026423,
       "name": "ITMO laboratory verification",
       "status": "completed",
       "conclusion": "failure",
-      "revision": "87406ea3cd444dac6ad671eaa837649487eba01b",
-      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37853932213"
+      "revision": "b517ac3418eb1c05ea30510e49d19ef3cb01178f",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37917026423"
     },
     {
-      "id": 37837630636,
+      "id": 37915248638,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "revision": "81871cda8ca816193d99fecb39c057f965efbe19",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37915248638"
+    },
+    {
+      "id": 37913196182,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "revision": "34994f10b9cbe3b81f20e4e1842f915150c8cf0e",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37913196182"
+    },
+    {
+      "id": 37908421916,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "revision": "5ee259e792cbd160368f82051d1566a45dc32726",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37908421916"
+    },
+    {
+      "id": 37907636506,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "revision": "9808e7cbd594cd55228a4517b2d64e7d14e3ffd6",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37907636506"
+    },
+    {
+      "id": 37905964281,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "revision": "d35fb796e6aeb1784b8f9c71d4fc26aee510f02a",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37905964281"
+    },
+    {
+      "id": 37901861296,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "revision": "9f896632f01031fece450120805d4a2a01843814",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37901861296"
+    },
+    {
+      "id": 37898347640,
       "name": "ITMO laboratory verification",
       "status": "completed",
       "conclusion": "failure",
-      "revision": "552e3d150f4af2313e4ec9e5e95bc3b6b8f7637d",
-      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37837630636"
-    },
-    {
-      "id": 37833077596,
-      "name": "ITMO laboratory verification",
-      "status": "completed",
-      "conclusion": "failure",
-      "revision": "424d3b1c9a53f9609a69a2915c098bfa211df6ef",
-      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37833077596"
-    },
-    {
-      "id": 37832882686,
-      "name": "MESH verification",
-      "status": "completed",
-      "conclusion": "failure",
-      "revision": "6de4d949e17cf402fa6b836e134efb171c31f055",
-      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37832882686"
+      "revision": "fda6d6434a60188e5e69c3b8319996385b367086",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37898347640"
     }
   ],
   "check_annotations": [
     {
       "name": "kubernetes",
-      "conclusion": "skipped",
-      "messages": []
-    },
-    {
-      "name": "backend",
-      "conclusion": "skipped",
-      "messages": []
+      "conclusion": "success",
+      "messages": [
+        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
+        "Failed to CreateArtifact: Artifact storage quota has been hit. Unable to upload any new artifacts. Usage is recalculated every 6-12 hours.\nMore info on storage limits: https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions#calculating-minute-and-storage-spending"
+      ]
     },
     {
       "name": "images",
-      "conclusion": "skipped",
-      "messages": []
+      "conclusion": "success",
+      "messages": [
+        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4, docker/build-push-action@v6, docker/login-action@v3, docker/setup-buildx-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
+        "Failed to CreateArtifact: Artifact storage quota has been hit. Unable to upload any new artifacts. Usage is recalculated every 6-12 hours.\nMore info on storage limits: https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions#calculating-minute-and-storage-spending"
+      ]
     },
     {
       "name": "ansible",
-      "conclusion": "skipped",
-      "messages": []
+      "conclusion": "success",
+      "messages": [
+        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+      ]
+    },
+    {
+      "name": "backend",
+      "conclusion": "success",
+      "messages": [
+        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+      ]
     },
     {
       "name": "lint",
-      "conclusion": "failure",
+      "conclusion": "success",
       "messages": [
-        "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
       ]
     }
   ],
-  "scope": "GitHub visibility, branches and run status only; no successful CI or deployment established."
+  "jobs": [
+    {
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113800040830",
+      "runner_name": "itmo-build-deploy-jit-1791546786"
+    },
+    {
+      "name": "backend",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113806864405",
+      "runner_name": "itmo-build-deploy-jit-1791546868"
+    },
+    {
+      "name": "ansible",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113806864510",
+      "runner_name": "itmo-build-deploy-jit-1791547009"
+    },
+    {
+      "name": "images",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113807671716",
+      "runner_name": "itmo-build-deploy-jit-1791547116"
+    },
+    {
+      "name": "kubernetes",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113809097636",
+      "runner_name": "itmo-build-deploy-jit-1791547261"
+    }
+  ],
+  "scope": "Actual GitHub repository visibility, merged PRs, revisions, latest jobs and run conclusions. Only success establishes a completed CI stage; cancelled or pending runs do not."
 }
