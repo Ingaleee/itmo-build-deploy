@@ -165,6 +165,7 @@ jobs:
     timeout-minutes: 25
     permissions: { contents: read, packages: read }
     env:
+      COURSE_CLUSTER_MEMORY_MIB: ${{ vars.COURSE_CLUSTER_MEMORY_MIB || '4096' }}
       COURSE_API_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-api@${{ needs.images.outputs.api }}
       COURSE_WEB_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-web@${{ needs.images.outputs.web }}
       COURSE_POSTGRES_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-postgres@${{ needs.images.outputs.postgres }}

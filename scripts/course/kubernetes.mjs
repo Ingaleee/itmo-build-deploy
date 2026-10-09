@@ -60,9 +60,11 @@ const kube = (args, input, allow = false) =>
   );
 const apply = (object) => kube(["apply", "-f", "-"], JSON.stringify(object));
 const revision = run("git", ["rev-parse", "HEAD"]).stdout.trim();
+const clusterMemory = Number(process.env.COURSE_CLUSTER_MEMORY_MIB || 4096);
+assert.ok(Number.isInteger(clusterMemory) && clusterMemory >= 3072 && clusterMemory <= 16384);
 const existing = JSON.parse(run("k3d", ["cluster", "list", "-o", "json"]).stdout);
 if (!existing.some((c) => c.name === cluster)) {
-  requireDockerMemory(4608);
+  requireDockerMemory(clusterMemory + 512);
   run("k3d", [
     "cluster",
     "create",
@@ -70,7 +72,7 @@ if (!existing.some((c) => c.name === cluster)) {
     "--image",
     "rancher/k3s:v1.35.5-k3s1",
     "--servers-memory",
-    "4096m",
+    `${clusterMemory}m`,
     "--api-port",
     "127.0.0.1:3444",
     "--port",

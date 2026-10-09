@@ -27,6 +27,8 @@ const result = run(
     "ANSIBLE_CONFIG=/course/infra/course/ansible/ansible.cfg",
     "-e",
     `COURSE_REGISTRY_ADDRESS=${process.env.COURSE_REGISTRY_ADDRESS || ""}`,
+    "-e",
+    `COURSE_REGISTRY_PORT=${process.env.COURSE_REGISTRY_PORT || ""}`,
     "-w",
     "/course/infra/course/ansible",
     "--entrypoint",

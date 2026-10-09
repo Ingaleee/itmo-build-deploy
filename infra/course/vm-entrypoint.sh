@@ -16,7 +16,7 @@ fi
 flock -u 9
 cd "/lab/$VM_NAME"
 if [ ! -f disk.qcow2 ]; then
-  qemu-img create -f qcow2 -F qcow2 -b /lab/ubuntu-base.img disk.qcow2 24G
+  qemu-img create -f qcow2 -F qcow2 -b ../ubuntu-base.img disk.qcow2 24G
 fi
 if [ ! -f seed.iso ]; then
   cloud-localds seed.iso user-data meta-data

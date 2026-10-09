@@ -5,6 +5,7 @@
   gather_facts: false
   vars:
     registry_root: /opt/itmo-build-deploy-registry
+    registry_client_port: "{{ lookup('ansible.builtin.env', 'COURSE_REGISTRY_PORT') | default('5443', true) }}"
   tasks:
     - name: Create the isolated Registry directory
       ansible.builtin.file:
@@ -57,6 +58,8 @@
   hosts: vms
   become: true
   gather_facts: false
+  vars:
+    registry_client_port: "{{ lookup('ansible.builtin.env', 'COURSE_REGISTRY_PORT') | default('5443', true) }}"
   tasks:
     - name: Resolve the Registry hypervisor address
       ansible.builtin.set_fact:
@@ -71,11 +74,11 @@
         line: '{{ registry_address }} registry.itmo.test'
     - name: Create the Docker Registry trust directory
       ansible.builtin.file:
-        path: /etc/docker/certs.d/registry.itmo.test:5443
+        path: /etc/docker/certs.d/registry.itmo.test:{{ registry_client_port }}
         state: directory
         mode: '0755'
     - name: Install the course CA
       ansible.builtin.copy:
         src: /course/.cache/course/registry/ca.crt
-        dest: /etc/docker/certs.d/registry.itmo.test:5443/ca.crt
+        dest: /etc/docker/certs.d/registry.itmo.test:{{ registry_client_port }}/ca.crt
         mode: '0644'
