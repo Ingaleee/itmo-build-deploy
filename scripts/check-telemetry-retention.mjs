@@ -25,7 +25,7 @@ async function api(port, route, options) {
 }
 const name = "MeshRetentionProbe";
 const started = new Date();
-await api(32093, "/api/v2/alerts", {
+await api(34093, "/api/v2/alerts", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify([
@@ -48,12 +48,12 @@ for (let i = 0; i < 35; i++) {
 assert.ok(receipts?.includes(name));
 const at = Math.floor(Date.now() / 1000) - 2;
 const route = "/api/v1/query?query=" + encodeURIComponent('up{job="mesh-api"}') + "&time=" + at;
-const before = (await api(32091, route)).data.result;
+const before = (await api(34091, route)).data.result;
 assert.equal(before.length, 1);
 assert.equal(before[0].value[1], "1");
-const alertsBefore = await api(32093, "/api/v2/alerts");
+const alertsBefore = await api(34093, "/api/v2/alerts");
 assert.ok(alertsBefore.some((row) => row.labels.alertname === name));
-const silence = await api(32093, "/api/v2/silences", {
+const silence = await api(34093, "/api/v2/silences", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
@@ -67,15 +67,15 @@ const silence = await api(32093, "/api/v2/silences", {
 dc(["restart", "prometheus", "alertmanager", "receiver"]);
 for (let i = 0; i < 20; i++) {
   try {
-    await api(32091, "/api/v1/query?query=1");
+    await api(34091, "/api/v1/query?query=1");
     break;
   } catch {
     await sleep(1000);
   }
 }
-const after = (await api(32091, route)).data.result;
+const after = (await api(34091, route)).data.result;
 assert.deepEqual(after, before, "Historic scrape at a fixed instant was lost.");
-const restoredSilence = await api(32093, "/api/v2/silence/" + silence.silenceID);
+const restoredSilence = await api(34093, "/api/v2/silence/" + silence.silenceID);
 assert.equal(restoredSilence.status.state, "active");
 const afterReceipts = dc(["exec", "-T", "receiver", "cat", "/data/receipts.jsonl"]);
 assert.ok(afterReceipts.startsWith(receipts), "Delivered receiver history was lost.");

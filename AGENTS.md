@@ -1,10 +1,17 @@
-# MESH-showcase scope
+# ITMO build and deployment course scope
 
-This checkout is the independent interview/infrastructure demonstration copy of MESH, with both Ruby backend and frontend. Read SHOWCASE.md and docs/interview-focus.md before choosing work.
+This is Ingaleee/itmo-build-deploy, a private coursework copy of MESH-showcase.
+The user explicitly requested a separate private repository. Never change the
+original MESH-showcase repository, checkout, running containers, volumes or secrets.
 
-- Keep showcase/DevOps/SRE changes in this checkout. The sibling ../MESH is the product; change it only when the user explicitly requests product changes.
-- Use this directory as workdir. Compose project is mesh-showcase. Do not use the sibling product network, databases, volumes, ports, .env, credentials or runtime uploads.
-- Historical copied evidence retains its original scope/date. New results must identify their actual environment and must not be reported as already verified before execution.
-- Keep the Ruby backend and useful frontend; scope new infrastructure to demonstrated tasks and avoid unrelated product expansion.
-- Never publish, deploy paid resources or send messages without applicable user authorization. Do not create subagents unless the user explicitly requests delegation.
-- GitHub is the user-selected portfolio/repository and CI/CD platform. Develop GitHub Actions; GitLab coursework is reference material. Release workflows, remote publishing and runner registration are planned, not verified. Do not switch providers or repository visibility automatically.
+- Use this checkout. New container projects, images, networks, VMs and clusters
+  must start with itmo-build-deploy. Preview ports are 3400/3401/3402; partner 3416.
+- The source application is Ruby/Rails and Next.js. Keep useful functionality.
+- Original docs/evidence are inherited historical evidence. Course claims require
+  fresh runs with dates, source revisions and explicit environment boundaries.
+- The course uses one project across VM/Git/Docker/Compose/Registry/Ansible/CI/CD/
+  Kubernetes/monitoring/logging/Terraform. Record actual results honestly.
+- GitHub is authorized for this private coursework repo. Keep visibility private.
+  GitVerse is required separately; registration and credentials require user steps.
+- Paid cloud resources are not authorized. Prefer isolated local infrastructure.
+- No subagents unless the user explicitly requests delegation.

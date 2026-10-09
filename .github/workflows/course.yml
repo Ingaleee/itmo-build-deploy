@@ -1,0 +1,202 @@
+name: ITMO laboratory verification
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: course-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run course:verify
+      - run: node scripts/course/prepare.mjs
+      - run: docker compose --env-file .env.course -f infra/course/compose.yaml config --quiet
+  backend:
+    needs: lint
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: node scripts/course/prepare.mjs
+      - run: docker build --target verification -f infra/Dockerfile.api -t itmo-build-deploy-api:tests .
+      - run: docker build -f infra/Dockerfile.postgres -t itmo-build-deploy-postgres:0.1.0 .
+      - name: Unit tests and Ruby lint
+        env:
+          API_IMAGE: itmo-build-deploy-api:tests
+        run: |
+          course() { docker compose --env-file .env.course -f infra/course/compose.yaml "$@"; }
+          course up -d --wait db
+          course run --rm -e RAILS_ENV=test -e MESH_INTERVIEW_DEMO=false api bundle exec rails db:prepare
+          course run --rm -e RAILS_ENV=test -e MESH_INTERVIEW_DEMO=false api bundle exec rspec --format progress
+          course run --rm -e BUNDLE_WITHOUT= api bundle exec rubocop --format simple
+      - if: always()
+        run: docker compose --env-file .env.course -f infra/course/compose.yaml down
+  images:
+    needs: backend
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 25
+    permissions: { contents: read, packages: write }
+    outputs:
+      api: ${{ steps.api.outputs.digest }}
+      web: ${{ steps.web.outputs.digest }}
+      postgres: ${{ steps.postgres.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: api
+        with:
+          context: .
+          file: infra/Dockerfile.api
+          tags: ghcr.io/ingaleee/itmo-build-deploy-api:sha-${{ github.sha }}
+          push: ${{ github.event_name != 'pull_request' }}
+          load: true
+          labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
+          cache-from: type=gha,scope=course-api
+          cache-to: type=gha,mode=max,scope=course-api
+      - uses: docker/build-push-action@v6
+        id: web
+        with:
+          context: .
+          file: infra/Dockerfile.web
+          tags: ghcr.io/ingaleee/itmo-build-deploy-web:sha-${{ github.sha }}
+          push: ${{ github.event_name != 'pull_request' }}
+          load: true
+          labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
+          cache-from: type=gha,scope=course-web
+          cache-to: type=gha,mode=max,scope=course-web
+      - uses: docker/build-push-action@v6
+        id: postgres
+        with:
+          context: .
+          file: infra/Dockerfile.postgres
+          tags: ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-${{ github.sha }}
+          push: ${{ github.event_name != 'pull_request' }}
+          load: true
+          labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
+      - name: Accept the application and verify persistent data
+        env:
+          API_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-api:sha-${{ github.sha }}
+          WEB_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-web:sha-${{ github.sha }}
+          POSTGRES_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-${{ github.sha }}
+        run: |
+          node scripts/course/prepare.mjs
+          node scripts/course/accept-compose.mjs --start
+      - name: Save Compose acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-compose-${{ github.run_id }}
+          path: |
+            docs/course/evidence/compose.json
+            docs/course/evidence/compose-volume.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - if: always()
+        run: docker compose --env-file .env.course -f infra/course/compose.yaml down
+  ansible:
+    needs: lint
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ansible on the ephemeral Ubuntu VM
+        run: |
+          python3 -m venv .cache/course-ansible
+          .cache/course-ansible/bin/pip install ansible-core==2.19.8
+          echo "$PWD/.cache/course-ansible/bin" >> "$GITHUB_PATH"
+      - name: Apply Docker role locally and check idempotence
+        shell: bash
+        run: |
+          set -o pipefail
+          ansible-playbook -i 'localhost,' -c local infra/ansible/lab.yml
+          ansible-playbook -i 'localhost,' -c local infra/ansible/lab.yml | tee .cache/docker-role-second.txt
+          grep -E 'changed=0.*failed=0' .cache/docker-role-second.txt
+      - name: Execute exercises and tag selection
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo install -d -m 0755 /home/student
+          cd infra/course/ansible
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml --syntax-check
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml | tee ../../../.cache/lessons-second.txt
+          grep -E 'changed=0.*failed=0' ../../../.cache/lessons-second.txt
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml --tags loops
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml --skip-tags loops
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml --tags nonexistent
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml --tags vars -e 'lesson_message=extra-vars-wins'
+          grep -q '^extra-vars-wins$' /home/student/itmo-build-deploy-lessons/info.txt
+          if ansible-playbook -i 'localhost,' -c local -b lessons.yml -e 'mode_code=invalid' > ../../../.cache/negative-vars.txt 2>&1; then
+            echo 'Invalid mode_code was unexpectedly accepted'; exit 1
+          fi
+          grep -q 'mode_code must be an octal string' ../../../.cache/negative-vars.txt
+          ansible-playbook -i 'localhost,' -c local -b lessons.yml -e 'mode_code=0640 lesson_root=/home/student/itmo-build-deploy-mode-probe'
+  kubernetes:
+    if: github.ref == 'refs/heads/main'
+    needs: [images, ansible]
+    runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
+    timeout-minutes: 25
+    permissions: { contents: read, packages: read }
+    env:
+      COURSE_API_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-api@${{ needs.images.outputs.api }}
+      COURSE_WEB_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-web@${{ needs.images.outputs.web }}
+      COURSE_POSTGRES_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-postgres@${{ needs.images.outputs.postgres }}
+      COURSE_GHCR_USER: ${{ github.actor }}
+      COURSE_GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install verified infrastructure tools
+        run: |
+          bash scripts/ci-tools.sh
+          curl -fsSL https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64 -o .cache/tools-linux/k3d
+          printf '%s  %s\n' 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0 .cache/tools-linux/k3d | sha256sum --check --status
+          chmod +x .cache/tools-linux/k3d
+      - name: Pull the verified build output and deploy to Kubernetes
+        run: |
+          docker pull "$COURSE_API_IMAGE"
+          docker pull "$COURSE_WEB_IMAGE"
+          docker pull "$COURSE_POSTGRES_IMAGE"
+          node scripts/course/kubernetes.mjs
+      - name: Accept Kubernetes metrics, logs and alert recovery
+        run: |
+          node scripts/course/kubernetes-observability.mjs
+          node scripts/course/accept-observability.mjs --kubernetes --test-alert
+      - name: Save sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: course-kubernetes-${{ github.run_id }}
+          path: docs/course/evidence/kubernetes*.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Remove only the ephemeral course cluster
+        if: always()
+        run: k3d cluster delete itmo-build-deploy-course

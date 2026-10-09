@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-if (-not (Test-Path -LiteralPath SHOWCASE.md) -or (Split-Path $PWD -Leaf) -ne 'MESH-showcase') { throw 'Independent showcase checkout required.' }
+if (-not (Test-Path -LiteralPath SHOWCASE.md) -or (Split-Path $PWD -Leaf) -ne 'itmo-build-deploy') { throw 'Independent showcase checkout required.' }
 $taskDirectory = Join-Path $PWD '.cache/tools/kubectl'
 New-Item -ItemType Directory -Force -Path $taskDirectory | Out-Null
 $taskVersion = 'v1.35.5'

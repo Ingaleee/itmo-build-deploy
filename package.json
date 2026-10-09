@@ -1,5 +1,5 @@
 {
-  "name": "mesh-platform",
+  "name": "itmo-build-deploy",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -20,7 +20,12 @@
     "demo": "node scripts/demo.mjs",
     "demo:incident": "node scripts/run-showcase-incident.mjs",
     "demo:publishing": "node scripts/run-publishing-demo.mjs",
-    "test:evidence": "node scripts/check-publishing-evidence.mjs"
+    "test:evidence": "node scripts/check-publishing-evidence.mjs",
+    "course:prepare": "node scripts/course/prepare.mjs",
+    "course:check": "node scripts/course/check.mjs",
+    "course:verify": "node scripts/course/verify.mjs",
+    "course:accept:compose": "node scripts/course/accept-compose.mjs",
+    "course:accept:observability": "node scripts/course/accept-observability.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
@@ -28,6 +33,7 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "openapi-typescript": "7.13.0",
-    "prettier": "3.6.2"
+    "prettier": "3.6.2",
+    "yaml": "2.9.1"
   }
 }

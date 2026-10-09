@@ -1,0 +1,10 @@
+---
+- name: Practice 6 interactive variable example
+  hosts: all
+  gather_facts: true
+  vars_prompt:
+    - name: lesson_message
+      prompt: Enter a lesson message
+      private: false
+      default: Prompt demonstration
+  roles: [lesson]

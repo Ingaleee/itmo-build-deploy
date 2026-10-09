@@ -4,8 +4,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 const manifest = JSON.parse(await readFile(".cache/downloaded-release/release.json", "utf8"));
-const namespace = "mesh-showcase";
-const context = "k3d-mesh-acceptance";
+const namespace = "itmo-build-deploy";
+const context = "k3d-itmo-build-deploy-acceptance";
 const evidence = ".cache/kubernetes-evidence";
 await mkdir(evidence, { recursive: true });
 function run(program, args, input, allowFailure = false) {
@@ -42,7 +42,7 @@ const common = {
 run("k3d", [
   "cluster",
   "create",
-  "mesh-acceptance",
+  "itmo-build-deploy-acceptance",
   "--image",
   "rancher/k3s:v1.35.5-k3s1",
   "--wait",
@@ -52,7 +52,7 @@ run("k3d", [
   "--disable=traefik@server:0",
 ]);
 const kubeconfig = path.resolve(".cache/kubernetes-acceptance-config");
-await writeFile(kubeconfig, run("k3d", ["kubeconfig", "get", "mesh-acceptance"]).stdout, {
+await writeFile(kubeconfig, run("k3d", ["kubeconfig", "get", "itmo-build-deploy-acceptance"]).stdout, {
   mode: 0o600,
 });
 const tf = ["-chdir=infra/terraform/namespace"];
@@ -392,7 +392,7 @@ const failed = run(
     "--set",
     "networkPolicy.enabled=true",
     "--set-string",
-    "images.api=ghcr.io/ingaleee/mesh-showcase-api@sha256:" + "0".repeat(64),
+    "images.api=ghcr.io/ingaleee/itmo-build-deploy-api@sha256:" + "0".repeat(64),
     "--rollback-on-failure",
     "--wait",
     "--timeout",

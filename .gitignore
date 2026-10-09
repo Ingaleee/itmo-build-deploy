@@ -31,3 +31,14 @@ apps/api/config/credentials.yml.enc
 *.tfplan
 **/inventory.local.ini
 **/*.auto.tfvars
+
+# Coursework private runtime material
+infra/course/runtime/
+*.qcow2
+*.img
+*.iso
+*.pem
+*.key
+*.tar
+*.tar.gz
+**/kubeconfig.local

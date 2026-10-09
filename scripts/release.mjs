@@ -10,7 +10,7 @@ const state = path.resolve(
   process.env.MESH_DEPLOYMENT_STATE ?? path.join(root, ".cache/deployment"),
 );
 await mkdir(state, { recursive: true });
-const project = "mesh-showcase-release";
+const project = "itmo-build-deploy-release";
 const tlsOptions = process.platform === "win32" ? ["--ssl-revoke-best-effort"] : [];
 const compose = [
   "compose",
@@ -83,12 +83,12 @@ async function runtime(manifest) {
         POSTGRES_IMAGE:
           manifest.images.postgres ??
           JSON.parse(
-            docker(["image", "inspect", "mesh-showcase-postgres:patched"], { capture: true }),
+            docker(["image", "inspect", "itmo-build-deploy-postgres:patched"], { capture: true }),
           )[0].Id,
         SCANNER_IMAGE:
           manifest.images.clamav ??
           JSON.parse(
-            docker(["image", "inspect", "mesh-showcase-scanner:patched"], { capture: true }),
+            docker(["image", "inspect", "itmo-build-deploy-scanner:patched"], { capture: true }),
           )[0].Id,
         CADDY_IMAGE:
           manifest.images.caddy ??
@@ -271,8 +271,8 @@ if (operation === "manifest") {
   for (const [name, tag] of Object.entries({
     api,
     web,
-    postgres: "mesh-showcase-postgres:patched",
-    clamav: "mesh-showcase-scanner:patched",
+    postgres: "itmo-build-deploy-postgres:patched",
+    clamav: "itmo-build-deploy-scanner:patched",
     caddy: "caddy:2.11.7-alpine",
   }))
     images[name] = JSON.parse(docker(["image", "inspect", tag], { capture: true }))[0].Id;

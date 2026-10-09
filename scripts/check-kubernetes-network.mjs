@@ -10,9 +10,9 @@ const prefix = [
   "--kubeconfig",
   path.resolve(".cache/kubernetes/config"),
   "--context",
-  "k3d-mesh-showcase",
+  "k3d-itmo-build-deploy",
   "-n",
-  "mesh-showcase",
+  "itmo-build-deploy",
 ];
 function kubectl(args, input) {
   const result = spawnSync(binary, [...prefix, ...args], {
@@ -30,9 +30,9 @@ const partner = spawnSync(
   "docker",
   [
     "inspect",
-    "mesh-showcase-partner-1",
+    "itmo-build-deploy-partner-1",
     "--format",
-    '{{(index .NetworkSettings.Networks "mesh-showcase_default").IPAddress}}',
+    '{{(index .NetworkSettings.Networks "itmo-build-deploy_default").IPAddress}}',
   ],
   { encoding: "utf8", windowsHide: true },
 );
@@ -41,7 +41,7 @@ const partnerIP = partner.stdout.trim();
 const dbIP = values.networkPolicy.externalDependencies[0].cidr.split("/")[0];
 const result = {
   checked_at: new Date().toISOString(),
-  context: "k3d-mesh-showcase",
+  context: "k3d-itmo-build-deploy",
   real_cni: true,
   api_ip: apiIP,
   partner_ip: partnerIP,
@@ -125,7 +125,7 @@ await probe(
   "mesh-network-untrusted",
   {},
   'raise "Partner control unavailable" unless ' +
-    http(partnerIP, 3216, "/health") +
+    http(partnerIP, 3416, "/health") +
     ' == "200"; begin; ' +
     http(apiIP, 3000, "/up") +
     '; raise "Ingress policy failed"; rescue Timeout::Error,Errno::EHOSTUNREACH,Errno::ETIMEDOUT,Errno::ECONNREFUSED; puts JSON.generate(api_ingress:"denied",partner_positive_control:200); end',
@@ -134,7 +134,7 @@ await probe(
   "mesh-network-egress",
   { app: "mesh" },
   "begin; " +
-    http(partnerIP, 3216, "/health") +
+    http(partnerIP, 3416, "/health") +
     '; raise "Egress policy failed"; rescue Timeout::Error,Errno::EHOSTUNREACH,Errno::ETIMEDOUT,Errno::ECONNREFUSED; puts JSON.generate(partner_egress:"denied"); end',
 );
 result.success = true;

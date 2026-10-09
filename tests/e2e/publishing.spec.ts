@@ -76,7 +76,7 @@ test("the provisioned dashboard opens with a healthy real Prometheus target", as
     !!process.env.CI,
     "Local telemetry is a separate opt-in runtime, not a mocked CI datasource.",
   );
-  const targets = await (await page.request.get("http://localhost:32091/api/v1/targets")).json();
+  const targets = await (await page.request.get("http://localhost:34091/api/v1/targets")).json();
   expect(targets.data.activeTargets[0].health).toBe("up");
   const queries = [
     "sum(mesh_http_request_seconds_count)",
@@ -86,7 +86,7 @@ test("the provisioned dashboard opens with a healthy real Prometheus target", as
   for (const query of queries) {
     const data = await (
       await page.request.get(
-        "http://localhost:32091/api/v1/query?query=" + encodeURIComponent(query),
+        "http://localhost:34091/api/v1/query?query=" + encodeURIComponent(query),
       )
     ).json();
     expect(data.status).toBe("success");
@@ -97,7 +97,7 @@ test("the provisioned dashboard opens with a healthy real Prometheus target", as
       async () => {
         try {
           return (
-            await page.request.get("http://localhost:32092/api/health", { timeout: 3000 })
+            await page.request.get("http://localhost:34092/api/health", { timeout: 3000 })
           ).ok();
         } catch {
           return false;
@@ -106,7 +106,7 @@ test("the provisioned dashboard opens with a healthy real Prometheus target", as
       { timeout: 45000 },
     )
     .toBe(true);
-  await page.goto("http://localhost:32092/d/mesh-reliability");
+  await page.goto("http://localhost:34092/d/mesh-reliability");
   await expect(page.getByText("HTTP p95 · по маршрутам", { exact: true })).toBeVisible();
   await expect(page.getByText("Доставка уведомлений p95", { exact: true })).toBeVisible();
   const directory = (process.env.MESH_EVIDENCE_DIR ?? "docs/evidence") + "/publishing-ui";

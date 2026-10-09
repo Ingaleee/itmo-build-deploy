@@ -12,6 +12,14 @@ spec:
     - host: {{ .Values.ingress.hostname | quote }}
       http:
         paths:
+          - path: /ready
+            pathType: Exact
+            backend:
+              service: {name: {{ .Release.Name }}-api, port: {number: 3000}}
+          - path: /up
+            pathType: Exact
+            backend:
+              service: {name: {{ .Release.Name }}-api, port: {number: 3000}}
           - path: /api
             pathType: Prefix
             backend:

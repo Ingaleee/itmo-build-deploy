@@ -1,0 +1,119 @@
+name: itmo-build-deploy-course
+
+x-api: &api
+  image: ${API_IMAGE:-itmo-build-deploy-api:0.1.0}
+  init: true
+  environment: &api-env
+    RAILS_ENV: development
+    RAILS_LOG_TO_STDOUT: "1"
+    MESH_INTERVIEW_DEMO: "true"
+    MESH_SESSION_COOKIE: _itmo_build_deploy_session
+    MESH_PUBLIC_ORIGIN: http://localhost:${COURSE_WEB_PORT:-3400}
+    SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Run npm run course:prepare}
+    MESH_GATEWAY_SECRET: ${MESH_GATEWAY_SECRET:?Generate course secrets}
+    MESH_WEBHOOK_SECRET: ${MESH_WEBHOOK_SECRET:?Generate course secrets}
+    MESH_METRICS_TOKEN: ${MESH_METRICS_TOKEN:?Generate course secrets}
+    DATABASE_URL: postgres://mesh:${COURSE_DATABASE_PASSWORD}@db:5432/mesh_development
+    QUEUE_DATABASE_URL: postgres://mesh:${COURSE_DATABASE_PASSWORD}@db:5432/mesh_queue
+    TEST_DATABASE_URL: postgres://mesh:${COURSE_DATABASE_PASSWORD}@db:5432/mesh_test
+    TEST_QUEUE_DATABASE_URL: postgres://mesh:${COURSE_DATABASE_PASSWORD}@db:5432/mesh_queue_test
+    MESH_GATEWAY_URL: http://gateway:3102
+    MESH_PAYOUTS_ENABLED: "false"
+    MESH_SCAN_FILES: "false"
+    MESH_PUBLISHING_ENABLED: "false"
+    OTEL_TRACES_EXPORTER: none
+    BOOTSNAP_CACHE_DIR: /tmp/bootsnap
+  volumes:
+    - private_files:/app/storage
+    - ../../apps/web/public:/web/public:ro
+  tmpfs:
+    - /tmp:uid=10001,gid=10001,mode=1777
+    - /app/tmp:uid=10001,gid=10001,mode=1777
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  mem_limit: 512m
+  logging: &logs
+    driver: json-file
+    options: { max-size: 5m, max-file: "2" }
+  depends_on:
+    db: { condition: service_healthy }
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-itmo-build-deploy-postgres:0.1.0}
+    environment:
+      POSTGRES_USER: mesh
+      POSTGRES_PASSWORD: ${COURSE_DATABASE_PASSWORD:?Generate course secrets}
+      POSTGRES_DB: mesh_development
+    volumes:
+      - database:/var/lib/postgresql
+      - ../postgres-init.sql:/docker-entrypoint-initdb.d/mesh.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U mesh -d mesh_development]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+    logging: *logs
+  storage-init:
+    image: ${API_IMAGE:-itmo-build-deploy-api:0.1.0}
+    user: "0:0"
+    entrypoint: [sh, -c]
+    command: [chown 10001:10001 /files]
+    volumes: [private_files:/files]
+    mem_limit: 32m
+  api:
+    <<: *api
+    ports: ["127.0.0.1:${COURSE_API_PORT:-3401}:3000"]
+    command: [bundle, exec, rails, server, -b, 0.0.0.0, -p, "3000"]
+    healthcheck:
+      test: [CMD, curl, -fsS, --max-time, "4", http://localhost:3000/ready]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  worker:
+    <<: *api
+    command: [bundle, exec, ruby, bin/jobs]
+    stop_grace_period: 35s
+  dispatcher:
+    <<: *api
+    command: [bundle, exec, ruby, script/dispatcher.rb]
+    mem_limit: 256m
+  gateway:
+    <<: *api
+    environment:
+      <<: *api-env
+      GATEWAY_DATABASE_URL: postgres://mesh:${COURSE_DATABASE_PASSWORD}@db:5432/mesh_gateway
+    command: [bundle, exec, puma, -b, tcp://0.0.0.0:3102, gateway/config.ru]
+    ports: ["127.0.0.1:${COURSE_GATEWAY_PORT:-3402}:3102"]
+    mem_limit: 128m
+  web:
+    image: ${WEB_IMAGE:-itmo-build-deploy-web:0.1.0}
+    init: true
+    environment: { NEXT_TELEMETRY_DISABLED: "1" }
+    mem_limit: 256m
+    logging: *logs
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          'fetch("http://localhost:3000").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  edge:
+    image: caddy:2.11.7-alpine
+    ports: ["127.0.0.1:${COURSE_WEB_PORT:-3400}:80"]
+    volumes: [../Caddyfile:/etc/caddy/Caddyfile:ro]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    mem_limit: 64m
+    logging: *logs
+
+volumes:
+  database:
+  private_files:

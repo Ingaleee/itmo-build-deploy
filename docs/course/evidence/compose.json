@@ -1,0 +1,60 @@
+{
+  "checked_at": "2026-10-08T19:20:31.290Z",
+  "revision": "6de4d949e17cf402fa6b836e134efb171c31f055",
+  "environment": "Windows Docker Desktop, isolated coursework Compose",
+  "project": "itmo-build-deploy-course",
+  "http_checks": [
+    {
+      "route": "/",
+      "status": 200
+    },
+    {
+      "route": "/ready",
+      "status": 200
+    },
+    {
+      "route": "/api/v1/session",
+      "status": 200
+    }
+  ],
+  "services": [
+    {
+      "service": "api",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "db",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "dispatcher",
+      "state": "running",
+      "health": ""
+    },
+    {
+      "service": "edge",
+      "state": "running",
+      "health": ""
+    },
+    {
+      "service": "gateway",
+      "state": "running",
+      "health": ""
+    },
+    {
+      "service": "web",
+      "state": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "worker",
+      "state": "running",
+      "health": ""
+    }
+  ],
+  "scope": "Application run on Docker Desktop; this does not establish a separate Ubuntu VM or remote deployment.",
+  "worktree_dirty": true,
+  "source_note": "Observed run occurred before the course changes were committed. The revision is the upstream application HEAD; the worktree contained course isolation/config changes. This note was added retrospectively from the recorded Git status, without rerunning Docker."
+}

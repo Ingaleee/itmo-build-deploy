@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-$taskContainers = @('mesh-showcase-api-hardening-ready', 'mesh-showcase-api-hardening-outage')
+$taskContainers = @('itmo-build-deploy-api-hardening-ready', 'itmo-build-deploy-api-hardening-outage')
 $taskCreated = @()
 New-Item -ItemType Directory -Path 'docs/evidence/backend-hardening' -Force | Out-Null
 
@@ -25,11 +25,11 @@ $taskSecrets = @{
 try {
   for ($taskIndex = 0; $taskIndex -lt $taskContainers.Length; $taskIndex++) {
     $taskName = $taskContainers[$taskIndex]
-    $taskPort = 3212 + $taskIndex
+    $taskPort = 3412 + $taskIndex
     $taskDatabasePort = if ($taskIndex -eq 0) { 5432 } else { 65432 }
     $taskArguments = @(
       'run', '-d', '--name', $taskName, '--label', 'mesh.purpose=hardening-verification',
-      '--network', 'mesh-showcase_default', '--read-only', '--cap-drop', 'ALL',
+      '--network', 'itmo-build-deploy_default', '--read-only', '--cap-drop', 'ALL',
       '--security-opt', 'no-new-privileges',
       '--tmpfs', '/app/tmp:rw,noexec,nosuid,size=64m,mode=1777',
       '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
@@ -43,7 +43,7 @@ try {
       '-e', 'OTEL_TRACES_EXPORTER=none'
     )
     foreach ($taskSecret in $taskSecrets.GetEnumerator()) { $taskArguments += @('-e', "$($taskSecret.Key)=$($taskSecret.Value)") }
-    Invoke-MeshRuntimeDocker -Arguments ($taskArguments + 'mesh-showcase-api:hardening-verification') | Out-Null
+    Invoke-MeshRuntimeDocker -Arguments ($taskArguments + 'itmo-build-deploy-api:hardening-verification') | Out-Null
     $taskCreated += $taskName
     $taskUid = Invoke-MeshRuntimeDocker -Arguments @('exec', $taskName, 'id', '-u')
     if ([int]$taskUid -eq 0) { throw 'Production API must not run as root.' }
@@ -62,7 +62,7 @@ try {
   }
   [ordered]@{
     checked_at = [DateTimeOffset]::UtcNow.ToString('o')
-    image = (Invoke-MeshRuntimeDocker -Arguments @('image', 'inspect', 'mesh-showcase-api:hardening-verification', '--format', '{{.Id}}')).Trim()
+    image = (Invoke-MeshRuntimeDocker -Arguments @('image', 'inspect', 'itmo-build-deploy-api:hardening-verification', '--format', '{{.Id}}')).Trim()
     containers = @($taskRuntime)
     scope = 'Read-only readiness and public feed smoke checks. Uploaded storage needs a separate writable volume in an actual deployment.'
   } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 -LiteralPath 'docs/evidence/backend-hardening/production-runtime.json'

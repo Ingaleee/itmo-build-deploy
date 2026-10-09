@@ -98,5 +98,5 @@ jobs:
         if: always()
         run: |
           if test -f "$MESH_DEPLOYMENT_STATE/runtime.env"; then
-            docker compose --env-file "$MESH_DEPLOYMENT_STATE/runtime.env" -f infra/deploy/compose.yaml -p mesh-showcase-release down
+            docker compose --env-file "$MESH_DEPLOYMENT_STATE/runtime.env" -f infra/deploy/compose.yaml -p itmo-build-deploy-release down
           fi

@@ -1,0 +1,47 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.15.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d, --storage.tsdb.retention.size=256MB]
+    volumes:
+      - ${COURSE_OBSERVABILITY_DIR:?Run prepare-observability.mjs}/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - course_prometheus:/prometheus
+    ports: ['127.0.0.1:34091:9090']
+    mem_limit: 160m
+  grafana:
+    image: grafana/grafana:13.2.3
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${MESH_GRAFANA_ADMIN_PASSWORD:?Generate course secrets}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+    volumes:
+      - ./observability/datasources.yaml:/etc/grafana/provisioning/datasources/course.yaml:ro
+      - ./observability/provider.yaml:/etc/grafana/provisioning/dashboards/course.yaml:ro
+      - ./observability/dashboard.json:/var/lib/grafana/dashboards/course.json:ro
+      - course_grafana:/var/lib/grafana
+    ports: ['127.0.0.1:34092:3000']
+    mem_limit: 384m
+  alertmanager:
+    image: itmo-build-deploy-alertmanager:patched
+    build: {context: ../.., dockerfile: infra/Dockerfile.alertmanager}
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager]
+    volumes:
+      - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - course_alertmanager:/alertmanager
+    ports: ['127.0.0.1:34093:9093']
+    mem_limit: 96m
+  loki:
+    image: grafana/loki:3.7.8
+    command: [-config.file=/etc/loki/course.yml]
+    volumes:
+      - ./observability/loki.yml:/etc/loki/course.yml:ro
+      - course_loki:/loki
+    ports: ['127.0.0.1:34094:3100']
+    mem_limit: 256m
+volumes:
+  course_prometheus:
+  course_grafana:
+  course_alertmanager:
+  course_loki:

@@ -2,10 +2,10 @@ mock_provider "kubernetes" {}
 run "isolated_namespace" {
   command = plan
   variables {
-    kube_context = "kind-mesh-showcase"
+    kube_context = "kind-itmo-build-deploy"
   }
   assert {
-    condition     = kubernetes_namespace_v1.mesh.metadata[0].name == "mesh-showcase"
+    condition     = kubernetes_namespace_v1.mesh.metadata[0].name == "itmo-build-deploy"
     error_message = "The namespace must remain isolated."
   }
   assert {

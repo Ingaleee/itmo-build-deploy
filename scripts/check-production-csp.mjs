@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
-const url = process.env.MESH_PRODUCTION_WEB_URL || "http://localhost:3210";
+const url = process.env.MESH_PRODUCTION_WEB_URL || "http://localhost:3410";
 const first = await fetch(url);
 assert.equal(first.status, 200);
 const policy = first.headers.get("content-security-policy");

@@ -1,0 +1,24 @@
+---
+- name: Install Docker on the isolated Ubuntu coursework guests
+  hosts: all
+  become: true
+  gather_facts: true
+  pre_tasks:
+    - name: Verify that this is a coursework Ubuntu VM
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - ansible_facts.hostname is match('itmo-build-deploy-vm[12]')
+    - name: Install the local Ansible controller
+      ansible.builtin.apt:
+        name: [ansible-core, python3-venv]
+        update_cache: true
+        cache_valid_time: 3600
+  roles:
+    - docker_host
+  post_tasks:
+    - name: Inspect Docker and Compose versions
+      ansible.builtin.command: '{{ item }}'
+      loop: ['docker --version', 'docker compose version']
+      changed_when: false

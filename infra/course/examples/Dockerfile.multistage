@@ -1,0 +1,9 @@
+FROM alpine:3.23 AS build
+RUN apk add --no-cache build-base
+WORKDIR /build
+COPY infra/course/examples/foot.c .
+RUN gcc -Os -static -s foot.c -o foot
+FROM scratch
+COPY --from=build /build/foot /foot
+USER 65534:65534
+ENTRYPOINT ["/foot"]

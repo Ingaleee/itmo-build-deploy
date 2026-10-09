@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 await readFile("SHOWCASE.md");
-assert.ok(process.cwd().endsWith("MESH-showcase"));
+assert.ok(process.cwd().endsWith("itmo-build-deploy"));
 const files = {
   ruby: "docs/evidence/publishing-rspec-final.json",
   native: "docs/evidence/publishing-rspec-alpine.json",
@@ -125,7 +125,7 @@ for (const name of names) hash.update(name + "\0").update(await readFile(name));
 const manifest = {
   schema_version: 1,
   checked_at: new Date().toISOString(),
-  environment: "Isolated MESH-showcase / Windows Docker Desktop Linux",
+  environment: "Isolated itmo-build-deploy / Windows Docker Desktop Linux",
   git_revision: null,
   working_tree_dirty: true,
   current_source_snapshot_sha256: hash.digest("hex"),

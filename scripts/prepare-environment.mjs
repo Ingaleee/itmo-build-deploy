@@ -27,7 +27,7 @@ const values =
   mode === "ci"
     ? {
         ...common,
-        COMPOSE_PROJECT_NAME: `mesh-showcase-ci-${process.env.GITHUB_RUN_ID ?? "local"}`,
+        COMPOSE_PROJECT_NAME: `itmo-build-deploy-ci-${process.env.GITHUB_RUN_ID ?? "local"}`,
         MESH_SESSION_COOKIE: "_mesh_showcase_ci_session",
         MESH_WEB_PORT: "3300",
         MESH_API_PORT: "3301",
@@ -40,8 +40,8 @@ const values =
         ...common,
         POSTGRES_PASSWORD: secret(),
         RUNTIME_DATABASE_PASSWORD: secret(),
-        MESH_PUBLIC_ORIGIN: "https://localhost:3243",
-        MESH_HTTPS_PORT: "3243",
+        MESH_PUBLIC_ORIGIN: "https://localhost:3443",
+        MESH_HTTPS_PORT: "3443",
         MESH_PAYOUTS_ENABLED: "false",
         MESH_SCAN_FILES: "true",
       };

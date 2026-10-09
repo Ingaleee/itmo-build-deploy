@@ -48,7 +48,7 @@ try {
   }
   async function build(name, noCache = false) {
     console.log(`Build-cache experiment: ${name}`);
-    const tag = `mesh-showcase-cache:${run}-${name}`;
+    const tag = `itmo-build-deploy-cache:${run}-${name}`;
     const args = [
       "build",
       "--progress=plain",

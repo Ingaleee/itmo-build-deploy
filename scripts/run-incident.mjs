@@ -8,7 +8,7 @@ const release = [
   "-f",
   "infra/deploy/compose.yaml",
   "-p",
-  "mesh-showcase-release",
+  "itmo-build-deploy-release",
 ];
 const observability = [
   "compose",
@@ -79,13 +79,13 @@ async function wait(condition) {
 }
 const report = {
   checked_at: new Date().toISOString(),
-  environment: "mesh-showcase-release",
+  environment: "itmo-build-deploy-release",
   cause: "Worker deliberately stopped",
   thresholds: "Lab queue age >3s, hold 3s; production alert thresholds differ",
 };
 try {
   const targets = await wait(async () => {
-    const response = await fetch("http://127.0.0.1:32091/api/v1/targets", {
+    const response = await fetch("http://127.0.0.1:34091/api/v1/targets", {
       signal: AbortSignal.timeout(5000),
     });
     const data = await response.json();
