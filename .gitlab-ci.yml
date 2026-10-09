@@ -1,4 +1,4 @@
-# Optional literal GitLab variant of the RPD. Requires a separate trusted shell runner.
+# Literal GitLab variant of the RPD, on the isolated coursework Ubuntu shell runner.
 stages: [verify, test, build, deploy]
 workflow:
   rules:
@@ -8,12 +8,14 @@ default:
   tags: [itmo-build-deploy]
   before_script:
     - node --version
-    - docker info --format '{{.Name}}'
+    - test "$(docker info --format '{{.Name}}')" = itmo-build-deploy-ci
 verify:
   stage: verify
   script:
     - npm ci --ignore-scripts --registry=https://registry.npmjs.org --no-audit --no-fund
     - npm run course:verify
+    - node scripts/course/prepare.mjs
+    - docker compose --env-file .env.course -f infra/course/compose.yaml config --quiet
 backend:
   stage: test
   needs: [verify]
@@ -28,9 +30,20 @@ backend:
     when: always
     paths: [docs/course/evidence/backend.json]
     expire_in: 14 days
+ansible:
+  stage: test
+  needs: [verify]
+  resource_group: itmo-build-deploy
+  script:
+    - node scripts/course/ansible-local.mjs
+    - node scripts/course/save-ci-evidence.mjs ansible
+  artifacts:
+    when: always
+    paths: [docs/course/evidence/ansible-local.json]
+    expire_in: 14 days
 images:
   stage: build
-  needs: [backend]
+  needs: [backend, ansible]
   resource_group: itmo-build-deploy
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -52,9 +65,19 @@ images:
         digest=$(docker inspect "$ref" --format '{{index .RepoDigests 0}}')
         printf '%s=%s\n' "$name" "$digest" >> course-images.env
       done
+    - |
+      set -eu
+      . ./course-images.env
+      export API_IMAGE="$COURSE_API_IMAGE" WEB_IMAGE="$COURSE_WEB_IMAGE" POSTGRES_IMAGE="$COURSE_POSTGRES_IMAGE"
+      node scripts/course/prepare.mjs
+      node scripts/course/accept-compose.mjs --start
+      node scripts/course/save-ci-evidence.mjs images
   after_script:
     - docker logout "$CI_REGISTRY"
+    - node scripts/course/cleanup-ci.mjs
   artifacts:
+    when: always
+    paths: [docs/course/evidence/compose.json, docs/course/evidence/compose-volume.json]
     reports:
       dotenv: course-images.env
     expire_in: 14 days
@@ -83,8 +106,9 @@ deploy:
       node scripts/course/accept-kubernetes.mjs
       node scripts/course/kubernetes-observability.mjs
       node scripts/course/accept-observability.mjs --kubernetes --test-alert
+      node scripts/course/save-ci-evidence.mjs deploy
   after_script:
-    - k3d cluster delete itmo-build-deploy-course
+    - test ! -x .cache/tools-linux/k3d || .cache/tools-linux/k3d cluster delete itmo-build-deploy-course
   artifacts:
     when: always
     paths: [docs/course/evidence/kubernetes*.json]

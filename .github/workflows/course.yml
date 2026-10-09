@@ -107,6 +107,7 @@ jobs:
           node scripts/course/accept-compose.mjs --start
       - name: Save Compose acceptance evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: course-compose-${{ github.run_id }}
@@ -115,6 +116,8 @@ jobs:
             docs/course/evidence/compose-volume.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Keep current Compose evidence on the isolated runner
+        run: node scripts/course/save-ci-evidence.mjs images
       - if: always()
         run: node scripts/course/cleanup-ci.mjs
   ansible:
@@ -161,6 +164,9 @@ jobs:
       - name: Execute local role and exercises on the separate course Ubuntu guest
         if: runner.environment == 'self-hosted'
         run: node scripts/course/ansible-local.mjs
+      - name: Keep current Ansible evidence on the isolated runner
+        if: runner.environment == 'self-hosted'
+        run: node scripts/course/save-ci-evidence.mjs ansible
   kubernetes:
     if: github.ref == 'refs/heads/main'
     needs: [images, ansible]
@@ -202,12 +208,15 @@ jobs:
           node scripts/course/accept-observability.mjs --kubernetes --test-alert
       - name: Save sanitized evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: course-kubernetes-${{ github.run_id }}
           path: docs/course/evidence/kubernetes*.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: Keep current Kubernetes evidence on the isolated runner
+        run: node scripts/course/save-ci-evidence.mjs deploy
       - name: Remove only the ephemeral course cluster
         if: always()
         run: k3d cluster delete itmo-build-deploy-course
