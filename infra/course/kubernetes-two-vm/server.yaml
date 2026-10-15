@@ -1,0 +1,13 @@
+# Installed inside ONLY itmo-build-deploy-vm1, mode 0600.
+node-name: itmo-build-deploy-vm1
+node-ip: 172.29.240.11
+advertise-address: 172.29.240.11
+flannel-iface: course0
+tls-san: [127.0.0.1, 172.29.240.11]
+write-kubeconfig-mode: "0600"
+agent-token-file: /etc/rancher/k3s/course-agent-secret
+node-label: ["itmo-build-deploy/cluster=two-vm"]
+cluster-cidr: 10.42.0.0/16
+service-cidr: 10.43.0.0/16
+disable: [traefik, servicelb, metrics-server]
+secrets-encryption: true

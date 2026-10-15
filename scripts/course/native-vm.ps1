@@ -1,4 +1,4 @@
-param([ValidateSet('vm1','vm2')][string]$VMName='vm1', [ValidateSet('Start','Stop','RecoverPanic')][string]$Action='Start', [ValidateRange(0,6144)][int]$MemoryMiB=0, [ValidateSet('whpx','tcg')][string]$Accelerator='whpx')
+param([ValidateSet('vm1','vm2')][string]$VMName='vm1', [ValidateSet('Start','Stop','RecoverPanic')][string]$Action='Start', [ValidateRange(0,6144)][int]$MemoryMiB=0, [ValidateSet('whpx','tcg')][string]$Accelerator='whpx', [switch]$ClusterNetwork)
 $ErrorActionPreference='Stop'
 if ($MemoryMiB -gt 0 -and $MemoryMiB -lt 1024) {throw 'Guest memory must be at least 1024 MiB'}
 Set-Location (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)
@@ -12,7 +12,10 @@ if (Test-Path $courseMetadata) {
     $courseProcess=Get-Process -Id $courseInfo.pid -ErrorAction SilentlyContinue
     if ($courseProcess) {
         if ($courseProcess.Path -ne $courseQemu -or $courseProcess.StartTime.ToUniversalTime().Ticks -ne ([datetime]$courseInfo.started_at).ToUniversalTime().Ticks) {throw 'Native VM process identity mismatch'}
-        if ($Action -eq 'Start') {Write-Output "$VMName already running"; exit 0}
+        if ($Action -eq 'Start') {
+            if ($ClusterNetwork -and -not $courseInfo.cluster_network) {throw 'VM is already running without the cluster NIC; shut it down cleanly before changing the network'}
+            Write-Output "$VMName already running"; exit 0
+        }
         if ($Action -eq 'RecoverPanic') {
             if (-not (Select-String -LiteralPath (Join-Path $courseVM 'console.log') -Pattern 'end Kernel panic - not syncing')) {throw 'No kernel panic confirmed; use a graceful shutdown'}
             Copy-Item -LiteralPath (Join-Path $courseVM 'console.log') -Destination (Join-Path $courseVM 'panic-console.log')
@@ -44,14 +47,31 @@ try {
     $courseWebPort=if ($VMName -eq 'vm1') {3430} else {3432}
     $courseCPU=if ($Accelerator -eq 'tcg') {'max'} else {'qemu64,-svm'}
     $courseVCPUs=if ($Accelerator -eq 'tcg') {2} else {1}
+    $courseUserNetwork="user,id=net0,hostfwd=tcp:127.0.0.1:$coursePort-:22,hostfwd=tcp:127.0.0.1:$courseRegistryPort-:5443,hostfwd=tcp:127.0.0.1:$courseWebPort-:3400"
+    if ($ClusterNetwork -and $VMName -eq 'vm1') {
+        $courseUserNetwork+=',hostfwd=tcp:127.0.0.1:3464-:6443,hostfwd=tcp:127.0.0.1:3460-:30080'
+    }
     $courseArguments=@('-machine','q35','-accel',$Accelerator,'-cpu',$courseCPU,'-smp',"$courseVCPUs",'-m',"$courseMemory",
         '-drive','file=disk.qcow2,if=virtio,format=qcow2','-drive','file=seed.iso,if=virtio,format=raw,readonly=on',
-        '-netdev',"user,id=net0,hostfwd=tcp:127.0.0.1:$coursePort-:22,hostfwd=tcp:127.0.0.1:$courseRegistryPort-:5443,hostfwd=tcp:127.0.0.1:$courseWebPort-:3400",
+        '-netdev',$courseUserNetwork,
         '-device','virtio-net-pci,netdev=net0','-display','none','-monitor','none','-serial','file:console.log')
+    if ($ClusterNetwork) {
+        # A separate Ethernet segment connects two real guests. Only Windows
+        # loopback carries the QEMU socket; no TAP driver or host route is added.
+        $courseLink=if ($VMName -eq 'vm1') {'listen'} else {'connect'}
+        $courseMAC=if ($VMName -eq 'vm1') {'52:54:00:ab:cd:11'} else {'52:54:00:ab:cd:12'}
+        $courseUUID=if ($VMName -eq 'vm1') {'b46b2540-82fd-4c4d-954b-000000000011'} else {'b46b2540-82fd-4c4d-954b-000000000012'}
+        if ($VMName -eq 'vm2') {
+            $coursePeerMetadata=Get-Content (Join-Path $courseRoot '.cache/course/vms/vm1/native-process.json') -Raw | ConvertFrom-Json
+            $coursePeer=Get-Process -Id $coursePeerMetadata.pid -ErrorAction Stop
+            if (-not $coursePeerMetadata.cluster_network -or $coursePeer.Path -ne $courseQemu -or $coursePeer.StartTime.ToUniversalTime().Ticks -ne ([datetime]$coursePeerMetadata.started_at).ToUniversalTime().Ticks) {throw 'Start course VM1 with its cluster NIC first'}
+        }
+        $courseArguments+=@('-uuid',$courseUUID,'-netdev',"socket,id=cluster0,$courseLink=127.0.0.1:3469",'-device',"virtio-net-pci,netdev=cluster0,mac=$courseMAC")
+    }
     $courseProcess=Start-Process -FilePath $courseQemu -WorkingDirectory $courseVM -ArgumentList $courseArguments -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $courseVM 'native.err') -RedirectStandardOutput (Join-Path $courseVM 'native.out')
     Start-Sleep -Seconds 3
     $courseProcess.Refresh()
     if ($courseProcess.HasExited) {Get-Content native.err; throw 'Native QEMU exited during startup'}
-    @{pid=$courseProcess.Id; started_at=$courseProcess.StartTime.ToUniversalTime().ToString('o'); accelerator=$Accelerator; memory_mib=$courseMemory; ssh_port=$coursePort; vcpus=$courseVCPUs} | ConvertTo-Json | Set-Content $courseMetadata
+    @{pid=$courseProcess.Id; started_at=$courseProcess.StartTime.ToUniversalTime().ToString('o'); accelerator=$Accelerator; memory_mib=$courseMemory; ssh_port=$coursePort; vcpus=$courseVCPUs; cluster_network=[bool]$ClusterNetwork} | ConvertTo-Json | Set-Content $courseMetadata
     Write-Output "$VMName started with $Accelerator, SSH port $coursePort"
 } finally {Pop-Location}

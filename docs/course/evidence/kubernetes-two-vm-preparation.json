@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-10-15T09:50:25.339Z",
+  "revision": "646469d434f18922f079a59ed3b21bd703f769b0",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "assignment_date": "2026-10-15",
+  "version": "v1.35.5+k3s1",
+  "artifacts": [
+    {
+      "name": "k3s",
+      "sha256": "267d18da7b3c837d82283f0588fb9031a8a6ff3c0dac772c260c40852ce515f6",
+      "bytes": 77594808
+    },
+    {
+      "name": "k3s-airgap-images-amd64.tar.zst",
+      "sha256": "c1a261f664a58664aab975ba5c861d872c825d4f8ccc391c649283bf2c1663cf",
+      "bytes": 243600440
+    },
+    {
+      "name": "install.sh",
+      "sha256": "8598e002e61d658fed7b7542fc6d2c66d8da6eae69e088830105d2ee1ffb6d91",
+      "bytes": 36465
+    }
+  ],
+  "downloads_verified": true,
+  "vm_started": false,
+  "kubernetes_installed": false,
+  "runtime_verified": false,
+  "scope": "Files and official download checksums only. No SSH, VM, container or cluster was started or checked."
+}

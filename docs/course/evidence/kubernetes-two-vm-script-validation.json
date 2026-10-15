@@ -1,0 +1,48 @@
+{
+  "checked_at": "2026-10-15T09:54:40.660745+00:00",
+  "revision": "646469d434f18922f079a59ed3b21bd703f769b0",
+  "worktree_dirty": true,
+  "checks": [
+    {
+      "name": "PowerShell AST parse scripts/course/native-vm.ps1",
+      "status": "passed"
+    },
+    {
+      "name": "PowerShell AST parse scripts/course/two-vm-kubernetes.ps1",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax scripts/course/setup-two-vm-kubernetes.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts/course/two-vm-acceptance.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts/course/two-vm-acceptance.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts/course/two-vm-kubernetes.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Actual GitVerse and GitLab credentials excluded from all publishable files",
+      "status": "passed"
+    }
+  ],
+  "file_sha256": {
+    "scripts/course/native-vm.ps1": "ba712f4b2727ea3be794c33c3cf245f2815a586d399ca42407f2f220023e68f6",
+    "scripts/course/two-vm-kubernetes.ps1": "a45bcbff3a70519b1480350782121a611dacd57845e6856d71c8e39ae2bcef35",
+    "scripts/course/setup-two-vm-kubernetes.sh": "c8abe6eeed8eb8dcbe7cb472d1e19d7598cc2fbef1aa5f931dc6777ec3d22ad6",
+    "scripts/course/two-vm-acceptance.mjs": "f5b16e27c4bc06eb0a0dc7a61d3491ae779ab08078cf91632df631c4dbfe3e20",
+    "scripts/course/two-vm-acceptance.test.mjs": "f424ff7a1cd8bbec6824e04bb98360c6b943df1ae02866d2295733492e5b1ca5",
+    "scripts/course/two-vm-kubernetes.mjs": "25d185d09abfaf9ea072d476499c080db362d7c017313fd34d8d85d85d1e5db1",
+    "infra/course/kubernetes-two-vm/server.yaml": "f6c7abedfddffc2a00526f5065851547cd90d0e0c31e71163ce37d42d02b81b1",
+    "infra/course/kubernetes-two-vm/worker.yaml": "0f3085f8b5a9f79f1b3388ce901c9945d176445ba86509d2455c8626d1b4b37d",
+    "infra/course/kubernetes-two-vm/artifacts.lock.json": "9377e25b34096e4cb27d3ddde8165a9428586df173c8080daf7ba005ee4ce35d"
+  },
+  "runtime_verified": false,
+  "scope": "Syntax and publication checks only; no VM, SSH, Docker, Kubernetes installation or remote CI was executed."
+}

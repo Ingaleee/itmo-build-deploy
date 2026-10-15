@@ -1,0 +1,28 @@
+{
+  "version": "v1.35.5+k3s1",
+  "architecture": "linux/amd64",
+  "release_url": "https://github.com/k3s-io/k3s/releases/tag/v1.35.5%2Bk3s1",
+  "installer_commit": "6a4781ad53ee5cad273bedcd9462ae36ac97d798",
+  "assets": [
+    {
+      "name": "k3s",
+      "url": "https://github.com/k3s-io/k3s/releases/download/v1.35.5%2Bk3s1/k3s",
+      "sha256": "267d18da7b3c837d82283f0588fb9031a8a6ff3c0dac772c260c40852ce515f6",
+      "bytes": 77594808
+    },
+    {
+      "name": "k3s-airgap-images-amd64.tar.zst",
+      "url": "https://github.com/k3s-io/k3s/releases/download/v1.35.5%2Bk3s1/k3s-airgap-images-amd64.tar.zst",
+      "sha256": "c1a261f664a58664aab975ba5c861d872c825d4f8ccc391c649283bf2c1663cf",
+      "bytes": 243600440
+    },
+    {
+      "name": "install.sh",
+      "url": "https://raw.githubusercontent.com/k3s-io/k3s/6a4781ad53ee5cad273bedcd9462ae36ac97d798/install.sh",
+      "sha256": "8598e002e61d658fed7b7542fc6d2c66d8da6eae69e088830105d2ee1ffb6d91",
+      "bytes": 36465
+    }
+  ],
+  "probe_image": "docker.io/library/busybox:1.37.0@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4",
+  "scope": "Artifact metadata only; no VM, Kubernetes installation or runtime acceptance was executed."
+}

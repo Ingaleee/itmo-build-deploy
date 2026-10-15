@@ -4,6 +4,12 @@
 Исходный `Ingaleee/MESH-showcase` не изменяется. PR № 1 слит в develop,
 PR № 2 — в main.
 
+**Обновление 15 октября:** получено новое задание «K8S на кластере из 2-х машин».
+Для двух Ubuntu ВМ подготовлены конфигурации, установщик и проверка сети;
+по просьбе владельца запуск отложен. **Этот новый пункт ещё не выполнен.**
+[План и команды запуска](docs/course/KUBERNETES-TWO-VM.md).
+Отчёт/PDF и выпуск v0.1.0 отражают проверки от 9 октября с одним узлом k3d.
+
 [Отчёт](docs/course/REPORT.md) · [Запуск и демонстрация](docs/course/RUNBOOK.md) ·
 [Проверка перед сдачей](docs/course/CHECKLIST.md) ·
 [План защиты](docs/course/DEFENSE.md) · [PDF](output/pdf/ITMO-build-deploy-report.pdf).
