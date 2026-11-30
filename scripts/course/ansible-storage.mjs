@@ -11,6 +11,8 @@ for (const pass of [1, 2]) {
       "--rm",
       "--name",
       "itmo-build-deploy-storage-ansible",
+      "--memory",
+      "384m",
       "--network",
       "itmo-build-deploy-k8s-vms",
       "--mount",
@@ -33,9 +35,11 @@ for (const pass of [1, 2]) {
   results.push({ pass, failed: 0, idempotent: pass === 2 });
   console.log(`Shared storage Ansible pass ${pass} succeeded`);
 }
+await import("./accept-shared-storage.mjs");
 await evidence("ansible-storage", {
   environment: "Two dedicated Ubuntu guests; ephemeral Ansible control container",
   results,
+  client_acceptance_evidence: "shared-storage-acceptance.json",
   scope:
     "NFS client on both guests, dedicated root-squashed export on VM1 for the two guest IPs, repeat apply changed=0. Cross-node mounted-file persistence is checked by application acceptance.",
 });

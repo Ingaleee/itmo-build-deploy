@@ -140,6 +140,8 @@ for (const [tool, executable] of Object.entries(optionalTools)) {
       "mesh",
       "infra/helm/mesh",
       ...settings,
+      "--values",
+      "infra/course/kubernetes-two-vm/values-compact.yaml",
       "--set",
       "topologySpread.enabled=true",
       "--set",
@@ -149,12 +151,27 @@ for (const [tool, executable] of Object.entries(optionalTools)) {
       "--set",
       "probes.timeoutSeconds=10",
     ]);
-    validateRenderedChart(
-      parseAllDocuments(twoVM)
-        .map((doc) => doc.toJS())
-        .filter(Boolean),
-      { twoVM: true },
+    const compactObjects = parseAllDocuments(twoVM)
+      .map((doc) => doc.toJS())
+      .filter(Boolean);
+    validateRenderedChart(compactObjects, { twoVM: true });
+    const compactWorker = compactObjects.find(
+      (o) => o.kind === "Deployment" && o.metadata.name === "mesh-worker",
     );
+    assert.ok(
+      compactWorker.spec.template.spec.containers[0].env.some(
+        (e) => e.name === "SOLID_QUEUE_SUPERVISOR_MODE" && e.value === "async",
+      ),
+    );
+    const queueProfile = parse(
+      await readFile("apps/api/config/queue.course.yml", "utf8"),
+    ).production;
+    assert.deepEqual(queueProfile.workers.flatMap((worker) => worker.queues).sort(), [
+      "critical",
+      "default",
+      "events",
+      "files",
+    ]);
     assert.throws(
       () => validateRenderedChart(objects, { twoVM: true }),
       "The single-node fixture must not pass the two-node gate",

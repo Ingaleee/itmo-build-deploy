@@ -17,7 +17,7 @@ variable "runtime_path" {
 }
 variable "guest_memory_mib" {
   type    = number
-  default = 2560
+  default = 2048
   validation {
     condition     = var.guest_memory_mib >= 2048 && var.guest_memory_mib <= 6144 && floor(var.guest_memory_mib) == var.guest_memory_mib
     error_message = "Guest RAM must be an integer between 2048 and 6144 MiB."
@@ -46,8 +46,8 @@ resource "docker_container" "guest" {
   image       = data.docker_image.launcher.id
   start       = false
   must_run    = false
-  memory      = var.guest_memory_mib + 640
-  memory_swap = var.guest_memory_mib + 1152
+  memory      = var.guest_memory_mib + 448
+  memory_swap = var.guest_memory_mib + 960
   env = [
     "VM_NAME=${each.key}", "VM_MEMORY=${var.guest_memory_mib}",
     "VM_CPUS=${each.value.cpus}", "VM_CLUSTER_NETWORK=true"

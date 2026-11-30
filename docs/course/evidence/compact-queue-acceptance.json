@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-11-30T22:04:22.583Z",
+  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Disposable PostgreSQL on an internal Docker network and actual Rails/Solid Queue runtime",
+  "image": "itmo-build-deploy-api:0.1.0",
+  "worker_limit_mib": 384,
+  "postgres_limit_mib": 192,
+  "worker_memory_sample": "129.3MiB / 384MiB",
+  "queues_processed": [
+    "critical",
+    "events",
+    "default",
+    "files"
+  ],
+  "delayed_jobs": true,
+  "consumer_file_marker_match": true,
+  "supervisor_mode": "async",
+  "worker_oom_killed": false,
+  "scope": "Scheduled-to-ready dispatch and real consumer results for all four queues under the compact profile. Recurring scheduler remains enabled. This is not the full application or two-node cluster memory acceptance.",
+  "image_id": "sha256:61fee18e270b5b4468a87dbda73c355117980631d8fddac0ddf34056318f8db4",
+  "image_revision": null,
+  "image_identity_captured_at": "2026-11-30T22:18:46.994Z"
+}

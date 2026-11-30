@@ -1,0 +1,21 @@
+# Proposed local sizing; live application/queue/monitoring acceptance is still required.
+# Runtime limits are ceilings, not measured resident memory.
+api:
+  resources:
+    requests: { memory: 192Mi }
+    limits: { memory: 512Mi }
+web:
+  resources:
+    requests: { memory: 96Mi }
+    limits: { memory: 256Mi }
+worker:
+  env:
+    - { name: SOLID_QUEUE_CONFIG, value: config/queue.course.yml }
+    - { name: SOLID_QUEUE_SUPERVISOR_MODE, value: async }
+  resources:
+    requests: { memory: 128Mi }
+    limits: { memory: 384Mi }
+dispatcher:
+  resources:
+    requests: { memory: 96Mi }
+    limits: { memory: 256Mi }

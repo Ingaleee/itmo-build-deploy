@@ -207,7 +207,7 @@ const components = [
     name: "grafana",
     image: "grafana/grafana:13.2.3",
     port: 3000,
-    memory: 512,
+    memory: profile.twoVM ? 384 : 512,
     configs: [
       ["course-grafana", "configMap", "/etc/grafana/provisioning/datasources"],
       ["course-dashboard-provider", "configMap", "/etc/grafana/provisioning/dashboards"],
@@ -285,7 +285,14 @@ for (const component of components) {
               ports: [{ name: "http", containerPort: component.port }],
               securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] } },
               resources: {
-                requests: { cpu: "25m", memory: "128Mi" },
+                requests: {
+                  cpu: "25m",
+                  memory: profile.twoVM
+                    ? component.name === "alertmanager"
+                      ? "32Mi"
+                      : "64Mi"
+                    : "128Mi",
+                },
                 limits: { cpu: "1", memory: component.memory + "Mi" },
               },
               readinessProbe: {

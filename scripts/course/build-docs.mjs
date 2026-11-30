@@ -9,6 +9,24 @@ assert.equal(new Set(ids).size, ids.length);
 for (const reference of handbook.references || []) assert.ok(reference.url.startsWith("https://"));
 const records = [
   [
+    "shared-storage-acceptance",
+    "Общий файл между машинами",
+    "cluster",
+    "Два NFS-клиента проверяют запись и чтение в обе стороны под UID/GID приложения и отказ root в записи",
+  ],
+  [
+    "compact-queue-acceptance",
+    "Обработка четырёх очередей",
+    "delivery",
+    "Отложенные задания прошли dispatcher и настоящий async worker; результат каждого потребителя проверен по файлу",
+  ],
+  [
+    "compact-profile",
+    "Компактный бюджет памяти",
+    "delivery",
+    "Две ВМ по 2 GiB; штатный async supervisor очереди, отдельная проверка библиотеки и ожидающая runtime-приёмка",
+  ],
+  [
     "runtime-preflight",
     "Ресурсы текущего стенда",
     "delivery",
@@ -239,7 +257,7 @@ const report = [
   "",
   "Студент: **Соловьев Егор Юрьевич**. Группа: **4206**.",
   "Проект: MESH / Ingaleee/itmo-build-deploy.",
-  "Дата обновления: 30 ноября 2026 года. Версия приложения: 0.2.0.",
+  "Дата обновления: 1 декабря 2026 года. Версия приложения: 0.2.0.",
   "",
   handbook.subtitle,
   "",

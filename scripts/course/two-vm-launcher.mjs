@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { access, readFile, writeFile, mkdir } from "node:fs/promises";
-import { freemem } from "node:os";
 import { requireCourseRoot, run, waitFor } from "./common.mjs";
-import { requireDockerMemory, requireWorkspaceDisk } from "./resource-guard.mjs";
+import {
+  requireDockerMemory,
+  requireWorkspaceDisk,
+  requireWindowsHeadroom,
+} from "./resource-guard.mjs";
 import { guest } from "./vm-access.mjs";
 import { provisionTwoVMs, isCourseLauncher } from "./terraform-two-vm.mjs";
 await requireCourseRoot();
@@ -14,7 +17,8 @@ const inspect = (name) => {
   return result.status === 0 ? JSON.parse(result.stdout)[0] : null;
 };
 if (action === "start") {
-  requireWorkspaceDisk();
+  // Existing guest disks need a smaller boot reserve than a fresh CI image build.
+  requireWorkspaceDisk(4);
   const runningGuests = ["vm1", "vm2"].filter((vm) => inspect(container(vm))?.State.Running);
   if (runningGuests.length === 2) {
     for (const vm of runningGuests)
@@ -33,12 +37,10 @@ if (action === "start") {
     0,
     "Only one guest is running. Shut the course guests down cleanly before changing launchers.",
   );
-  requireDockerMemory(6400);
-  if (process.platform === "win32")
-    assert.ok(
-      freemem() >= 6 * 1024 ** 3,
-      "The full application profile needs at least 6 GiB free Windows RAM before booting both guests",
-    );
+  // 2 x 2048 MiB guests plus 2 x 448 MiB QEMU overhead, including a 256 MiB
+  // translation cache per guest. Windows and WSL share the physical host.
+  requireDockerMemory(4992);
+  if (process.platform === "win32") requireWindowsHeadroom();
   for (const vm of ["vm1", "vm2"]) {
     await access(`.cache/course/vms/${vm}/disk.qcow2`);
     assert.ok(
@@ -113,7 +115,10 @@ if (action === "start") {
     const info = inspect(container(vm));
     if (!info?.State.Running) continue;
     assert.ok(isCourseLauncher(info));
-    guest(vm, `test "$(hostname)" = itmo-build-deploy-${vm}\nsudo shutdown -h now\n`);
+    guest(
+      vm,
+      `test "$(hostname)" = itmo-build-deploy-${vm}\nstate=$(systemctl is-system-running 2>/dev/null || true)\nif [ "$state" != stopping ]; then sudo shutdown -h now; fi\n`,
+    );
     await waitFor(
       () => assert.ok(!inspect(container(vm)).State.Running),
       `${vm} has not shut down`,

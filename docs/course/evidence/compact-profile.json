@@ -1,0 +1,143 @@
+{
+  "checked_at": "2026-11-30T22:27:58.234Z",
+  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "status": "prepared",
+  "guest_memory_mib": [
+    2048,
+    2048
+  ],
+  "guest_vcpus": [
+    8,
+    4
+  ],
+  "tcg_cache_mib_each": 256,
+  "linux_backend_budget_mib": 4992,
+  "windows_headroom_mib": 512,
+  "queue_configuration_probe": {
+    "image": "itmo-build-deploy-api:0.1.0",
+    "solid_queue_version": "1.7.0",
+    "container_memory_limit_mib": 256,
+    "rails_production_boot": true,
+    "config_valid": true,
+    "supervisor_mode": "async",
+    "workers": 1,
+    "queues": [
+      "critical",
+      "events",
+      "default",
+      "files"
+    ],
+    "dispatcher_retained": true,
+    "not_checked": [
+      "Recurring schedule database validation",
+      "Actual job processing",
+      "Full cluster resident memory"
+    ],
+    "checked_at": "2026-11-30T19:50:34.214Z"
+  },
+  "scope": "Compact guest RAM remains 2 GiB each; reduced translation caches did not establish a stable cluster. Restore the historically verified 256 MiB translation cache without increasing guest RAM. Full application and monitoring acceptance remain open.",
+  "first_boot": {
+    "profile": {
+      "guest_memory_mib": [
+        2048,
+        2048
+      ],
+      "guest_vcpus": [
+        4,
+        2
+      ],
+      "tcg_cache_mib_each": 64
+    },
+    "observed_at": "2026-11-30T22:02:21.798Z",
+    "host_container_rss_gib": [
+      1.853,
+      1.589
+    ],
+    "guest_memory_probe": [
+      {
+        "hostname": "itmo-build-deploy-vm1",
+        "memory_kib": {
+          "MemTotal": 2013128,
+          "MemAvailable": 1100856,
+          "SwapTotal": 0,
+          "SwapFree": 0
+        },
+        "pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=24078\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3413",
+        "top": [
+          "COMMAND           RSS",
+          "k3s-server      566036",
+          "containerd      169700",
+          "dockerd         101476",
+          "coredns         56400",
+          "containerd      49812",
+          "fwupd           46972",
+          "local-path-prov 44252",
+          "metrics-sidecar 28972"
+        ]
+      },
+      {
+        "hostname": "itmo-build-deploy-vm2",
+        "memory_kib": {
+          "MemTotal": 2013832,
+          "MemAvailable": 1488248,
+          "SwapTotal": 0,
+          "SwapFree": 0
+        },
+        "pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=185082\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=5283",
+        "top": [
+          "COMMAND           RSS",
+          "k3s-agent       213268",
+          "containerd      166792",
+          "dockerd         97500",
+          "metrics-server  55748",
+          "containerd      49076",
+          "registry        47712",
+          "fwupd           46848",
+          "multipathd      27168"
+        ]
+      }
+    ],
+    "result": "Ubuntu SSH reachable, API TLS/SQL timeouts; not accepted as a working compact Kubernetes cluster"
+  },
+  "next_profile": {
+    "guest_memory_mib": [
+      2048,
+      2048
+    ],
+    "guest_vcpus": [
+      8,
+      4
+    ],
+    "tcg_cache_mib_each": 256,
+    "linux_backend_budget_mib": 4992,
+    "windows_headroom_mib": 512,
+    "status": "prepared; clean shutdown and boot pending"
+  },
+  "queue_acceptance_evidence": "compact-queue-acceptance.json",
+  "second_boot": {
+    "profile": {
+      "guest_memory_mib": [
+        2048,
+        2048
+      ],
+      "guest_vcpus": [
+        8,
+        4
+      ],
+      "tcg_cache_mib_each": 128
+    },
+    "observed_at": "2026-11-30T22:25:39.535Z",
+    "both_nodes_reported_ready": true,
+    "api_readiness_later_failed": true,
+    "host_container_rss_gib": [
+      1.904,
+      1.396
+    ],
+    "guest_memory_pressure_avg10": 0,
+    "network_acceptance_passed": false,
+    "result": "Transient Ready is insufficient: API became unavailable during pod recovery. No full cluster acceptance."
+  }
+}

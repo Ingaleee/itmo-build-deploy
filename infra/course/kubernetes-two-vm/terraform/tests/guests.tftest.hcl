@@ -12,6 +12,10 @@ run "two_independent_guests" {
     error_message = "Terraform must not interrupt the controlled guest boot/shutdown sequence."
   }
   assert {
+    condition     = alltrue([for guest in docker_container.guest : guest.memory == 2496 && contains(guest.env, "VM_MEMORY=2048")])
+    error_message = "The compact budget is 2 GiB per guest plus 448 MiB QEMU overhead."
+  }
+  assert {
     condition     = alltrue(flatten([for guest in docker_container.guest : [for port in guest.ports : port.ip == "127.0.0.1"]]))
     error_message = "Only loopback publication is allowed."
   }

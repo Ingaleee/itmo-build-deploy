@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-11-30T22:41:34.138Z",
+  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Actual NFSv4.2 mounts from both dedicated Ubuntu guests",
+  "export": "172.29.240.11:/srv/itmo-build-deploy/files",
+  "application_uid": 10001,
+  "application_gid": 10001,
+  "writer_uid_gid": "10001:10001",
+  "vm1_write_vm2_read": true,
+  "vm2_write_vm1_read": true,
+  "root_write_denied_with_eacces": true,
+  "temporary_files_and_mounts_cleaned": true,
+  "scope": "Independent client mounts, two-way file visibility under the application identity and root-squash rejection. Does not establish Kubernetes PVC mounting or application pod replacement persistence."
+}

@@ -117,6 +117,10 @@ window.MESH_DOCS = {
           {
             "title": "Доверие к CI",
             "text": "Linux runner допускается только к именованному rootless engine с data-root выделенного пользователя; обычный Desktop socket не используется. Registry credentials ограничены временем job. Windows deploy runner запускается однократно для private main, выбирает явный kubeconfig/context и не получает host Docker socket для выполнения deploy. Это доверенный локальный CI проекта; изоляция от произвольного враждебного кода не заявляется. Исторический pipeline подтверждает только свою ревизию."
+          },
+          {
+            "title": "Компактная конфигурация очередей",
+            "text": "Для локальной демонстрации Solid Queue 1.7.0 получает отдельный config/queue.course.yml и штатный async supervisor. Один worker с двумя потоками обслуживает critical, events, default и files; dispatcher и расписания сохраняются. Приёмка с настоящим PostgreSQL поставила четыре отложенных задания и проверила результат каждого потребителя по файлу. Worker работал с лимитом 384 MiB; замер Docker показал 129,3 MiB без OOM. Это проверка очередей, полный бюджет приложения и мониторинга измеряется отдельно."
           }
         ],
         "commands": [
@@ -124,6 +128,11 @@ window.MESH_DOCS = {
             "title": "Проверить исходники и инфраструктурные файлы",
             "code": "node scripts/course/verify.mjs --infrastructure",
             "effect": "Не запускает окружения. Сохраняет отдельный результат статической проверки."
+          },
+          {
+            "title": "Проверить компактный worker",
+            "code": "node scripts/course/accept-compact-queue.mjs",
+            "effect": "Использует локальный API image и временную PostgreSQL. Проверяет отложенные задания всех четырёх очередей и удаляет собственные временные контейнеры; приложение и его данные не подключаются."
           },
           {
             "title": "Проверить выбранный профиль приложения",
@@ -141,11 +150,15 @@ window.MESH_DOCS = {
         "blocks": [
           {
             "title": "Профиль ресурсов",
-            "text": "Полный локальный профиль использует две ВМ по 2560 MiB: server с 8 vCPU и worker с 4 vCPU, TCG translation cache 256 MiB на процесс. До запуска проверяются минимум 6 GiB свободной Windows RAM и 6400 MiB Linux MemAvailable. Эти значения описывают целевую конфигурацию; фактически применённые параметры записывает Terraform/runtime evidence. Локальная машина имеет 16 GiB, поэтому сборка и большие стенды запускаются последовательно. TCG эмулирует CPU программно и существенно медленнее аппаратной виртуализации. На томе checkout требуется не менее 20 GiB свободного места: WSL VHDX растёт на этом диске. Перед запуском CI и QEMU работает fail-fast проверка места; автоматическая очистка данных не выполняется."
+            "text": "Две ВМ получают по 2048 MiB: server 8 vCPU, worker 4 vCPU, TCG cache 256 MiB на процесс. Предстартовый бюджет общего WSL backend — 4992 MiB: 4096 MiB гостей и 896 MiB накладных расходов QEMU. Отдельный запас Windows — 512 MiB. Сборка и демонстрация выполняются последовательно. Запуск существующих дисков требует 4 GiB свободного места, сборка проверяет собственный запас. Бюджет памяти задаёт условие запуска; работоспособность подтверждается API, пользовательскими сценариями и наблюдаемыми ресурсами обеих машин."
           },
           {
             "title": "Подготовка кластера",
             "text": "Terraform создаёт сеть и два выключенных launcher-контейнера, а управляющий сценарий запускает их в порядке готовности QEMU Ethernet socket. При миграции снимаются только прежние собственные stopped launchers; диски не удаляются. Проверяются SHA-256 K3s, airgap-архива и установщика. У каждого гостя отдельные machine ID, boot ID и DMI UUID. Приёмка сопоставляет их с Kubernetes, проверяет межузловой HTTP, Service DNS и NodePort. Повторный Terraform plan должен не содержать изменений. Модуль использует отдельный lock Docker provider 4.7.0: в нём исправлено чтение портов выключенных контейнеров. Реальный apply сети и двух остановленных launchers завершён; повторный plan не меняет их. Загрузка гостевых систем является следующим отдельным этапом."
+          },
+          {
+            "title": "Проверка общего хранилища",
+            "text": "На обоих гостях установлен NFS-клиент, на VM1 — export для двух адресов гостевой сети с root_squash. Ansible явно создаёт /etc/exports.d; повторное применение завершилось с changed=0 на обеих ВМ. Независимые NFSv4.2 mount подтвердили запись под UID/GID 10001, чтение и изменение файла вторым гостем, затем обратное чтение первым. Запись root через NFS получила Permission denied. Временные файлы и mount удалены. PVC и замену pod проверяет приёмка приложения."
           },
           {
             "title": "Dashboard и контроллер реплик",
@@ -165,7 +178,7 @@ window.MESH_DOCS = {
           {
             "title": "Применить общее хранилище",
             "code": "node scripts/course/ansible-storage.mjs",
-            "effect": "Выполняет Ansible на двух собственных гостях дважды. Настраивает NFS export и требует changed=0 при повторе. Не переносит существующие файлы из другого окружения."
+            "effect": "Применяет Ansible на двух гостях дважды и требует changed=0 при повторе. Затем проверяет NFS-запись и чтение в обе стороны под UID/GID приложения и отказ root в записи; временные файлы и mount удаляются."
           },
           {
             "title": "Запустить две Ubuntu ВМ",
@@ -439,30 +452,253 @@ window.MESH_DOCS = {
       {
         "title": "Terraform Docker provider: порты остановленных контейнеров",
         "url": "https://github.com/kreuzwerker/terraform-provider-docker/pull/842"
+      },
+      {
+        "title": "Docker: общий бюджет WSL backend",
+        "url": "https://docs.docker.com/desktop/features/vmm/"
+      },
+      {
+        "title": "Solid Queue 1.7.0: штатный async supervisor и config_file",
+        "url": "https://github.com/rails/solid_queue/tree/v1.7.0"
       }
     ]
   },
   "evidence": [
+    {
+      "id": "shared-storage-acceptance",
+      "title": "Общий файл между машинами",
+      "group": "cluster",
+      "summary": "Два NFS-клиента проверяют запись и чтение в обе стороны под UID/GID приложения и отказ root в записи",
+      "data": {
+        "checked_at": "2026-11-30T22:41:34.138Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.17.0",
+        "environment": "Actual NFSv4.2 mounts from both dedicated Ubuntu guests",
+        "export": "172.29.240.11:/srv/itmo-build-deploy/files",
+        "application_uid": 10001,
+        "application_gid": 10001,
+        "writer_uid_gid": "10001:10001",
+        "vm1_write_vm2_read": true,
+        "vm2_write_vm1_read": true,
+        "root_write_denied_with_eacces": true,
+        "temporary_files_and_mounts_cleaned": true,
+        "scope": "Independent client mounts, two-way file visibility under the application identity and root-squash rejection. Does not establish Kubernetes PVC mounting or application pod replacement persistence."
+      },
+      "path": "../course/evidence/shared-storage-acceptance.json"
+    },
+    {
+      "id": "compact-queue-acceptance",
+      "title": "Обработка четырёх очередей",
+      "group": "delivery",
+      "summary": "Отложенные задания прошли dispatcher и настоящий async worker; результат каждого потребителя проверен по файлу",
+      "data": {
+        "checked_at": "2026-11-30T22:04:22.583Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.17.0",
+        "environment": "Disposable PostgreSQL on an internal Docker network and actual Rails/Solid Queue runtime",
+        "image": "itmo-build-deploy-api:0.1.0",
+        "worker_limit_mib": 384,
+        "postgres_limit_mib": 192,
+        "worker_memory_sample": "129.3MiB / 384MiB",
+        "queues_processed": [
+          "critical",
+          "events",
+          "default",
+          "files"
+        ],
+        "delayed_jobs": true,
+        "consumer_file_marker_match": true,
+        "supervisor_mode": "async",
+        "worker_oom_killed": false,
+        "scope": "Scheduled-to-ready dispatch and real consumer results for all four queues under the compact profile. Recurring scheduler remains enabled. This is not the full application or two-node cluster memory acceptance.",
+        "image_id": "sha256:61fee18e270b5b4468a87dbda73c355117980631d8fddac0ddf34056318f8db4",
+        "image_revision": null,
+        "image_identity_captured_at": "2026-11-30T22:18:46.994Z"
+      },
+      "path": "../course/evidence/compact-queue-acceptance.json"
+    },
+    {
+      "id": "compact-profile",
+      "title": "Компактный бюджет памяти",
+      "group": "delivery",
+      "summary": "Две ВМ по 2 GiB; штатный async supervisor очереди, отдельная проверка библиотеки и ожидающая runtime-приёмка",
+      "data": {
+        "checked_at": "2026-11-30T22:27:58.234Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.17.0",
+        "status": "prepared",
+        "guest_memory_mib": [
+          2048,
+          2048
+        ],
+        "guest_vcpus": [
+          8,
+          4
+        ],
+        "tcg_cache_mib_each": 256,
+        "linux_backend_budget_mib": 4992,
+        "windows_headroom_mib": 512,
+        "queue_configuration_probe": {
+          "image": "itmo-build-deploy-api:0.1.0",
+          "solid_queue_version": "1.7.0",
+          "container_memory_limit_mib": 256,
+          "rails_production_boot": true,
+          "config_valid": true,
+          "supervisor_mode": "async",
+          "workers": 1,
+          "queues": [
+            "critical",
+            "events",
+            "default",
+            "files"
+          ],
+          "dispatcher_retained": true,
+          "not_checked": [
+            "Recurring schedule database validation",
+            "Actual job processing",
+            "Full cluster resident memory"
+          ],
+          "checked_at": "2026-11-30T19:50:34.214Z"
+        },
+        "scope": "Compact guest RAM remains 2 GiB each; reduced translation caches did not establish a stable cluster. Restore the historically verified 256 MiB translation cache without increasing guest RAM. Full application and monitoring acceptance remain open.",
+        "first_boot": {
+          "profile": {
+            "guest_memory_mib": [
+              2048,
+              2048
+            ],
+            "guest_vcpus": [
+              4,
+              2
+            ],
+            "tcg_cache_mib_each": 64
+          },
+          "observed_at": "2026-11-30T22:02:21.798Z",
+          "host_container_rss_gib": [
+            1.853,
+            1.589
+          ],
+          "guest_memory_probe": [
+            {
+              "hostname": "itmo-build-deploy-vm1",
+              "memory_kib": {
+                "MemTotal": 2013128,
+                "MemAvailable": 1100856,
+                "SwapTotal": 0,
+                "SwapFree": 0
+              },
+              "pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=24078\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3413",
+              "top": [
+                "COMMAND           RSS",
+                "k3s-server      566036",
+                "containerd      169700",
+                "dockerd         101476",
+                "coredns         56400",
+                "containerd      49812",
+                "fwupd           46972",
+                "local-path-prov 44252",
+                "metrics-sidecar 28972"
+              ]
+            },
+            {
+              "hostname": "itmo-build-deploy-vm2",
+              "memory_kib": {
+                "MemTotal": 2013832,
+                "MemAvailable": 1488248,
+                "SwapTotal": 0,
+                "SwapFree": 0
+              },
+              "pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=185082\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=5283",
+              "top": [
+                "COMMAND           RSS",
+                "k3s-agent       213268",
+                "containerd      166792",
+                "dockerd         97500",
+                "metrics-server  55748",
+                "containerd      49076",
+                "registry        47712",
+                "fwupd           46848",
+                "multipathd      27168"
+              ]
+            }
+          ],
+          "result": "Ubuntu SSH reachable, API TLS/SQL timeouts; not accepted as a working compact Kubernetes cluster"
+        },
+        "next_profile": {
+          "guest_memory_mib": [
+            2048,
+            2048
+          ],
+          "guest_vcpus": [
+            8,
+            4
+          ],
+          "tcg_cache_mib_each": 256,
+          "linux_backend_budget_mib": 4992,
+          "windows_headroom_mib": 512,
+          "status": "prepared; clean shutdown and boot pending"
+        },
+        "queue_acceptance_evidence": "compact-queue-acceptance.json",
+        "second_boot": {
+          "profile": {
+            "guest_memory_mib": [
+              2048,
+              2048
+            ],
+            "guest_vcpus": [
+              8,
+              4
+            ],
+            "tcg_cache_mib_each": 128
+          },
+          "observed_at": "2026-11-30T22:25:39.535Z",
+          "both_nodes_reported_ready": true,
+          "api_readiness_later_failed": true,
+          "host_container_rss_gib": [
+            1.904,
+            1.396
+          ],
+          "guest_memory_pressure_avg10": 0,
+          "network_acceptance_passed": false,
+          "result": "Transient Ready is insufficient: API became unavailable during pod recovery. No full cluster acceptance."
+        }
+      },
+      "path": "../course/evidence/compact-profile.json"
+    },
     {
       "id": "runtime-preflight",
       "title": "Ресурсы текущего стенда",
       "group": "delivery",
       "summary": "Свободный диск и память перед сборкой и запуском двух машин; блокировка не является дефектом приложения",
       "data": {
-        "checked_at": "2026-11-30T19:06:10.534Z",
-        "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+        "checked_at": "2026-11-30T22:51:03.810Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
-        "status": "blocked",
-        "blocked_reason": "Для нового CI и двух ВМ нужны минимум 20 GiB свободного места на томе checkout и 6 GiB свободной Windows RAM. Сейчас эти условия не выполнены. Docker Desktop отвечает; учебная WSL остановлена, её диски сохранены.",
-        "workspace_free_bytes": 3426787328,
-        "windows_free_memory_bytes": 573984768,
-        "required_workspace_free_gib": 20,
-        "required_windows_free_memory_gib": 6,
-        "docker_desktop_version": "29.2.0",
-        "course_wsl_state": "stopped; filesystem accessible after previous disk-full failure",
-        "scope": "Capacity check only. No fresh image build, Terraform apply, NFS apply, deployment or two-node application acceptance was run."
+        "status": "prepared",
+        "workspace_free_bytes": 33340268544,
+        "windows_free_memory_bytes": 1041821696,
+        "linux_backend_available_mib": 5085,
+        "measurement_state": "Both guest VMs cleanly stopped; dedicated rootless engine recovered and tested",
+        "boot_requirements": {
+          "existing_disks_free_gib": 4,
+          "linux_backend_mib": 4992,
+          "windows_headroom_mib": 512,
+          "translation_cache_mib_each": 256,
+          "status": "Terraform provisioned; guest boot follows the CI build stage"
+        },
+        "ci_build": {
+          "required_workspace_free_gib": 20,
+          "status": "available"
+        },
+        "scope": "Capacity snapshot and sequential stage plan. Guest RAM is not reserved twice against Windows and WSL. Full application and monitoring acceptance remain open."
       },
       "path": "../course/evidence/runtime-preflight.json"
     },
@@ -499,36 +735,24 @@ window.MESH_DOCS = {
       "group": "delivery",
       "summary": "Проверка фактического endpoint; запуск блокируется, если он ведёт в движок рабочей станции",
       "data": {
-        "checked_at": "2026-11-30T13:37:50.645Z",
-        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+        "checked_at": "2026-11-30T22:51:03.712Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
-        "status": "verified",
-        "dedicated_endpoint_verified": true,
-        "host_engine": {
-          "name": "docker-desktop",
-          "last_known_id": "6ff731da-b035-452d-88eb-97a5d7106bdf",
-          "running": false
-        },
-        "runner_endpoint": {
-          "distro": "itmo-build-deploy-ci",
-          "socket": "unix:///run/user/1001/docker.sock",
-          "name": "itmo-build-deploy-ci",
-          "id": "a36050aa-cd36-45d2-9d85-9e953f552b6f",
-          "root": "/home/student/.local/share/docker",
-          "security_options": [
-            "name=seccomp,profile=builtin",
-            "name=rootless",
-            "name=cgroupns"
-          ]
-        },
-        "network_namespace_separate": true,
-        "network_mode": "RootlessKit detached data network",
-        "windows_drive_not_mounted": true,
-        "separate_cli_config": true,
-        "small_container_dns_probe": true,
-        "scope": "Rootless Docker and its detached data network were verified with a 32 MiB disposable DNS probe. The verified idle old course rootful daemon was disabled while Desktop was stopped. This is not a CI result, application acceptance or a Desktop coexistence test."
+        "environment": "Dedicated WSL Ubuntu rootless engine while the independent Desktop engine remains available",
+        "engine_id": "a36050aa-cd36-45d2-9d85-9e953f552b6f",
+        "docker_root_dir": "/home/student/.local/share/docker",
+        "docker_socket": "unix:///run/user/1001/docker.sock",
+        "user_uid": 1001,
+        "rootless": true,
+        "windows_drive_mount_absent": true,
+        "container_cgroup_memory_max_bytes": 33554432,
+        "container_gitverse_dns": true,
+        "desktop_engine_id": "6ff731da-b035-452d-88eb-97a5d7106bdf",
+        "engines_are_distinct": true,
+        "foreground_wsl_keepalive": true,
+        "scope": "Restored endpoint identity, rootless security, actual 32 MiB cgroup enforcement and DNS from a disposable container. Both engine endpoints coexist; Desktop was not restarted. No CI job, application deployment or hostile-code isolation is established."
       },
       "path": "../course/evidence/ci-isolation.json"
     },
@@ -568,8 +792,8 @@ window.MESH_DOCS = {
       "group": "delivery",
       "summary": "Поиск, схемы, точное копирование команд, фильтры результатов, галерея, мобильная версия и WCAG A/AA",
       "data": {
-        "checked_at": "2026-11-30T19:32:18.735Z",
-        "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+        "checked_at": "2026-11-30T22:51:11.510Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
@@ -1776,8 +2000,8 @@ window.MESH_DOCS = {
       "group": "delivery",
       "summary": "Создание сети и двух launchers с сохранением дисков, повторный plan без изменений",
       "data": {
-        "checked_at": "2026-11-30T19:31:08.440Z",
-        "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+        "checked_at": "2026-11-30T22:45:40.303Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
@@ -1785,47 +2009,22 @@ window.MESH_DOCS = {
         "guests": {
           "vm1": {
             "hostname": "itmo-build-deploy-vm1",
-            "id": "a33e2e834992b07cc1523fce934f88b8b316f0d18fe369b358d449fb34845738",
-            "memory_mib": 2560
+            "id": "670b5683cb7033c229625a62f9b2ecd75ca14016d8d8e7230e3424a298bd779d",
+            "memory_mib": 2048
           },
           "vm2": {
             "hostname": "itmo-build-deploy-vm2",
-            "id": "7963d369b34dab0493b65715081bfbfa71995770a20fecd2d0125a7cbe7e9acb",
-            "memory_mib": 2560
+            "id": "8a96a5257def244b0088ac6cbb1cac3a3ddf36220eafdd4368ff63b5bdff4a8e",
+            "memory_mib": 2048
           }
         },
         "migrated_stopped_launchers": [],
         "second_plan_exitcode": 0,
-        "scope": "Actual Terraform apply for the dedicated network and two stopped launchers; repeat plan exit 0. Both qcow2 sizes/mtimes preserved and Docker PIDs remain 0. Guest boot, Kubernetes/application/NFS acceptance are separate pending checks. No cloud resources or charges.",
-        "provider": "kreuzwerker/docker 4.7.0",
-        "inspection": [
-          {
-            "name": "itmo-build-deploy-k8s-vm1",
-            "id": "a33e2e834992b07cc1523fce934f88b8b316f0d18fe369b358d449fb34845738",
-            "status": "created",
-            "pid": 0,
-            "owner": "terraform-two-vm",
-            "disk_size_and_mtime_preserved": true,
-            "configured_loopback_ports": true
-          },
-          {
-            "name": "itmo-build-deploy-k8s-vm2",
-            "id": "7963d369b34dab0493b65715081bfbfa71995770a20fecd2d0125a7cbe7e9acb",
-            "status": "created",
-            "pid": 0,
-            "owner": "terraform-two-vm",
-            "disk_size_and_mtime_preserved": true,
-            "configured_loopback_ports": true
-          }
-        ],
-        "guests_started": false,
-        "repeat_apply_ids_preserved": true,
-        "regression": {
-          "old_provider": "3.9.0",
-          "old_repeat_plan_exitcode": 2,
-          "old_reason": "Stopped container runtime ports empty; plan requested both launchers be replaced",
-          "fixed_repeat_plan_exitcode": 0
-        }
+        "scope": "Terraform creates the network and both launchers; persistent guest disks are external and preserved. Guest boot, Kubernetes and application acceptance are separate checks. No cloud resources or charges.",
+        "persistent_guest_disk_stats_preserved": true,
+        "launcher_memory_limit_mib_each": 2496,
+        "guest_memory_mib_each": 2048,
+        "translation_cache_mib_each": 256
       },
       "path": "../course/evidence/terraform-two-vm.json"
     },
@@ -1834,7 +2033,27 @@ window.MESH_DOCS = {
       "title": "Общее хранилище двух узлов",
       "group": "delivery",
       "summary": "Применение NFS-конфигурации и повторная идемпотентная настройка",
-      "data": null,
+      "data": {
+        "checked_at": "2026-11-30T22:40:08.710Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.17.0",
+        "environment": "Two dedicated Ubuntu guests; ephemeral Ansible control container",
+        "results": [
+          {
+            "pass": 1,
+            "failed": 0,
+            "idempotent": false
+          },
+          {
+            "pass": 2,
+            "failed": 0,
+            "idempotent": true
+          }
+        ],
+        "scope": "NFS client on both guests, dedicated root-squashed export on VM1 for the two guest IPs, repeat apply changed=0. Cross-node mounted-file persistence is checked by application acceptance."
+      },
       "path": "../course/evidence/ansible-storage.json"
     },
     {
@@ -1859,8 +2078,8 @@ window.MESH_DOCS = {
       "group": "delivery",
       "summary": "Контракт, TypeScript, regression tests, Helm, actionlint и Terraform validate",
       "data": {
-        "checked_at": "2026-11-30T19:31:34.928Z",
-        "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+        "checked_at": "2026-11-30T22:48:34.128Z",
+        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
@@ -1869,7 +2088,11 @@ window.MESH_DOCS = {
           {
             "name": "YAML/JSON syntax, Compose isolation and CI dependency gates",
             "status": "passed",
-            "yaml_files": 26
+            "yaml_files": 27
+          },
+          {
+            "name": "Node syntax scripts\\course\\accept-compact-queue.mjs",
+            "status": "passed"
           },
           {
             "name": "Node syntax scripts\\course\\accept-compose.mjs",
@@ -1885,6 +2108,10 @@ window.MESH_DOCS = {
           },
           {
             "name": "Node syntax scripts\\course\\accept-registry.mjs",
+            "status": "passed"
+          },
+          {
+            "name": "Node syntax scripts\\course\\accept-shared-storage.mjs",
             "status": "passed"
           },
           {
@@ -2206,9 +2433,9 @@ window.MESH_DOCS = {
       "path": "../course/screenshots/gitlab-success.png"
     }
   ],
-  "generated_at": "2026-11-30T19:32:30.738Z",
+  "generated_at": "2026-11-30T22:53:23.009Z",
   "source": {
-    "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+    "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
     "worktree_dirty": true,
     "platform": "win32",
     "node": "v22.17.0"

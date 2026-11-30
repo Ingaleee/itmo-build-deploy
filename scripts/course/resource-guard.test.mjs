@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { requireWorkspaceDisk } from "./resource-guard.mjs";
+import { requireWorkspaceDisk, requireWindowsHeadroom } from "./resource-guard.mjs";
 
 test("build preflight rejects a full backing volume before creating runner state", () => {
   assert.throws(() => requireWorkspaceDisk(20, { bavail: 0, bsize: 4096 }), /0.0 GiB free/);
@@ -12,4 +12,9 @@ test("build preflight rejects a full backing volume before creating runner state
     availableGiB: 20,
     minimumGiB: 20,
   });
+});
+
+test("WSL guest memory is not charged again against Windows free RAM", () => {
+  assert.doesNotThrow(() => requireWindowsHeadroom(1024 * 1024 ** 2));
+  assert.throws(() => requireWindowsHeadroom(511 * 1024 ** 2), /512 MiB/);
 });

@@ -56,6 +56,10 @@ spec:
           command: ["bundle", "exec"]
           args: {{ if eq $component "api" }}["rails", "server", "-b", "0.0.0.0", "-p", "3000"]{{ else if eq $component "worker" }}["ruby", "bin/jobs"]{{ else }}["ruby", "script/dispatcher.rb"]{{ end }}
           {{- end }}
+          {{- with $settings.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           resources:
             {{- toYaml $settings.resources | nindent 12 }}
           {{- if or (eq $component "api") (eq $component "web") }}

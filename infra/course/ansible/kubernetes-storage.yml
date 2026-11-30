@@ -2,6 +2,7 @@
   hosts: all
   become: true
   gather_facts: true
+  gather_subset: ["!all", "min", "virtual"]
   tasks:
     - name: Check the exact guest boundary
       ansible.builtin.assert:
@@ -27,6 +28,14 @@
         owner: "10001"
         group: "10001"
         mode: "2770"
+      when: inventory_hostname == 'vm1'
+    - name: Create the exports configuration directory
+      ansible.builtin.file:
+        path: /etc/exports.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
       when: inventory_hostname == 'vm1'
     - name: Allow only the two guest addresses, retaining root squashing
       ansible.builtin.copy:

@@ -1,0 +1,10 @@
+# Lower-throughput local course profile. All four application queues remain consumed.
+production:
+  dispatchers:
+    - polling_interval: 1
+      batch_size: 100
+  workers:
+    - queues: [critical, events, default, files]
+      threads: 2
+      processes: 1
+      polling_interval: 0.5

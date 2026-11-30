@@ -1,16 +1,24 @@
 {
-  "checked_at": "2026-11-30T19:06:10.534Z",
-  "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+  "checked_at": "2026-11-30T22:51:03.810Z",
+  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
-  "status": "blocked",
-  "blocked_reason": "Для нового CI и двух ВМ нужны минимум 20 GiB свободного места на томе checkout и 6 GiB свободной Windows RAM. Сейчас эти условия не выполнены. Docker Desktop отвечает; учебная WSL остановлена, её диски сохранены.",
-  "workspace_free_bytes": 3426787328,
-  "windows_free_memory_bytes": 573984768,
-  "required_workspace_free_gib": 20,
-  "required_windows_free_memory_gib": 6,
-  "docker_desktop_version": "29.2.0",
-  "course_wsl_state": "stopped; filesystem accessible after previous disk-full failure",
-  "scope": "Capacity check only. No fresh image build, Terraform apply, NFS apply, deployment or two-node application acceptance was run."
+  "status": "prepared",
+  "workspace_free_bytes": 33340268544,
+  "windows_free_memory_bytes": 1041821696,
+  "linux_backend_available_mib": 5085,
+  "measurement_state": "Both guest VMs cleanly stopped; dedicated rootless engine recovered and tested",
+  "boot_requirements": {
+    "existing_disks_free_gib": 4,
+    "linux_backend_mib": 4992,
+    "windows_headroom_mib": 512,
+    "translation_cache_mib_each": 256,
+    "status": "Terraform provisioned; guest boot follows the CI build stage"
+  },
+  "ci_build": {
+    "required_workspace_free_gib": 20,
+    "status": "available"
+  },
+  "scope": "Capacity snapshot and sequential stage plan. Guest RAM is not reserved twice against Windows and WSL. Full application and monitoring acceptance remain open."
 }

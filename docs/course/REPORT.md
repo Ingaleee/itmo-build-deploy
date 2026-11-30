@@ -2,7 +2,7 @@
 
 Студент: **Соловьев Егор Юрьевич**. Группа: **4206**.
 Проект: MESH / Ingaleee/itmo-build-deploy.
-Дата обновления: 30 ноября 2026 года. Версия приложения: 0.2.0.
+Дата обновления: 1 декабря 2026 года. Версия приложения: 0.2.0.
 
 Инженерное руководство по системе: границы, решения, развёртывание и проверяемые эксплуатационные свойства.
 
@@ -88,6 +88,10 @@ Helm получает опубликованные immutable image refs и су�
 
 Linux runner допускается только к именованному rootless engine с data-root выделенного пользователя; обычный Desktop socket не используется. Registry credentials ограничены временем job. Windows deploy runner запускается однократно для private main, выбирает явный kubeconfig/context и не получает host Docker socket для выполнения deploy. Это доверенный локальный CI проекта; изоляция от произвольного враждебного кода не заявляется. Исторический pipeline подтверждает только свою ревизию.
 
+### Компактная конфигурация очередей
+
+Для локальной демонстрации Solid Queue 1.7.0 получает отдельный config/queue.course.yml и штатный async supervisor. Один worker с двумя потоками обслуживает critical, events, default и files; dispatcher и расписания сохраняются. Приёмка с настоящим PostgreSQL поставила четыре отложенных задания и проверила результат каждого потребителя по файлу. Worker работал с лимитом 384 MiB; замер Docker показал 129,3 MiB без OOM. Это проверка очередей, полный бюджет приложения и мониторинга измеряется отдельно.
+
 ### Проверить исходники и инфраструктурные файлы
 
 ```powershell
@@ -95,6 +99,14 @@ node scripts/course/verify.mjs --infrastructure
 ```
 
 Не запускает окружения. Сохраняет отдельный результат статической проверки.
+
+### Проверить компактный worker
+
+```powershell
+node scripts/course/accept-compact-queue.mjs
+```
+
+Использует локальный API image и временную PostgreSQL. Проверяет отложенные задания всех четырёх очередей и удаляет собственные временные контейнеры; приложение и его данные не подключаются.
 
 ### Проверить выбранный профиль приложения
 
@@ -111,11 +123,15 @@ node scripts/course/accept-kubernetes.mjs
 
 ### Профиль ресурсов
 
-Полный локальный профиль использует две ВМ по 2560 MiB: server с 8 vCPU и worker с 4 vCPU, TCG translation cache 256 MiB на процесс. До запуска проверяются минимум 6 GiB свободной Windows RAM и 6400 MiB Linux MemAvailable. Эти значения описывают целевую конфигурацию; фактически применённые параметры записывает Terraform/runtime evidence. Локальная машина имеет 16 GiB, поэтому сборка и большие стенды запускаются последовательно. TCG эмулирует CPU программно и существенно медленнее аппаратной виртуализации. На томе checkout требуется не менее 20 GiB свободного места: WSL VHDX растёт на этом диске. Перед запуском CI и QEMU работает fail-fast проверка места; автоматическая очистка данных не выполняется.
+Две ВМ получают по 2048 MiB: server 8 vCPU, worker 4 vCPU, TCG cache 256 MiB на процесс. Предстартовый бюджет общего WSL backend — 4992 MiB: 4096 MiB гостей и 896 MiB накладных расходов QEMU. Отдельный запас Windows — 512 MiB. Сборка и демонстрация выполняются последовательно. Запуск существующих дисков требует 4 GiB свободного места, сборка проверяет собственный запас. Бюджет памяти задаёт условие запуска; работоспособность подтверждается API, пользовательскими сценариями и наблюдаемыми ресурсами обеих машин.
 
 ### Подготовка кластера
 
 Terraform создаёт сеть и два выключенных launcher-контейнера, а управляющий сценарий запускает их в порядке готовности QEMU Ethernet socket. При миграции снимаются только прежние собственные stopped launchers; диски не удаляются. Проверяются SHA-256 K3s, airgap-архива и установщика. У каждого гостя отдельные machine ID, boot ID и DMI UUID. Приёмка сопоставляет их с Kubernetes, проверяет межузловой HTTP, Service DNS и NodePort. Повторный Terraform plan должен не содержать изменений. Модуль использует отдельный lock Docker provider 4.7.0: в нём исправлено чтение портов выключенных контейнеров. Реальный apply сети и двух остановленных launchers завершён; повторный plan не меняет их. Загрузка гостевых систем является следующим отдельным этапом.
+
+### Проверка общего хранилища
+
+На обоих гостях установлен NFS-клиент, на VM1 — export для двух адресов гостевой сети с root_squash. Ansible явно создаёт /etc/exports.d; повторное применение завершилось с changed=0 на обеих ВМ. Независимые NFSv4.2 mount подтвердили запись под UID/GID 10001, чтение и изменение файла вторым гостем, затем обратное чтение первым. Запись root через NFS получила Permission denied. Временные файлы и mount удалены. PVC и замену pod проверяет приёмка приложения.
 
 ### Dashboard и контроллер реплик
 
@@ -140,7 +156,7 @@ node scripts/course/accept-compose.mjs
 node scripts/course/ansible-storage.mjs
 ```
 
-Выполняет Ansible на двух собственных гостях дважды. Настраивает NFS export и требует changed=0 при повторе. Не переносит существующие файлы из другого окружения.
+Применяет Ansible на двух гостях дважды и требует changed=0 при повторе. Затем проверяет NFS-запись и чтение в обе стороны под UID/GID приложения и отказ root в записи; временные файлы и mount удаляются.
 
 ### Запустить две Ubuntu ВМ
 
@@ -316,15 +332,37 @@ Registry проверяет собственный CA и использует а
 
 Результаты описывают конкретный прогон, а не непрерывный мониторинг. CI подтверждает только указанную ревизию. Последующие инфраструктурные изменения имеют собственные локальные проверки и runtime evidence. Полный MESH проверен в k3d; приёмка двух Ubuntu ВМ проверяет другой контур. Исторический выпуск v0.1.0 не перезаписывается.
 
+### Общий файл между машинами
+
+Два NFS-клиента проверяют запись и чтение в обе стороны под UID/GID приложения и отказ root в записи.
+
+Зафиксировано: 2026-11-30T22:41:34.138Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/shared-storage-acceptance.json.
+
+Граница результата: Independent client mounts, two-way file visibility under the application identity and root-squash rejection. Does not establish Kubernetes PVC mounting or application pod replacement persistence.
+
+### Обработка четырёх очередей
+
+Отложенные задания прошли dispatcher и настоящий async worker; результат каждого потребителя проверен по файлу.
+
+Зафиксировано: 2026-11-30T22:04:22.583Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/compact-queue-acceptance.json.
+
+Граница результата: Scheduled-to-ready dispatch and real consumer results for all four queues under the compact profile. Recurring scheduler remains enabled. This is not the full application or two-node cluster memory acceptance.
+
+### Компактный бюджет памяти
+
+Две ВМ по 2 GiB; штатный async supervisor очереди, отдельная проверка библиотеки и ожидающая runtime-приёмка.
+
+Зафиксировано: 2026-11-30T22:27:58.234Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/compact-profile.json.
+
+Граница результата: Compact guest RAM remains 2 GiB each; reduced translation caches did not establish a stable cluster. Restore the historically verified 256 MiB translation cache without increasing guest RAM. Full application and monitoring acceptance remain open.
+
 ### Ресурсы текущего стенда
 
 Свободный диск и память перед сборкой и запуском двух машин; блокировка не является дефектом приложения.
 
-Зафиксировано: 2026-11-30T19:06:10.534Z. Ревизия: 86f0fc44d688759862877b3f167d1fb1e9b76cb0. Файл: evidence/runtime-preflight.json.
+Зафиксировано: 2026-11-30T22:51:03.810Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/runtime-preflight.json.
 
-Граница результата: Capacity check only. No fresh image build, Terraform apply, NFS apply, deployment or two-node application acceptance was run.
-
-Статус: запуск заблокирован. Для нового CI и двух ВМ нужны минимум 20 GiB свободного места на томе checkout и 6 GiB свободной Windows RAM. Сейчас эти условия не выполнены. Docker Desktop отвечает; учебная WSL остановлена, её диски сохранены.
+Граница результата: Capacity snapshot and sequential stage plan. Guest RAM is not reserved twice against Windows and WSL. Full application and monitoring acceptance remain open.
 
 ### Связь приложения с проверенной ревизией
 
@@ -340,9 +378,9 @@ Registry проверяет собственный CA и использует а
 
 Проверка фактического endpoint; запуск блокируется, если он ведёт в движок рабочей станции.
 
-Зафиксировано: 2026-11-30T13:37:50.645Z. Ревизия: 1e48ae623f32b1a18f2a4e57b83e3b4a09e69941. Файл: evidence/ci-isolation.json.
+Зафиксировано: 2026-11-30T22:51:03.712Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/ci-isolation.json.
 
-Граница результата: Rootless Docker and its detached data network were verified with a 32 MiB disposable DNS probe. The verified idle old course rootful daemon was disabled while Desktop was stopped. This is not a CI result, application acceptance or a Desktop coexistence test.
+Граница результата: Restored endpoint identity, rootless security, actual 32 MiB cgroup enforcement and DNS from a disposable container. Both engine endpoints coexist; Desktop was not restarted. No CI job, application deployment or hostile-code isolation is established.
 
 ### Логическое восстановление БД
 
@@ -356,7 +394,7 @@ Registry проверяет собственный CA и использует а
 
 Поиск, схемы, точное копирование команд, фильтры результатов, галерея, мобильная версия и WCAG A/AA.
 
-Зафиксировано: 2026-11-30T19:32:18.735Z. Ревизия: 86f0fc44d688759862877b3f167d1fb1e9b76cb0. Файл: evidence/documentation-ui.json.
+Зафиксировано: 2026-11-30T22:51:11.510Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/documentation-ui.json.
 
 Граница результата: Documentation navigation, search, diagram interaction, exact command copy, evidence filtering, gallery, accessibility and mobile layout. Does not establish live application or cluster readiness.
 
@@ -508,15 +546,17 @@ Init/validate без создания облачных ресурсов.
 
 Создание сети и двух launchers с сохранением дисков, повторный plan без изменений.
 
-Зафиксировано: 2026-11-30T19:31:08.440Z. Ревизия: 86f0fc44d688759862877b3f167d1fb1e9b76cb0. Файл: evidence/terraform-two-vm.json.
+Зафиксировано: 2026-11-30T22:45:40.303Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/terraform-two-vm.json.
 
-Граница результата: Actual Terraform apply for the dedicated network and two stopped launchers; repeat plan exit 0. Both qcow2 sizes/mtimes preserved and Docker PIDs remain 0. Guest boot, Kubernetes/application/NFS acceptance are separate pending checks. No cloud resources or charges.
+Граница результата: Terraform creates the network and both launchers; persistent guest disks are external and preserved. Guest boot, Kubernetes and application acceptance are separate checks. No cloud resources or charges.
 
 ### Общее хранилище двух узлов
 
 Применение NFS-конфигурации и повторная идемпотентная настройка.
 
-Успешный результат пока не зафиксирован; готовность этого пункта не заявляется.
+Зафиксировано: 2026-11-30T22:40:08.710Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/ansible-storage.json.
+
+Граница результата: NFS client on both guests, dedicated root-squashed export on VM1 for the two guest IPs, repeat apply changed=0. Cross-node mounted-file persistence is checked by application acceptance.
 
 ### MESH на двух машинах
 
@@ -534,7 +574,7 @@ CPU, RAM и диск каждого узла, состояние Kubernetes, л�
 
 Контракт, TypeScript, regression tests, Helm, actionlint и Terraform validate.
 
-Зафиксировано: 2026-11-30T19:31:34.928Z. Ревизия: 86f0fc44d688759862877b3f167d1fb1e9b76cb0. Файл: evidence/static.json.
+Зафиксировано: 2026-11-30T22:48:34.128Z. Ревизия: 36d678a8b3e2af451ca619127fb36e506bc15dab. Файл: evidence/static.json.
 
 Граница результата: No Docker, Ubuntu guest, Ansible apply, live Kubernetes, scrape, log ingestion or remote CI success is established.
 
@@ -567,3 +607,7 @@ CPU, RAM и диск каждого узла, состояние Kubernetes, л�
 [rsync: справочник](https://rsync.samba.org/ftp/rsync/rsync.1).
 
 [Terraform Docker provider: порты остановленных контейнеров](https://github.com/kreuzwerker/terraform-provider-docker/pull/842).
+
+[Docker: общий бюджет WSL backend](https://docs.docker.com/desktop/features/vmm/).
+
+[Solid Queue 1.7.0: штатный async supervisor и config_file](https://github.com/rails/solid_queue/tree/v1.7.0).

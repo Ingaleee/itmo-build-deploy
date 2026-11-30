@@ -374,6 +374,8 @@ for (const component of ["api", "web", "worker", "dispatcher"])
   args.push("--set-string", `${component}.resources.requests.cpu=50m`);
 if (profile.twoVM)
   args.push(
+    "--values",
+    "infra/course/kubernetes-two-vm/values-compact.yaml",
     "--set",
     "topologySpread.enabled=true",
     "--set",

@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-11-30T22:40:08.710Z",
+  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Two dedicated Ubuntu guests; ephemeral Ansible control container",
+  "results": [
+    {
+      "pass": 1,
+      "failed": 0,
+      "idempotent": false
+    },
+    {
+      "pass": 2,
+      "failed": 0,
+      "idempotent": true
+    }
+  ],
+  "scope": "NFS client on both guests, dedicated root-squashed export on VM1 for the two guest IPs, repeat apply changed=0. Cross-node mounted-file persistence is checked by application acceptance."
+}

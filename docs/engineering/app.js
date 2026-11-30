@@ -247,14 +247,18 @@
         element(
           "span",
           "status" +
-            (item.data && !["blocked", "changed"].includes(item.data.status) ? "" : " pending"),
+            (item.data && !["blocked", "changed", "prepared"].includes(item.data.status)
+              ? ""
+              : " pending"),
           item.data?.status === "blocked"
             ? "Запуск заблокирован проверкой"
-            : item.data?.status === "changed"
-              ? "Требуется проверка новой версии"
-              : item.data
-                ? "Результат зафиксирован"
-                : "Результат не зафиксирован",
+            : item.data?.status === "prepared"
+              ? "Профиль подготовлен; приёмка ожидает"
+              : item.data?.status === "changed"
+                ? "Требуется проверка новой версии"
+                : item.data
+                  ? "Результат зафиксирован"
+                  : "Результат не зафиксирован",
         ),
         element("h3", "", item.title),
         element("p", "", item.summary),

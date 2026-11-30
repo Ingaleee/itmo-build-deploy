@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-11-30T19:31:34.928Z",
-  "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+  "checked_at": "2026-11-30T22:48:34.128Z",
+  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
@@ -9,7 +9,11 @@
     {
       "name": "YAML/JSON syntax, Compose isolation and CI dependency gates",
       "status": "passed",
-      "yaml_files": 26
+      "yaml_files": 27
+    },
+    {
+      "name": "Node syntax scripts\\course\\accept-compact-queue.mjs",
+      "status": "passed"
     },
     {
       "name": "Node syntax scripts\\course\\accept-compose.mjs",
@@ -25,6 +29,10 @@
     },
     {
       "name": "Node syntax scripts\\course\\accept-registry.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\accept-shared-storage.mjs",
       "status": "passed"
     },
     {
