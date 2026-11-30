@@ -31,6 +31,7 @@ spec:
         runAsUser: {{ ternary 1000 10001 (eq $component "web") }}
         runAsGroup: {{ ternary 1000 10001 (eq $component "web") }}
         fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile: {type: RuntimeDefault}
       {{- if $.Values.topologySpread.enabled }}
       topologySpreadConstraints:
@@ -61,16 +62,17 @@ spec:
           ports: [{name: http, containerPort: 3000}]
           startupProbe:
             httpGet: {path: {{ ternary "/up" "/" (eq $component "api") }}, port: http}
-            periodSeconds: 3
-            failureThreshold: 40
+            periodSeconds: {{ $.Values.probes.startupPeriodSeconds }}
+            timeoutSeconds: {{ $.Values.probes.timeoutSeconds }}
+            failureThreshold: {{ $.Values.probes.startupFailureThreshold }}
           readinessProbe:
             httpGet: {path: {{ ternary "/ready" "/" (eq $component "api") }}, port: http}
             periodSeconds: 5
-            timeoutSeconds: 4
+            timeoutSeconds: {{ $.Values.probes.timeoutSeconds }}
           livenessProbe:
             httpGet: {path: {{ ternary "/up" "/" (eq $component "api") }}, port: http}
             periodSeconds: 10
-            timeoutSeconds: 4
+            timeoutSeconds: {{ $.Values.probes.timeoutSeconds }}
             failureThreshold: 3
           lifecycle:
             preStop:

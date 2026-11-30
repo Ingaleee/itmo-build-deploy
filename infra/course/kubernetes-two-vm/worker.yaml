@@ -4,4 +4,4 @@ token-file: /etc/rancher/k3s/course-agent-token
 node-name: itmo-build-deploy-vm2
 node-ip: 172.29.240.12
 flannel-iface: course0
-node-label: ["node-role.kubernetes.io/worker=true", "itmo-build-deploy/cluster=two-vm"]
+node-label: ["itmo-build-deploy/cluster=two-vm"]

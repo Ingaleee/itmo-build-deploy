@@ -1,5 +1,5 @@
-# Literal GitLab variant of the RPD, on the isolated coursework Ubuntu shell runner.
-stages: [verify, test, build, deploy]
+# GitLab verifies and publishes the same source. GitHub owns deployment to the persistent environment.
+stages: [verify, test, build]
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -7,12 +7,19 @@ workflow:
 default:
   tags: [itmo-build-deploy]
   before_script:
+    - export DOCKER_CONFIG="$CI_PROJECT_DIR/.cache/docker-cli"
+    - mkdir -p "$DOCKER_CONFIG" && chmod 700 "$DOCKER_CONFIG"
     - node --version
-    - test "$(docker info --format '{{.Name}}')" = itmo-build-deploy-ci
+    - node scripts/course/ci-engine.mjs
 verify:
   stage: verify
   script:
     - npm ci --ignore-scripts --registry=https://registry.npmjs.org --no-audit --no-fund
+    - |
+      mkdir -p .cache/course
+      export GITHUB_PATH="$PWD/.cache/course/tools.path"
+      bash scripts/ci-tools.sh
+      export PATH="$PWD/.cache/tools-linux:$PWD/.cache/tools-linux/linux-amd64:$PATH"
     - npm run course:verify
     - node scripts/course/prepare.mjs
     - docker compose --env-file .env.course -f infra/course/compose.yaml config --quiet
@@ -35,11 +42,11 @@ ansible:
   needs: [verify]
   resource_group: itmo-build-deploy
   script:
-    - node scripts/course/ansible-local.mjs
+    - node scripts/course/ansible-local.mjs --syntax-only
     - node scripts/course/save-ci-evidence.mjs ansible
   artifacts:
     when: always
-    paths: [docs/course/evidence/ansible-local.json]
+    paths: [docs/course/evidence/ansible-syntax.json]
     expire_in: 14 days
 images:
   stage: build
@@ -56,7 +63,7 @@ images:
       for component in api web postgres; do
         repository="$CI_REGISTRY_IMAGE/itmo-build-deploy-$component"
         ref="$repository:sha-$CI_COMMIT_SHA"
-        docker build -f "infra/Dockerfile.$component" -t "$ref" .
+        docker build --build-arg "BUILD_REVISION=$CI_COMMIT_SHA" -f "infra/Dockerfile.$component" -t "$ref" .
         docker push "$ref"
         case "$component" in
           api) name=COURSE_API_IMAGE;;
@@ -78,43 +85,12 @@ images:
       node scripts/course/accept-compose.mjs --start
       node scripts/course/save-ci-evidence.mjs images
   after_script:
-    - docker logout "$CI_REGISTRY"
+    - DOCKER_CONFIG="$CI_PROJECT_DIR/.cache/docker-cli" docker logout "$CI_REGISTRY"
+    - rm -f "$CI_PROJECT_DIR/.cache/docker-cli/config.json"
     - node scripts/course/cleanup-ci.mjs
   artifacts:
     when: always
     paths: [docs/course/evidence/compose.json, docs/course/evidence/compose-volume.json]
     reports:
       dotenv: course-images.env
-    expire_in: 14 days
-deploy:
-  stage: deploy
-  needs:
-    - job: images
-      artifacts: true
-  resource_group: itmo-build-deploy
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-  variables:
-    COURSE_CLUSTER_MEMORY_MIB: "3072"
-  script:
-    - |
-      set -eu
-      mkdir -p .cache/course
-      export GITHUB_PATH="$PWD/.cache/course/tools.path"
-      bash scripts/ci-tools.sh
-      export PATH="$PWD/.cache/tools-linux:$PWD/.cache/tools-linux/linux-amd64:$PATH"
-      curl -fsSL https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64 -o .cache/tools-linux/k3d
-      printf '%s  %s\n' 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0 .cache/tools-linux/k3d | sha256sum --check --status
-      chmod +x .cache/tools-linux/k3d
-      export COURSE_GHCR_USER="$CI_REGISTRY_USER" COURSE_GHCR_TOKEN="$CI_REGISTRY_PASSWORD" COURSE_REGISTRY_HOST="$CI_REGISTRY"
-      node scripts/course/kubernetes.mjs
-      node scripts/course/accept-kubernetes.mjs
-      node scripts/course/kubernetes-observability.mjs
-      node scripts/course/accept-observability.mjs --kubernetes --test-alert
-      node scripts/course/save-ci-evidence.mjs deploy
-  after_script:
-    - test ! -x .cache/tools-linux/k3d || .cache/tools-linux/k3d cluster delete itmo-build-deploy-course
-  artifacts:
-    when: always
-    paths: [docs/course/evidence/kubernetes*.json]
     expire_in: 14 days

@@ -1,0 +1,11 @@
+all:
+  vars:
+    ansible_user: student
+    ansible_python_interpreter: /usr/bin/python3
+  hosts:
+    vm1:
+      ansible_host: itmo-build-deploy-k8s-vm1
+      ansible_ssh_common_args: "-o StrictHostKeyChecking=yes -o UserKnownHostsFile=/source/.cache/course/vms/known_hosts -o HostKeyAlias=[127.0.0.1]:3421 -o KexAlgorithms=curve25519-sha256"
+    vm2:
+      ansible_host: itmo-build-deploy-k8s-vm2
+      ansible_ssh_common_args: "-o StrictHostKeyChecking=yes -o UserKnownHostsFile=/source/.cache/course/vms/known_hosts -o HostKeyAlias=[127.0.0.1]:3422 -o KexAlgorithms=curve25519-sha256"

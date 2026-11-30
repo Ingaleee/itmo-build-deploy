@@ -1,2 +1,2 @@
 self-hosted-runner:
-  labels: [mesh-demo]
+  labels: [mesh-demo, itmo-build-deploy, itmo-build-deploy-deploy]

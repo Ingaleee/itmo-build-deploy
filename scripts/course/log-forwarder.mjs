@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { project, redact } from "./common.mjs";
+import { clusterProfile, courseTool } from "./cluster-profile.mjs";
 
 export function parseLogLine(line, service, secrets = []) {
   const match = line
@@ -35,15 +36,15 @@ export function lokiPayload(records, projectName = project) {
   };
 }
 
-export function logCommand(service, kubernetes, once) {
-  const kubectl = process.platform === "win32" ? ".cache/tools/kubectl/kubectl.exe" : "kubectl";
+export function logCommand(service, kubernetes, once, profile = clusterProfile()) {
+  const kubectl = courseTool("kubectl");
   const selector = service === "db" ? "component=db" : `app=mesh,component=${service}`;
   const args = kubernetes
     ? [
         "--kubeconfig",
-        ".cache/course/kubeconfig.local",
+        profile.kubeconfig,
         "--context",
-        "k3d-" + project,
+        profile.context,
         "-n",
         project,
         "logs",

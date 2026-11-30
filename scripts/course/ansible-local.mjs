@@ -3,6 +3,22 @@ import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { requireCourseRoot, run, evidence } from "./common.mjs";
 await requireCourseRoot();
+if (process.argv.includes("--syntax-only")) {
+  const checks = [];
+  for (const playbook of ["docker.yml", "lessons.yml", "kubernetes-storage.yml"]) {
+    run("ansible-playbook", ["-i", "localhost,", "-c", "local", "--syntax-check", playbook], {
+      cwd: "infra/course/ansible",
+    });
+    checks.push({ playbook, status: "passed" });
+  }
+  await evidence("ansible-syntax", {
+    environment: "CI syntax check; infrastructure is applied separately",
+    checks,
+    scope:
+      "Playbook syntax only. Does not establish Docker installation, remote application or idempotence.",
+  });
+  process.exit(0);
+}
 const host = process.env.COURSE_VM_HOST || "127.0.0.1";
 const local = process.env.COURSE_VM_LOCAL === "1";
 const vm = process.env.COURSE_VM_NAME || "vm1";
@@ -39,9 +55,11 @@ const remote = (script, allowFailure = false) =>
     allowFailure,
   });
 const wsl = local && process.env.COURSE_CI_ENVIRONMENT === "wsl";
-const probe = remote(wsl
-  ? "hostname; uname -r; test ! -e /mnt/c; sudo -n true\n"
-  : "hostname; uname -r; cloud-init status; sudo -n true\n").stdout;
+const probe = remote(
+  wsl
+    ? "hostname; uname -r; test ! -e /mnt/c; sudo -n true\n"
+    : "hostname; uname -r; cloud-init status; sudo -n true\n",
+).stdout;
 assert.ok(probe.includes(wsl ? "itmo-build-deploy-ci" : "itmo-build-deploy-" + vm));
 if (!wsl) assert.match(probe, /status: done/);
 console.log("Preparing local Ansible on " + vm);

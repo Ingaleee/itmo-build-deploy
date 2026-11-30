@@ -13,25 +13,26 @@ files:
 api:
   replicas: 2
   resources:
-    requests: {cpu: 200m, memory: 256Mi}
-    limits: {cpu: "1", memory: 640Mi}
+    requests: { cpu: 200m, memory: 256Mi }
+    limits: { cpu: "1", memory: 640Mi }
 web:
   replicas: 1
   resources:
-    requests: {cpu: 100m, memory: 128Mi}
-    limits: {cpu: "1", memory: 384Mi}
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: "1", memory: 384Mi }
 worker:
   replicas: 1
   resources:
-    requests: {cpu: 200m, memory: 256Mi}
-    limits: {cpu: "1", memory: 640Mi}
+    requests: { cpu: 200m, memory: 256Mi }
+    limits: { cpu: "1", memory: 640Mi }
 dispatcher:
   replicas: 1
   resources:
-    requests: {cpu: 100m, memory: 128Mi}
-    limits: {cpu: "1", memory: 384Mi}
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: "1", memory: 384Mi }
 migration:
   enabled: false
+  timeoutSeconds: 300
 ingress:
   enabled: false
   className: ""
@@ -39,9 +40,14 @@ ingress:
   tlsSecret: mesh-tls
 networkPolicy:
   enabled: false
-  ingressNamespaceLabels: {kubernetes.io/metadata.name: ingress-nginx}
-  dependencyPodLabels: {mesh.showcase/dependency: "true"}
+  ingressNamespaceLabels: { kubernetes.io/metadata.name: ingress-nginx }
+  dependencyPodLabels: { mesh.showcase/dependency: "true" }
   # Administrator-reviewed private dependencies outside this namespace.
   externalDependencies: []
 topologySpread:
   enabled: false
+
+probes:
+  startupPeriodSeconds: 3
+  startupFailureThreshold: 40
+  timeoutSeconds: 4

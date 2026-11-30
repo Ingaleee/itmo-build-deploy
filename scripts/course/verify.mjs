@@ -45,7 +45,7 @@ checks.push({
   status: "passed",
   yaml_files: yamlFiles.length,
 });
-for (const file of (await files("scripts/course")).filter((f) => f.endsWith(".mjs")))
+for (const file of (await files("scripts/course")).filter((f) => /\.(?:mjs|cjs)$/.test(f)))
   command("Node syntax " + file, process.execPath, ["--check", file]);
 for (const script of ["check-contract.mjs", "check-boundaries.mjs"])
   command(script, process.execPath, ["scripts/" + script]);
@@ -135,6 +135,31 @@ for (const [tool, executable] of Object.entries(optionalTools)) {
       })
       .filter(Boolean);
     validateRenderedChart(objects);
+    const twoVM = command("Helm two-node profile", executable, [
+      "template",
+      "mesh",
+      "infra/helm/mesh",
+      ...settings,
+      "--set",
+      "topologySpread.enabled=true",
+      "--set",
+      "probes.startupPeriodSeconds=10",
+      "--set",
+      "probes.startupFailureThreshold=120",
+      "--set",
+      "probes.timeoutSeconds=10",
+    ]);
+    validateRenderedChart(
+      parseAllDocuments(twoVM)
+        .map((doc) => doc.toJS())
+        .filter(Boolean),
+      { twoVM: true },
+    );
+    assert.throws(
+      () => validateRenderedChart(objects, { twoVM: true }),
+      "The single-node fixture must not pass the two-node gate",
+    );
+
     checks.push({
       name: "Rendered Kubernetes probes, digest refs, Secrets and HTTPS routing",
       status: "passed",
@@ -144,10 +169,29 @@ for (const [tool, executable] of Object.entries(optionalTools)) {
       "-chdir=infra/course/terraform",
       "validate",
     ]);
+    const initialized = await access("infra/course/kubernetes-two-vm/terraform/.terraform").then(
+      () => true,
+      () => false,
+    );
+    if (initialized) {
+      command("Terraform two-node configuration validate", executable, [
+        "-chdir=infra/course/kubernetes-two-vm/terraform",
+        "validate",
+      ]);
+      command("Terraform two-node positive and negative plans", executable, [
+        "-chdir=infra/course/kubernetes-two-vm/terraform",
+        "test",
+        "-no-color",
+      ]);
+    } else skipped.push("two-node Terraform provider (not initialized)");
   } else command("GitHub workflows actionlint", executable, ["-shellcheck="]);
 }
 const bash = process.platform === "win32" ? "C:/Program Files/Git/bin/bash.exe" : "bash";
-for (const file of ["infra/course/vm-entrypoint.sh", "scripts/course/registry-certificates.sh"])
+for (const file of [
+  "infra/course/vm-entrypoint.sh",
+  "scripts/course/registry-certificates.sh",
+  "scripts/course/setup-rootless-ci.sh",
+])
   command("Shell syntax " + file, bash, ["-n", file]);
 const publishable = run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
   .stdout.split("\0")
@@ -166,7 +210,11 @@ try {
   if (error.code !== "ENOENT") throw error;
 }
 for (const filename of publishable) {
-  const data = await readFile(filename);
+  const data = await readFile(filename).catch((error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (!data) continue; // A tracked deletion is not part of the publishable tree.
   assert.ok(
     !/-----BEGIN (?:OPENSSH |RSA |EC )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=\r\n]{40,}\r?\n-----END/.test(
       data.toString(),

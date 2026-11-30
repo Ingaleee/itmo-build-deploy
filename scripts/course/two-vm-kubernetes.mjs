@@ -9,6 +9,7 @@ import { parse, stringify } from "yaml";
 import { evidence, requireCourseRoot, run, waitFor } from "./common.mjs";
 import { guest, toGuest } from "./vm-access.mjs";
 import { twoVMNodes, validateTwoVMNodes } from "./two-vm-acceptance.mjs";
+import { isCourseLauncher } from "./terraform-two-vm.mjs";
 
 await requireCourseRoot();
 const action = process.argv[2];
@@ -84,7 +85,20 @@ if (action === "prepare") {
 }
 
 // Do not accidentally provision the old one-node k3d environment or another VM.
+let dockerLauncher;
+try {
+  dockerLauncher = JSON.parse(await readFile(path.join(cache, "launcher.json"), "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
 for (const vm of ["vm1", "vm2"]) {
+  if (dockerLauncher?.launcher === "docker-qemu") {
+    const info = JSON.parse(run("docker", ["inspect", `itmo-build-deploy-k8s-${vm}`]).stdout)[0];
+    assert.equal(info.Id, dockerLauncher.containers.find((entry) => entry.vm === vm).id);
+    assert.ok(isCourseLauncher(info));
+    assert.ok(info.State.Running);
+    continue;
+  }
   const metadata = JSON.parse(
     await readFile(`.cache/course/vms/${vm}/native-process.json`, "utf8"),
   );
@@ -128,48 +142,113 @@ if (action === "install") {
       60,
       5000,
     );
-    guest(vm, `install -d -m 0700 ${destination}\n`);
-    for (const asset of lock.assets)
-      toGuest(vm, path.join(downloads, asset.name), `${destination}/${asset.name}`);
     const role = index === 0 ? "server" : "worker";
-    const files = [
-      ["scripts/course/setup-two-vm-kubernetes.sh", "setup.sh"],
-      [`${configDirectory}/${role}.yaml`, `${role}.yaml`],
-    ];
-    for (const [source, target] of files) toGuest(vm, source, `${destination}/${target}`);
-    const checksums =
-      [
-        ...lock.assets.map((asset) => `${asset.sha256}  ${asset.name}`),
-        ...(await Promise.all(
-          files.map(async ([source, target]) => `${await digest(source)}  ${target}`),
-        )),
-      ].join("\n") + "\n";
-    const sumFile = path.join(cache, `${vm}-SHA256SUMS`);
-    await writeFile(sumFile, checksums);
-    toGuest(vm, sumFile, `${destination}/SHA256SUMS`);
-    if (vm === "vm2") {
-      const token = guest(
-        "vm1",
-        "sudo cat /var/lib/rancher/k3s/server/agent-token\n",
-      ).stdout.trim();
-      assert.match(token, /^K10[a-f0-9]{64}::/);
-      assert.ok(!token.includes("\n") && !token.includes("'"));
-      secrets.push(token, token.split("::")[1]);
-      // Token travels only in SSH stdin and remains mode 0600 on the worker.
-      guest(
-        "vm2",
-        `test "$(hostname)" = '${twoVMNodes[1]}'\nsudo install -d -m 0700 /etc/rancher/k3s\nprintf '%s\\n' '${token}' | sudo sh -c 'umask 077; cat > /etc/rancher/k3s/course-agent-token'\n`,
-        { secrets },
-      );
+    const service = index === 0 ? "k3s" : "k3s-agent";
+    const installed = guest(
+      vm,
+      `sudo test -s /etc/systemd/system/${service}.service\nsudo test -s /etc/systemd/system/${service}.service.d/10-itmo-tcg.conf\nsudo sha256sum /usr/local/bin/k3s /etc/rancher/k3s/config.yaml\n`,
+      { allowFailure: true, timeout: 120000 },
+    );
+    const hashes = installed.stdout
+      .trim()
+      .split(/\r?\n/)
+      .map((line) => line.split(/\s+/)[0]);
+    const resume =
+      installed.status === 0 &&
+      hashes[0] === lock.assets.find((asset) => asset.name === "k3s").sha256 &&
+      hashes[1] === (await digest(`${configDirectory}/${role}.yaml`));
+    if (resume) {
+      console.log(`Resuming the already verified ${role} installation in ${vm}`);
+      guest(vm, `sudo systemctl start --no-block ${service}\n`);
+    } else {
+      guest(vm, `install -d -m 0700 ${destination}\n`);
+      if (dockerLauncher?.launcher === "docker-qemu") {
+        const container = `itmo-build-deploy-k8s-${vm}`;
+        run("docker", ["exec", container, "mkdir", "-p", "/tmp/course-downloads"]);
+        for (const asset of lock.assets)
+          run(
+            "docker",
+            [
+              "cp",
+              path.join(downloads, asset.name),
+              `${container}:/tmp/course-downloads/${asset.name}`,
+            ],
+            { timeout: 300000 },
+          );
+        const running = run(
+          "docker",
+          ["exec", container, "sh", "-c", "pgrep -f '^python3 -m http.server 8088'"],
+          { allowFailure: true },
+        );
+        if (running.status !== 0)
+          run("docker", [
+            "exec",
+            "-d",
+            container,
+            "python3",
+            "-m",
+            "http.server",
+            "8088",
+            "--bind",
+            "127.0.0.1",
+            "--directory",
+            "/tmp/course-downloads",
+          ]);
+        for (const asset of lock.assets) {
+          console.log(`Delivering verified ${asset.name} to ${vm} over the private QEMU host link`);
+          guest(
+            vm,
+            `curl -fsS --retry 3 --max-time 900 http://10.0.2.2:8088/${asset.name} -o ${destination}/${asset.name}\n`,
+            { timeout: 1000000 },
+          );
+        }
+      } else {
+        for (const asset of lock.assets)
+          toGuest(vm, path.join(downloads, asset.name), `${destination}/${asset.name}`);
+      }
+      const files = [
+        ["scripts/course/setup-two-vm-kubernetes.sh", "setup.sh"],
+        [`${configDirectory}/${role}.yaml`, `${role}.yaml`],
+      ];
+      for (const [source, target] of files) toGuest(vm, source, `${destination}/${target}`);
+      const checksums =
+        [
+          ...lock.assets.map((asset) => `${asset.sha256}  ${asset.name}`),
+          ...(await Promise.all(
+            files.map(async ([source, target]) => `${await digest(source)}  ${target}`),
+          )),
+        ].join("\n") + "\n";
+      const sumFile = path.join(cache, `${vm}-SHA256SUMS`);
+      await writeFile(sumFile, checksums);
+      toGuest(vm, sumFile, `${destination}/SHA256SUMS`);
+      if (vm === "vm2") {
+        const token = guest(
+          "vm1",
+          "sudo cat /var/lib/rancher/k3s/server/agent-token\n",
+        ).stdout.trim();
+        assert.match(token, /^K10[a-f0-9]{64}::/);
+        assert.ok(!token.includes("\n") && !token.includes("'"));
+        secrets.push(token, token.split("::")[1]);
+        // Token travels only in SSH stdin and remains mode 0600 on the worker.
+        guest(
+          "vm2",
+          `test "$(hostname)" = '${twoVMNodes[1]}'\nsudo install -d -m 0700 /etc/rancher/k3s\nprintf '%s\\n' '${token}' | sudo sh -c 'umask 077; cat > /etc/rancher/k3s/course-agent-token'\n`,
+          { secrets },
+        );
+      }
+      console.log(`Installing pinned K3s ${role} in ${vm}`);
+      guest(vm, `sudo sh ${destination}/setup.sh ${role}\n`, { secrets, timeout: 1500000 });
     }
-    console.log(`Installing pinned K3s ${role} in ${vm}`);
-    guest(vm, `sudo sh ${destination}/setup.sh ${role}\n`, { secrets, timeout: 1500000 });
     if (vm === "vm1") {
       await waitFor(
         () =>
-          guest("vm1", "sudo k3s kubectl --request-timeout=30s get --raw=/readyz\n", {
-            timeout: 45000,
-          }),
+          guest(
+            "vm1",
+            "sudo env GODEBUG=tlsmlkem=0 k3s kubectl --request-timeout=30s get --raw=/readyz\n",
+            {
+              timeout: 45000,
+            },
+          ),
         "K3s API has not become ready",
         90,
         5000,
@@ -190,6 +269,14 @@ const credentials = parse(await readFile(kubeconfig, "utf8"));
 assert.equal(credentials["current-context"], context);
 assert.equal(credentials.clusters[0].cluster.server, "https://127.0.0.1:3464");
 console.log("Waiting for both Kubernetes nodes to report Ready");
+await waitFor(
+  () => kube(["get", "node", twoVMNodes[1], "-o", "name"]),
+  "Worker has not registered",
+  90,
+  5000,
+);
+// Reserved role labels are assigned by the administrator, not the kubelet.
+kube(["label", "node", twoVMNodes[1], "node-role.kubernetes.io/worker=true", "--overwrite"]);
 kube([
   "wait",
   "--for=condition=Ready",
@@ -262,7 +349,8 @@ apply({
             readinessProbe: {
               httpGet: { path: "/", port: 8080 },
               initialDelaySeconds: 2,
-              periodSeconds: 5,
+              timeoutSeconds: 10,
+              periodSeconds: 15,
             },
           },
         ],

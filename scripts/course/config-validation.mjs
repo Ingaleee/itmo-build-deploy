@@ -33,19 +33,29 @@ export function validateWorkflow(workflow) {
   assert.ok(workflow.jobs.kubernetes.needs.includes("images"));
   assert.ok(workflow.jobs.kubernetes.needs.includes("ansible"));
   assert.ok(workflow.jobs.kubernetes.if.includes("refs/heads/main"));
+  assert.ok(workflow.jobs.kubernetes["runs-on"].includes("itmo-build-deploy-deploy"));
+  assert.ok(
+    !workflow.jobs.kubernetes.steps.some((step) => step.run?.includes("k3d cluster delete")),
+    "A persistent environment must survive CI completion",
+  );
   const builds = workflow.jobs.images.steps.filter((step) =>
     step.uses?.startsWith("docker/build-push-action@"),
   );
   assert.equal(builds.length, 3);
   for (const build of builds) {
     assert.ok(build.with.tags.startsWith("ghcr.io/ingaleee/itmo-build-deploy-"));
+    assert.ok(
+      build.with.tags.includes("sha-${{ github.sha }}"),
+      "Images require a full source SHA tag",
+    );
+    assert.equal(build.with["build-args"], "BUILD_REVISION=${{ github.sha }}");
     assert.ok(build.with.push.includes("!= 'pull_request'"));
     assert.equal(build.with.load, true, "CI acceptance must use the built runtime images");
   }
   assert.ok(workflow.jobs.images.steps.some((step) => step.run?.includes("accept-compose.mjs")));
 }
 
-export function validateRenderedChart(objects) {
+export function validateRenderedChart(objects, { twoVM = false } = {}) {
   const byName = (kind, name) => objects.find((o) => o.kind === kind && o.metadata.name === name);
   for (const name of ["api", "web", "worker", "dispatcher"]) {
     const deployment = byName("Deployment", `mesh-${name}`);
@@ -61,6 +71,21 @@ export function validateRenderedChart(objects) {
     }
   }
   assert.ok(byName("Deployment", "mesh-api").spec.replicas >= 2);
+  if (twoVM) {
+    const pod = byName("Deployment", "mesh-api").spec.template.spec;
+    assert.ok(
+      pod.topologySpreadConstraints?.some(
+        (c) =>
+          c.topologyKey === "kubernetes.io/hostname" && c.whenUnsatisfiable === "DoNotSchedule",
+      ),
+    );
+    assert.equal(pod.securityContext.fsGroupChangePolicy, "OnRootMismatch");
+    assert.ok(
+      pod.containers[0].startupProbe.periodSeconds *
+        pod.containers[0].startupProbe.failureThreshold >=
+        1200,
+    );
+  }
   for (const name of ["api", "web"])
     assert.equal(byName("Service", `mesh-${name}`).spec.type, "ClusterIP");
   const ingress = byName("Ingress", "mesh");

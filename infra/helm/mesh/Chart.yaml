@@ -2,5 +2,5 @@ apiVersion: v2
 name: mesh
 description: MESH Ruby API, workers and frontend with explicit external dependencies
 type: application
-version: 0.1.0
-appVersion: "showcase"
+version: 0.2.0
+appVersion: "0.2.0"

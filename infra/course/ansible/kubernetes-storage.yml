@@ -1,0 +1,47 @@
+- name: Shared storage for the isolated two-node application
+  hosts: all
+  become: true
+  gather_facts: true
+  tasks:
+    - name: Check the exact guest boundary
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.hostname == 'itmo-build-deploy-' + inventory_hostname
+          - ansible_facts.virtualization_type == 'kvm' or ansible_facts.virtualization_type == 'qemu'
+          - inventory_hostname in ['vm1', 'vm2']
+    - name: Install NFS clients
+      ansible.builtin.apt:
+        name: nfs-common
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Install the dedicated NFS server
+      ansible.builtin.apt:
+        name: nfs-kernel-server
+        state: present
+      when: inventory_hostname == 'vm1'
+    - name: Create the application's shared directory
+      ansible.builtin.file:
+        path: /srv/itmo-build-deploy/files
+        state: directory
+        owner: "10001"
+        group: "10001"
+        mode: "2770"
+      when: inventory_hostname == 'vm1'
+    - name: Allow only the two guest addresses, retaining root squashing
+      ansible.builtin.copy:
+        dest: /etc/exports.d/itmo-build-deploy.exports
+        mode: "0644"
+        content: |
+          /srv/itmo-build-deploy/files 172.29.240.11(rw,sync,no_subtree_check,root_squash) 172.29.240.12(rw,sync,no_subtree_check,root_squash)
+      when: inventory_hostname == 'vm1'
+      notify: Reload course exports
+    - name: Enable NFS service
+      ansible.builtin.service:
+        name: nfs-kernel-server
+        state: started
+        enabled: true
+      when: inventory_hostname == 'vm1'
+  handlers:
+    - name: Reload course exports
+      ansible.builtin.command: exportfs -ra

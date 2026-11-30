@@ -2,18 +2,22 @@ import { spawnSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes, createHash } from "node:crypto";
 import path from "node:path";
+import { parseAllDocuments } from "yaml";
+import { clusterProfile, requireCluster, courseTool } from "./cluster-profile.mjs";
+import { clusterMetricObjects, nodeDiscovery } from "./cluster-metrics.mjs";
 import { requireCourseRoot, sourceInfo } from "./common.mjs";
 await requireCourseRoot();
-const namespace = "itmo-build-deploy-course";
-const kubeconfig = path.resolve(".cache/course/kubeconfig.local");
-const program = process.platform === "win32" ? ".cache/tools/kubectl/kubectl.exe" : "kubectl";
+const profile = clusterProfile();
+const observedNodes = await requireCluster(profile);
+const { namespace, kubeconfig } = profile;
+const program = courseTool("kubectl");
 function kube(args, input, target = namespace) {
   if (![namespace, "itmo-build-deploy-metrics"].includes(target))
     throw Error("Unexpected observability namespace");
   const result = spawnSync(
     program,
-    ["--kubeconfig", kubeconfig, "--context", "k3d-" + namespace, "-n", target, ...args],
-    { input, encoding: "utf8", timeout: 300000, maxBuffer: 2 ** 22 },
+    ["--kubeconfig", kubeconfig, "--context", profile.context, "-n", target, ...args],
+    { input, encoding: "utf8", timeout: (profile.timeout + 60) * 1000, maxBuffer: 2 ** 22 },
   );
   if (result.error || result.status !== 0) throw result.error || Error(result.stderr.slice(-1200));
   return result.stdout;
@@ -21,9 +25,25 @@ function kube(args, input, target = namespace) {
 const apply = (object) => kube(["apply", "-f", "-"], JSON.stringify(object));
 const config = (name, data) =>
   apply({ apiVersion: "v1", kind: "ConfigMap", metadata: { name }, data });
-kube(["apply", "-f", "infra/course/node-exporter.yaml"], undefined, "itmo-build-deploy-metrics");
+const exporterObjects = parseAllDocuments(
+  await readFile("infra/course/node-exporter.yaml", "utf8"),
+).map((d) => d.toJS());
+for (const object of exporterObjects) {
+  if (profile.twoVM && object.kind === "DaemonSet") {
+    const pod = object.spec.template.spec;
+    pod.containers[0].args[0] = "--path.procfs=/host/proc";
+    pod.containers[0].readinessProbe.timeoutSeconds = 10;
+    pod.containers[0].resources.limits.cpu = "500m";
+    pod.containers[0].volumeMounts.push({ name: "proc", mountPath: "/host/proc", readOnly: true });
+    pod.volumes.push({ name: "proc", hostPath: { path: "/proc", type: "Directory" } });
+  }
+  kube(["apply", "-f", "-"], JSON.stringify(object), "itmo-build-deploy-metrics");
+}
+for (const object of clusterMetricObjects(namespace))
+  kube(["apply", "-f", "-"], JSON.stringify(object), object.metadata.namespace || namespace);
+
 kube(
-  ["rollout", "status", "daemonset/course-node-exporter", "--timeout=240s"],
+  ["rollout", "status", "daemonset/course-node-exporter", `--timeout=${profile.timeout}s`],
   undefined,
   "itmo-build-deploy-metrics",
 );
@@ -49,8 +69,10 @@ scrape_configs:
     static_configs:
       - targets: ['localhost:9090']
   - job_name: course-node
+${nodeDiscovery}
+  - job_name: course-cluster
     static_configs:
-      - targets: ['course-node-exporter.itmo-build-deploy-metrics.svc:9100']
+      - targets: ['itmo-build-deploy-state.itmo-build-deploy-metrics.svc:8080']
 `;
 apply({
   apiVersion: "v1",
@@ -81,13 +103,31 @@ config("course-dashboard-provider", {
 const dashboard = JSON.parse(await readFile("infra/course/observability/dashboard.json", "utf8"));
 for (const [id, title, expr, x] of [
   [5, "Node available RAM", "node_memory_MemAvailable_bytes", 0],
-  [6, "Node CPU busy fraction", '1 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m]))', 12],
+  [
+    6,
+    "Node CPU busy fraction",
+    '1 - avg by(node) (rate(node_cpu_seconds_total{mode="idle"}[2m]))',
+    12,
+  ],
+  [
+    7,
+    "Node root disk used fraction",
+    '1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}',
+    0,
+  ],
+  [8, "Kubernetes Ready nodes", 'kube_node_status_condition{condition="Ready",status="true"}', 12],
+  [
+    9,
+    "Available application replicas",
+    'kube_deployment_status_replicas_available{namespace="itmo-build-deploy-course"}',
+    0,
+  ],
 ]) {
   dashboard.panels.push({
     id,
     title,
     type: "timeseries",
-    gridPos: { x, y: 14, w: 12, h: 6 },
+    gridPos: { x, y: 16 + Math.floor((id - 5) / 2) * 6, w: 12, h: 6 },
     datasource: { type: "prometheus", uid: "course-prometheus" },
     targets: [{ refId: "A", expr }],
   });
@@ -100,7 +140,7 @@ const existing = spawnSync(
     "--kubeconfig",
     kubeconfig,
     "--context",
-    "k3d-" + namespace,
+    profile.context,
     "-n",
     namespace,
     "get",
@@ -195,7 +235,11 @@ for (const component of components) {
   // app=mesh permits metrics traffic through the existing application policy.
   const labels = { app: "mesh", component: name };
   const configurationHash = createHash("sha256")
-    .update(component.configs.map(([name, type]) => kube(["get", type.toLowerCase(), name, "-o", "json"])).join("\n"))
+    .update(
+      component.configs
+        .map(([name, type]) => kube(["get", type.toLowerCase(), name, "-o", "json"]))
+        .join("\n"),
+    )
     .digest("hex");
   const volumes = [
     { name: "data", persistentVolumeClaim: { claimName: "course-observability" } },
@@ -223,7 +267,8 @@ for (const component of components) {
       template: {
         metadata: { labels, annotations: { "course/configuration-sha256": configurationHash } },
         spec: {
-          automountServiceAccountToken: false,
+          serviceAccountName: component.name === "prometheus" ? "course-prometheus" : "default",
+          automountServiceAccountToken: component.name === "prometheus",
           securityContext: {
             runAsNonRoot: true,
             runAsUser: 10001,
@@ -246,7 +291,8 @@ for (const component of components) {
               readinessProbe: {
                 httpGet: { path: component.ready, port: "http" },
                 initialDelaySeconds: 10,
-                periodSeconds: 5,
+                periodSeconds: 15,
+                timeoutSeconds: 10,
               },
               volumeMounts: mounts,
             },
@@ -263,6 +309,33 @@ for (const component of components) {
     spec: { selector: labels, ports: [{ name: "http", port: component.port, targetPort: "http" }] },
   });
 }
+// API discovery uses the service CA and projected service-account token.
+// Permit the Service address and its DNAT destination, not arbitrary egress.
+apply({
+  apiVersion: "networking.k8s.io/v1",
+  kind: "NetworkPolicy",
+  metadata: { name: "course-prometheus-discovery" },
+  spec: {
+    podSelector: { matchLabels: { app: "mesh", component: "course-prometheus" } },
+    policyTypes: ["Egress"],
+    egress: [
+      {
+        to: [
+          { ipBlock: { cidr: "10.43.0.1/32" } },
+          ...observedNodes.flatMap((n) =>
+            n.status.addresses
+              .filter((a) => a.type === "InternalIP")
+              .map((a) => ({ ipBlock: { cidr: a.address + "/32" } })),
+          ),
+        ],
+        ports: [
+          { protocol: "TCP", port: 443 },
+          { protocol: "TCP", port: 6443 },
+        ],
+      },
+    ],
+  },
+});
 // Add only the necessary observability ports between same-namespace app pods.
 apply({
   apiVersion: "networking.k8s.io/v1",
@@ -286,7 +359,12 @@ apply({
   },
 });
 for (const component of components)
-  kube(["rollout", "status", "deployment/course-" + component.name, "--timeout=240s"]);
+  kube([
+    "rollout",
+    "status",
+    "deployment/course-" + component.name,
+    `--timeout=${profile.timeout}s`,
+  ]);
 kube(
   ["apply", "-f", "-"],
   JSON.stringify({
@@ -303,17 +381,16 @@ kube(
               namespaceSelector: {
                 matchLabels: { "kubernetes.io/metadata.name": "itmo-build-deploy-metrics" },
               },
-              podSelector: { matchLabels: { app: "course-node-exporter" } },
             },
           ],
-          ports: [{ protocol: "TCP", port: 9100 }],
+          ports: [9100, 8080].map((port) => ({ protocol: "TCP", port })),
         },
       ],
     },
   }),
 );
 await writeFile(
-  "docs/course/evidence/kubernetes-observability.json",
+  `docs/course/evidence/${profile.twoVM ? "kubernetes-two-vm-observability" : "kubernetes-observability"}.json`,
   JSON.stringify(
     {
       checked_at: new Date().toISOString(),

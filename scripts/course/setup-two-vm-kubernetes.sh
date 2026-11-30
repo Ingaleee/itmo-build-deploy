@@ -80,6 +80,13 @@ if [ "$role" = server ]; then
 else
   INSTALL_K3S_EXEC=agent sh install.sh
 fi
+# TCG is software emulation. Use classical TLS key agreement for this local
+# lab rather than Go 1.25's much more expensive hybrid ML-KEM handshake.
+# Certificate validation and TLS encryption remain enabled.
+# https://go.dev/doc/godebug#go-124
+install -d -m 0755 "/etc/systemd/system/$service.service.d"
+printf '[Service]\nEnvironment=GODEBUG=tlsmlkem=0\n' > "/etc/systemd/system/$service.service.d/10-itmo-tcg.conf"
+systemctl daemon-reload
 # Nothing unrelated is stopped or replaced. This is the first installation or
 # a repeat of the same pinned configuration in the dedicated course VM.
 systemctl enable "$service" >/dev/null

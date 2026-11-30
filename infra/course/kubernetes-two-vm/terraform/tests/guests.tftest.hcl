@@ -1,0 +1,31 @@
+mock_provider "docker" {}
+
+run "two_independent_guests" {
+  command = plan
+  variables { runtime_path = "C:/course/.cache/course/vms" }
+  assert {
+    condition     = length(docker_container.guest) == 2 && docker_container.guest["vm1"].hostname != docker_container.guest["vm2"].hostname
+    error_message = "The environment requires two distinct guest identities."
+  }
+  assert {
+    condition     = alltrue([for guest in docker_container.guest : guest.start == false && guest.must_run == false])
+    error_message = "Terraform must not interrupt the controlled guest boot/shutdown sequence."
+  }
+  assert {
+    condition     = alltrue(flatten([for guest in docker_container.guest : [for port in guest.ports : port.ip == "127.0.0.1"]]))
+    error_message = "Only loopback publication is allowed."
+  }
+}
+run "reject_low_memory" {
+  command = plan
+  variables {
+    runtime_path     = "C:/course/.cache/course/vms"
+    guest_memory_mib = 512
+  }
+  expect_failures = [var.guest_memory_mib]
+}
+run "reject_foreign_disks" {
+  command = plan
+  variables { runtime_path = "C:/another-project" }
+  expect_failures = [var.runtime_path]
+}

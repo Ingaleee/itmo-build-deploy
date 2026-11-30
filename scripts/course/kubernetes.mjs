@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, X509Certificate } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
@@ -7,14 +7,15 @@ import { requireDockerMemory } from "./resource-guard.mjs";
 import { requireCourseRoot, redact, waitFor, sourceInfo } from "./common.mjs";
 import { gatewayObjects } from "./gateway-dependency.mjs";
 import { configureCourseProvider } from "./terraform-provider.mjs";
+import { clusterProfile, requireCluster, courseTool } from "./cluster-profile.mjs";
+import { deployClusterEdge } from "./cluster-edge.mjs";
 await requireCourseRoot();
 const redactions = [];
 const cluster = "itmo-build-deploy-course";
 const namespace = cluster;
-const context = "k3d-" + cluster;
-const cache = path.resolve(".cache/course");
+const profile = clusterProfile();
+const { context, cache, kubeconfig } = profile;
 await mkdir(cache, { recursive: true });
-const kubeconfig = path.join(cache, "kubeconfig.local");
 const images = {
   api: process.env.COURSE_API_IMAGE || "",
   web: process.env.COURSE_WEB_IMAGE || "",
@@ -29,10 +30,10 @@ for (const component of ["api", "web"])
     "Helm requires immutable image digests; use CI outputs or published Registry RepoDigests",
   );
 const tools = {
-  k3d: process.platform === "win32" ? ".cache/tools/k3d/k3d.exe" : "k3d",
-  kubectl: process.platform === "win32" ? ".cache/tools/kubectl/kubectl.exe" : "kubectl",
-  helm: process.platform === "win32" ? ".cache/tools/helm/windows-amd64/helm.exe" : "helm",
-  terraform: process.platform === "win32" ? ".cache/tools/terraform/terraform.exe" : "terraform",
+  k3d: courseTool("k3d"),
+  kubectl: courseTool("kubectl"),
+  helm: courseTool("helm"),
+  terraform: courseTool("terraform"),
   openssl: process.platform === "win32" ? "C:/Program Files/Git/usr/bin/openssl.exe" : "openssl",
   curl: process.platform === "win32" ? "curl.exe" : "curl",
 };
@@ -63,34 +64,44 @@ const apply = (object) => kube(["apply", "-f", "-"], JSON.stringify(object));
 const revision = run("git", ["rev-parse", "HEAD"]).stdout.trim();
 const clusterMemory = Number(process.env.COURSE_CLUSTER_MEMORY_MIB || 4096);
 assert.ok(Number.isInteger(clusterMemory) && clusterMemory >= 3072 && clusterMemory <= 16384);
-const existing = JSON.parse(run("k3d", ["cluster", "list", "-o", "json"]).stdout);
-if (!existing.some((c) => c.name === cluster)) {
-  requireDockerMemory(clusterMemory + 512);
-  run("k3d", [
-    "cluster",
-    "create",
-    cluster,
-    "--image",
-    "rancher/k3s:v1.35.5-k3s1",
-    "--servers-memory",
-    `${clusterMemory}m`,
-    "--api-port",
-    "127.0.0.1:3444",
-    "--port",
-    "127.0.0.1:3440:80@loadbalancer",
-    "--port",
-    "127.0.0.1:3443:443@loadbalancer",
-    "--kubeconfig-update-default=false",
-    "--kubeconfig-switch-context=false",
-    "--wait",
-    "--timeout",
-    "180s",
-  ]);
+if (!profile.twoVM) {
+  const existing = JSON.parse(run("k3d", ["cluster", "list", "-o", "json"]).stdout);
+  if (!existing.some((c) => c.name === cluster)) {
+    requireDockerMemory(clusterMemory + 512);
+    run("k3d", [
+      "cluster",
+      "create",
+      cluster,
+      "--image",
+      "rancher/k3s:v1.35.5-k3s1",
+      "--servers-memory",
+      `${clusterMemory}m`,
+      "--api-port",
+      "127.0.0.1:3444",
+      "--port",
+      "127.0.0.1:3440:80@loadbalancer",
+      "--port",
+      "127.0.0.1:3443:443@loadbalancer",
+      "--kubeconfig-update-default=false",
+      "--kubeconfig-switch-context=false",
+      "--wait",
+      "--timeout",
+      "180s",
+    ]);
+  }
+  await writeFile(kubeconfig, run("k3d", ["kubeconfig", "get", cluster]).stdout, { mode: 0o600 });
+  // Pull published digests directly; Docker archive imports may lose Registry aliases.
+  for (const image of Object.values(images).filter((ref) => !ref.includes("@sha256:")))
+    run("k3d", ["image", "import", image, "--cluster", cluster]);
 }
-await writeFile(kubeconfig, run("k3d", ["kubeconfig", "get", cluster]).stdout, { mode: 0o600 });
-// Pull published digests directly; Docker archive imports may lose Registry aliases.
-for (const image of Object.values(images).filter((ref) => !ref.includes("@sha256:")))
-  run("k3d", ["image", "import", image, "--cluster", cluster]);
+const targetNodes = await requireCluster(profile);
+if (profile.twoVM)
+  for (const ref of Object.values(images))
+    assert.match(
+      ref,
+      /@sha256:[a-f0-9]{64}$/,
+      "The final cluster accepts published immutable images only",
+    );
 const tf = ["-chdir=infra/terraform/namespace"];
 await configureCourseProvider();
 run("terraform", [...tf, "init", "-input=false"]);
@@ -99,7 +110,13 @@ const variables = [
   "-var=kubeconfig_path=" + kubeconfig,
   "-var=namespace=" + namespace,
 ];
-run("terraform", [...tf, "apply", "-auto-approve", ...variables]);
+run("terraform", [
+  ...tf,
+  "apply",
+  "-auto-approve",
+  ...(profile.twoVM ? ["-state=" + path.join(cache, "namespace.tfstate")] : []),
+  ...variables,
+]);
 const imagePullSecrets = [];
 if (process.env.COURSE_GHCR_TOKEN) {
   redactions.push(process.env.COURSE_GHCR_TOKEN);
@@ -112,14 +129,22 @@ if (process.env.COURSE_GHCR_TOKEN) {
     kind: "Secret",
     metadata: { name: "course-ghcr" },
     type: "kubernetes.io/dockerconfigjson",
-    stringData: { ".dockerconfigjson": JSON.stringify({ auths: { [process.env.COURSE_REGISTRY_HOST || "ghcr.io"]: { auth } } }) },
+    stringData: {
+      ".dockerconfigjson": JSON.stringify({
+        auths: { [process.env.COURSE_REGISTRY_HOST || "ghcr.io"]: { auth } },
+      }),
+    },
   });
   imagePullSecrets.push({ name: "course-ghcr" });
-} else if (Object.values(images).some((ref) => ref.startsWith("ghcr.io/"))) {
+} else if (
+  Object.values(images).some(
+    (ref) => ref.startsWith("ghcr.io/") || ref.startsWith("registry.gitlab.com/"),
+  )
+) {
   assert.equal(
     kube(["get", "secret", "course-ghcr", "-o", "name"], undefined, true).status,
     0,
-    "Private GHCR images require a course-ghcr read-packages Secret or COURSE_GHCR_TOKEN",
+    "Private Registry images require a persistent read-only pull Secret or explicit registry credentials",
   );
   imagePullSecrets.push({ name: "course-ghcr" });
 }
@@ -173,13 +198,34 @@ if (existingSecrets.status === 0) {
     stringData: { password: owner },
   });
 }
-for (const name of ["course-files", "course-database"])
+for (const name of ["course-files", "course-database"]) {
+  const shared = profile.twoVM && name === "course-files";
+  if (shared)
+    apply({
+      apiVersion: "v1",
+      kind: "PersistentVolume",
+      metadata: { name: "itmo-build-deploy-files-two-vm" },
+      spec: {
+        capacity: { storage: "1Gi" },
+        accessModes: ["ReadWriteMany"],
+        persistentVolumeReclaimPolicy: "Retain",
+        storageClassName: "",
+        mountOptions: ["nfsvers=4.1"],
+        claimRef: { namespace, name },
+        nfs: { server: "172.29.240.11", path: "/srv/itmo-build-deploy/files" },
+      },
+    });
   apply({
     apiVersion: "v1",
     kind: "PersistentVolumeClaim",
     metadata: { name },
-    spec: { accessModes: ["ReadWriteOnce"], resources: { requests: { storage: "1Gi" } } },
+    spec: {
+      accessModes: [shared ? "ReadWriteMany" : "ReadWriteOnce"],
+      resources: { requests: { storage: "1Gi" } },
+      ...(shared ? { storageClassName: "", volumeName: "itmo-build-deploy-files-two-vm" } : {}),
+    },
   });
+}
 apply({
   apiVersion: "apps/v1",
   kind: "Deployment",
@@ -236,7 +282,7 @@ apply({
   metadata: { name: "db" },
   spec: { selector: { component: "db" }, ports: [{ port: 5432, targetPort: 5432 }] },
 });
-kube(["rollout", "status", "deployment/db", "--timeout=180s"]);
+kube(["rollout", "status", "deployment/db", `--timeout=${profile.timeout}s`]);
 const psql = (db, sql) =>
   kube(
     [
@@ -321,13 +367,26 @@ const args = [
   "--set",
   "scanFiles=false",
   "--set-string",
-  "publicOrigin=https://itmo-build-deploy.localhost:3443",
+  "publicOrigin=" + profile.origin,
 ];
-// Small course guests have one vCPU. Keep production chart defaults unchanged.
+// Requests are an explicit development/TCG profile; production defaults stay in the chart.
 for (const component of ["api", "web", "worker", "dispatcher"])
   args.push("--set-string", `${component}.resources.requests.cpu=50m`);
+if (profile.twoVM)
+  args.push(
+    "--set",
+    "topologySpread.enabled=true",
+    "--set",
+    "probes.startupPeriodSeconds=10",
+    "--set",
+    "probes.startupFailureThreshold=120",
+    "--set",
+    "probes.timeoutSeconds=10",
+    "--set",
+    "migration.timeoutSeconds=1200",
+  );
 if (imagePullSecrets.length) args.push("--set", "imagePullSecrets[0].name=course-ghcr");
-const migrationName = "mesh-migration-" + revision.slice(0, 8);
+const migrationName = `mesh-migration-${revision.slice(0, 8)}-${Date.now()}`;
 const preflight = run("helm", [
   "template",
   "mesh",
@@ -341,7 +400,7 @@ const preflight = run("helm", [
   "templates/migration.yaml",
 ]).stdout.replaceAll("mesh-migration-1", migrationName);
 kube(["apply", "-f", "-"], preflight);
-kube(["wait", "--for=condition=complete", "job/" + migrationName, "--timeout=300s"]);
+kube(["wait", "--for=condition=complete", "job/" + migrationName, `--timeout=${profile.timeout}s`]);
 const grants = (await readFile("infra/kubernetes-lab/runtime-grants.sql", "utf8")).replaceAll(
   "mesh_showcase_kubernetes_runtime",
   "mesh_runtime",
@@ -367,13 +426,17 @@ run("helm", [
   "networkPolicy.ingressNamespaceLabels.kubernetes\\.io/metadata\\.name=kube-system",
   "--wait",
   "--timeout",
-  "300s",
+  `${profile.timeout}s`,
 ]);
-const tlsCert = path.join(cache, "kubernetes.crt"),
-  tlsKey = path.join(cache, "kubernetes.key");
-kube(["rollout", "status", "deployment/mesh-gateway", "--timeout=180s"]);
+const tlsCert = profile.certificate,
+  tlsKey = profile.key;
+kube(["rollout", "status", "deployment/mesh-gateway", `--timeout=${profile.timeout}s`]);
 try {
-  await readFile(tlsCert);
+  const current = new X509Certificate(await readFile(tlsCert));
+  assert.ok(
+    Date.parse(current.validTo) > Date.now() + 7 * 86400000,
+    "Renew the expiring course certificate",
+  );
 } catch {
   run("openssl", [
     "req",
@@ -383,7 +446,7 @@ try {
     "-nodes",
     "-sha256",
     "-days",
-    "30",
+    "90",
     "-subj",
     "/CN=itmo-build-deploy.localhost",
     "-addext",
@@ -404,46 +467,67 @@ apply({
     "tls.key": await readFile(tlsKey, "utf8"),
   },
 });
-apply({
-  apiVersion: "networking.k8s.io/v1",
-  kind: "Ingress",
-  // Traefik otherwise ranks PathPrefix(`/`) above short exact paths by rule length.
-  metadata: { name: "course", annotations: { "traefik.ingress.kubernetes.io/router.priority": "100" } },
-  spec: {
-    ingressClassName: "traefik",
-    tls: [{ hosts: ["itmo-build-deploy.localhost"], secretName: "course-tls" }],
-    rules: [
-      {
-        host: "itmo-build-deploy.localhost",
-        http: {
-          paths: [
-            ["/api", "Prefix", "mesh-api"],
-            ["/ready", "Exact", "mesh-api"],
-            ["/up", "Exact", "mesh-api"],
-            ["/cable", "Prefix", "mesh-api"],
-          ].map(([pathname, pathType, name]) => ({
-            path: pathname,
-            pathType,
-            backend: { service: { name, port: { number: 3000 } } },
-          })),
+if (profile.twoVM) {
+  await deployClusterEdge(apply);
+  kube(["rollout", "status", "deployment/course-edge", `--timeout=${profile.timeout}s`]);
+} else {
+  apply({
+    apiVersion: "networking.k8s.io/v1",
+    kind: "Ingress",
+    // Traefik otherwise ranks PathPrefix(`/`) above short exact paths by rule length.
+    metadata: {
+      name: "course",
+      annotations: { "traefik.ingress.kubernetes.io/router.priority": "100" },
+    },
+    spec: {
+      ingressClassName: "traefik",
+      tls: [{ hosts: ["itmo-build-deploy.localhost"], secretName: "course-tls" }],
+      rules: [
+        {
+          host: "itmo-build-deploy.localhost",
+          http: {
+            paths: [
+              ["/api", "Prefix", "mesh-api"],
+              ["/ready", "Exact", "mesh-api"],
+              ["/up", "Exact", "mesh-api"],
+              ["/cable", "Prefix", "mesh-api"],
+            ].map(([pathname, pathType, name]) => ({
+              path: pathname,
+              pathType,
+              backend: { service: { name, port: { number: 3000 } } },
+            })),
+          },
         },
-      },
-    ],
-  },
-});
-apply({
-  apiVersion: "networking.k8s.io/v1",
-  kind: "Ingress",
-  metadata: { name: "course-web", annotations: { "traefik.ingress.kubernetes.io/router.priority": "10" } },
-  spec: {
-    ingressClassName: "traefik",
-    tls: [{ hosts: ["itmo-build-deploy.localhost"], secretName: "course-tls" }],
-    rules: [{ host: "itmo-build-deploy.localhost", http: { paths: [{
-      path: "/", pathType: "Prefix",
-      backend: { service: { name: "mesh-web", port: { number: 3000 } } },
-    }] } }],
-  },
-});
+      ],
+    },
+  });
+  apply({
+    apiVersion: "networking.k8s.io/v1",
+    kind: "Ingress",
+    metadata: {
+      name: "course-web",
+      annotations: { "traefik.ingress.kubernetes.io/router.priority": "10" },
+    },
+    spec: {
+      ingressClassName: "traefik",
+      tls: [{ hosts: ["itmo-build-deploy.localhost"], secretName: "course-tls" }],
+      rules: [
+        {
+          host: "itmo-build-deploy.localhost",
+          http: {
+            paths: [
+              {
+                path: "/",
+                pathType: "Prefix",
+                backend: { service: { name: "mesh-web", port: { number: 3000 } } },
+              },
+            ],
+          },
+        },
+      ],
+    },
+  });
+}
 for (const route of ["/", "/ready", "/api/v1/session"]) {
   await waitFor(async () => {
     const status = run("curl", [
@@ -452,26 +536,31 @@ for (const route of ["/", "/ready", "/api/v1/session"]) {
       "--cacert",
       tlsCert,
       "--resolve",
-      "itmo-build-deploy.localhost:3443:127.0.0.1",
+      "itmo-build-deploy.localhost:3443:" + profile.address,
       "--output",
       process.platform === "win32" ? "NUL" : "/dev/null",
       "--write-out",
       "%{http_code}",
       "--max-time",
-      "15",
-      "https://itmo-build-deploy.localhost:3443" + route,
+      profile.twoVM ? "120" : "15",
+      profile.origin + route,
     ]).stdout.trim();
     assert.equal(status, "200", route);
   }, "Kubernetes HTTPS " + route);
 }
 const pods = JSON.parse(kube(["get", "pods", "-o", "json"]).stdout).items;
 await writeFile(
-  "docs/course/evidence/kubernetes.json",
+  `docs/course/evidence/${profile.twoVM ? "kubernetes-two-vm-deployment" : "kubernetes"}.json`,
   JSON.stringify(
     {
       checked_at: new Date().toISOString(),
       ...sourceInfo(),
-      environment: "Single-node k3d course cluster",
+      environment: profile.description,
+      context,
+      nodes: targetNodes.map((n) => ({
+        name: n.metadata.name,
+        machine_id: n.status.nodeInfo.machineID,
+      })),
       namespace,
       images,
       pods: pods.map((p) => ({ name: p.metadata.name, phase: p.status.phase })),
@@ -480,7 +569,7 @@ await writeFile(
         "ConfigMap/Secret refs",
         "migration job",
         "least-privilege SQL grants",
-        "Ingress HTTPS 200 with pinned course certificate",
+        "HTTPS routing 200 with pinned course certificate",
       ],
       scope:
         "Local Kubernetes acceptance; not high availability or an external production service.",

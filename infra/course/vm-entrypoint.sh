@@ -21,9 +21,23 @@ fi
 if [ ! -f seed.iso ]; then
   cloud-localds seed.iso user-data meta-data
 fi
-exec qemu-system-x86_64 -machine q35 -accel tcg,thread=multi \
-  -cpu max -smp 2 -m "${VM_MEMORY:-1536}" \
+network='user,id=net0,hostfwd=tcp:0.0.0.0:22-:22,hostfwd=tcp:0.0.0.0:5443-:5443,hostfwd=tcp:0.0.0.0:80-:3400'
+set --
+if [ "${VM_CLUSTER_NETWORK:-false}" = true ]; then
+  case "$VM_NAME" in
+    vm1)
+      network="$network,hostfwd=tcp:0.0.0.0:6443-:6443,hostfwd=tcp:0.0.0.0:30080-:30080,hostfwd=tcp:0.0.0.0:30443-:30443"
+      link='listen=0.0.0.0:3469'; mac=52:54:00:ab:cd:11
+      uuid=b46b2540-82fd-4c4d-954b-000000000011 ;;
+    vm2)
+      link='connect=vm1:3469'; mac=52:54:00:ab:cd:12
+      uuid=b46b2540-82fd-4c4d-954b-000000000012 ;;
+    *) echo 'Unexpected course VM' >&2; exit 1 ;;
+  esac
+  set -- -uuid "$uuid" -netdev "socket,id=cluster0,$link" -device "virtio-net-pci,netdev=cluster0,mac=$mac"
+fi
+exec qemu-system-x86_64 -machine q35 -accel tcg,thread=multi,tb-size=256 \
+  -cpu max -smp "${VM_CPUS:-2}" -m "${VM_MEMORY:-1536}" \
   -drive file=disk.qcow2,if=virtio,format=qcow2 \
   -drive file=seed.iso,if=virtio,format=raw,readonly=on \
-  -netdev user,id=net0,hostfwd=tcp:0.0.0.0:22-:22,hostfwd=tcp:0.0.0.0:5443-:5443,hostfwd=tcp:0.0.0.0:80-:3400 \
-  -device virtio-net-pci,netdev=net0 -nographic
+  -netdev "$network" -device virtio-net-pci,netdev=net0 "$@" -nographic

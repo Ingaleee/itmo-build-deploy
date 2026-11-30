@@ -14,6 +14,9 @@ apps/api/log
 apps/api/tmp
 apps/api/storage
 docs/evidence
+docs/course
+docs/engineering
+output
 
 .env.*
 apps/api/config/credentials.yml.enc

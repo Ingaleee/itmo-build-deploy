@@ -36,6 +36,8 @@ if (Test-Path $courseMetadata) {
 if ($Action -eq 'Stop') {Write-Output "$VMName is not running natively"; exit 0}
 $courseLauncherState=& docker inspect "itmo-build-deploy-$VMName" --format '{{.State.Running}}'
 if ($courseLauncherState -eq 'true') {throw 'Stop the Docker QEMU launcher cleanly before switching hypervisors'}
+$courseClusterLauncherState=& docker inspect "itmo-build-deploy-k8s-$VMName" --format '{{.State.Running}}' 2>$null
+if ($courseClusterLauncherState -eq 'true') {throw 'Stop the course Kubernetes QEMU launcher cleanly before opening the same disk natively'}
 $courseDisk=Join-Path $courseVM 'disk.qcow2'
 if (-not (Test-Path "$courseDisk.before-native")) {Copy-Item -LiteralPath $courseDisk -Destination "$courseDisk.before-native"}
 Push-Location $courseVM
@@ -51,7 +53,8 @@ try {
     if ($ClusterNetwork -and $VMName -eq 'vm1') {
         $courseUserNetwork+=',hostfwd=tcp:127.0.0.1:3464-:6443,hostfwd=tcp:127.0.0.1:3460-:30080'
     }
-    $courseArguments=@('-machine','q35','-accel',$Accelerator,'-cpu',$courseCPU,'-smp',"$courseVCPUs",'-m',"$courseMemory",
+    $courseAcceleration=if ($Accelerator -eq 'tcg') {'tcg,thread=multi,tb-size=64'} else {$Accelerator}
+    $courseArguments=@('-machine','q35','-accel',$courseAcceleration,'-cpu',$courseCPU,'-smp',"$courseVCPUs",'-m',"$courseMemory",
         '-drive','file=disk.qcow2,if=virtio,format=qcow2','-drive','file=seed.iso,if=virtio,format=raw,readonly=on',
         '-netdev',$courseUserNetwork,
         '-device','virtio-net-pci,netdev=net0','-display','none','-monitor','none','-serial','file:console.log')

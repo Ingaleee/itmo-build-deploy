@@ -12,18 +12,15 @@ import {
   evidence,
 } from "./common.mjs";
 
+import { clusterProfile, requireCluster, courseTool } from "./cluster-profile.mjs";
+import { requireNodeSamples } from "./cluster-metrics.mjs";
 await requireCourseRoot();
+const profile = clusterProfile();
 const kubernetes = process.argv.includes("--kubernetes");
 const testAlert = process.argv.includes("--test-alert");
-const kubectl = process.platform === "win32" ? ".cache/tools/kubectl/kubectl.exe" : "kubectl";
-const kubeArgs = [
-  "--kubeconfig",
-  ".cache/course/kubeconfig.local",
-  "--context",
-  "k3d-" + project,
-  "-n",
-  project,
-];
+const nodes = kubernetes ? await requireCluster(profile) : [];
+const kubectl = courseTool("kubectl");
+const kubeArgs = ["--kubeconfig", profile.kubeconfig, "--context", profile.context, "-n", project];
 const kube = (args) => run(kubectl, [...kubeArgs, ...args]).stdout;
 const forwards = [];
 async function json(url, headers = {}) {
@@ -81,6 +78,9 @@ try {
       'up{job="course-node"}',
       "node_memory_MemAvailable_bytes",
       "node_cpu_seconds_total",
+      'node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}',
+      'kube_node_status_condition{condition="Ready",status="true"}',
+      "kube_deployment_status_replicas_available",
     );
   for (const expression of expressions) {
     const response = await waitFor(
@@ -101,7 +101,25 @@ try {
       expression,
       60,
     );
-    metrics.push({ expression, samples: response.data.result.length });
+    if (kubernetes && expression.startsWith("node_"))
+      requireNodeSamples(
+        response.data.result,
+        nodes.map((n) => n.metadata.name),
+        expression,
+      );
+    if (expression.startsWith("kube_node_status_condition")) {
+      requireNodeSamples(
+        response.data.result,
+        nodes.map((n) => n.metadata.name),
+        expression,
+      );
+      assert.ok(response.data.result.every((r) => r.value[1] === "1"));
+    }
+    metrics.push({
+      expression,
+      samples: response.data.result.length,
+      nodes: [...new Set(response.data.result.map((r) => r.metric.node).filter(Boolean))],
+    });
   }
   const env = kubernetes ? {} : parseEnv(await readFile(".env.course", "utf8"));
   const password = kubernetes
@@ -215,7 +233,7 @@ try {
     } finally {
       if (kubernetes) {
         kube(["scale", "deployment/mesh-api", "--replicas=" + replicaCount]);
-        kube(["rollout", "status", "deployment/mesh-api", "--timeout=180s"]);
+        kube(["rollout", "status", "deployment/mesh-api", `--timeout=${profile.timeout}s`]);
       } else run("docker", [...composeArgs, "up", "-d", "--wait", "api"]);
     }
     await waitFor(
@@ -233,11 +251,13 @@ try {
     alert.api_restored = true;
   }
   await evidence(
-    kubernetes ? "kubernetes-observability-acceptance" : "compose-observability-acceptance",
+    kubernetes
+      ? profile.twoVM
+        ? "kubernetes-two-vm-observability-acceptance"
+        : "kubernetes-observability-acceptance"
+      : "compose-observability-acceptance",
     {
-      environment: kubernetes
-        ? "Isolated coursework Kubernetes namespace"
-        : "Isolated coursework Compose",
+      environment: kubernetes ? profile.description : "Isolated coursework Compose",
       targets,
       metrics,
       dashboard: { uid: dashboard.dashboard.uid, panels: dashboard.dashboard.panels.length },

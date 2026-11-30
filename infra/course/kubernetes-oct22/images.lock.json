@@ -1,0 +1,12 @@
+{
+  "dashboard_version": "v2.7.0",
+  "dashboard_manifest_url": "https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml",
+  "dashboard_manifest_sha256": "943ae40251f1ba64ef012c53271bf6766d1883dd024093e854567b56443764b8",
+  "images": {
+    "dashboard": "docker.io/kubernetesui/dashboard:v2.7.0@sha256:ca93706ef4e400542202d620b8094a7e4e568ca9b1869c71b053cdf8b5dc3029",
+    "scraper": "docker.io/kubernetesui/metrics-scraper:v1.0.8@sha256:43227e8286fd379ee0415a5e2156a9439c4056807e3caa38e1dd413b0644807a",
+    "nginx": "docker.io/library/nginx:1.28.0-alpine@sha256:09ab424a8c788f8d0fe3a64429f6d19dfa526885c8609b748d0943a75dcb9f8c"
+  },
+  "architecture": "linux/amd64",
+  "scope": "Official manifest adapted for the isolated coursework cluster; no runtime result implied."
+}

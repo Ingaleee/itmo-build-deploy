@@ -24,6 +24,7 @@ Thumbs.db
 !.env.example
 apps/api/config/credentials.yml.enc
 **/tsconfig.tsbuildinfo
+apps/web/public/release.json
 
 **/.terraform/
 *.tfstate
