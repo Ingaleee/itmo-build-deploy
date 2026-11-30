@@ -1,0 +1,10 @@
+{
+  "captured_at": "2026-11-30T14:11:33.238Z",
+  "provider": "github",
+  "run_id": "46434656456",
+  "job": "ansible",
+  "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+  "files": [
+    "ansible-syntax.json"
+  ]
+}

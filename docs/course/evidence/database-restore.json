@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-10-28T08:56:39.030Z",
+  "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Own Docker Compose PostgreSQL; application writers stopped",
+  "project": "itmo-build-deploy-course",
+  "source_database": "mesh_development",
+  "restored_to_separate_database": true,
+  "archive_sha256": "e3c028c978fa45b5c067db9d77ed1b4b398710b8b49ecda68b18007d9d3b5c60",
+  "archive_bytes": 164409,
+  "dump_seconds": 1.274,
+  "restore_seconds": 4.288,
+  "schema_migrations_match": true,
+  "public_tables_match": true,
+  "project_row_count_match": true,
+  "unique_probe_restored": true,
+  "backup_file_ignored": true,
+  "scope": "A full logical copy of the application database was restored into a new isolated database; migrations, table set, project count and a unique marker matched. The source database was not replaced. Queue, private-file volume, off-host retention, disk disaster recovery and a system-wide RTO/RPO are not established.",
+  "temporary_database_removed": true,
+  "source_probe_removed": true
+}

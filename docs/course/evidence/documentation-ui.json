@@ -1,0 +1,28 @@
+{
+  "checked_at": "2026-11-30T19:32:18.735Z",
+  "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Fresh headless Edge; loopback static documentation server",
+  "checks": [
+    "Nine sections navigate and expose a single active heading",
+    "Full handbook search opens results and resets correctly",
+    "Three architecture maps support pointer and keyboard component details",
+    "Commands copy their exact source to clipboard",
+    "Evidence filters hide other groups and expose the original recorded JSON",
+    "Architecture decisions disclose reasoning and consequences",
+    "Gallery opens full-resolution images",
+    "WCAG A/AA automated accessibility checks pass on overview, architecture and evidence",
+    "390px mobile navigation closes on selection without page overflow",
+    "Documentation server refuses runtime credentials and traversal paths"
+  ],
+  "not_checked": [],
+  "network_dependencies": "None: styles, scripts, handbook and images are local",
+  "screenshots": [
+    "docs/engineering/overview-preview.png",
+    "docs/engineering/architecture-preview.png",
+    "docs/engineering/mobile-preview.png"
+  ],
+  "scope": "Documentation navigation, search, diagram interaction, exact command copy, evidence filtering, gallery, accessibility and mobile layout. Does not establish live application or cluster readiness."
+}

@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-10-28T09:42:14.040Z",
+  "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "launchers": [
+    {
+      "name": "itmo-build-deploy-k8s-vm1",
+      "same_container_id": true,
+      "vcpus": 8,
+      "guest_memory_mib": 2048,
+      "tcg_cache_mib": 256
+    },
+    {
+      "name": "itmo-build-deploy-k8s-vm2",
+      "same_container_id": true,
+      "vcpus": 4,
+      "guest_memory_mib": 1024,
+      "tcg_cache_mib": 256
+    }
+  ],
+  "repeat_start_preserved_running_guests": true,
+  "scope": "Only host QEMU launcher settings and repeat-Start idempotence. Does not establish Kubernetes readiness or application acceptance."
+}

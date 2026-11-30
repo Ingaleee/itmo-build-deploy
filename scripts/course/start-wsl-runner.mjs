@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { run } from "./common.mjs";
+import { requireWorkspaceDisk } from "./resource-guard.mjs";
+requireWorkspaceDisk();
 const metadata = JSON.parse(await readFile(".cache/course/runner/metadata.json", "utf8"));
 assert.match(metadata.name, /^itmo-build-deploy-jit-\d+$/);
 const jit = (await readFile(".cache/course/runner/jit", "utf8")).trim();

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { access, readFile, writeFile, mkdir } from "node:fs/promises";
 import { freemem } from "node:os";
 import { requireCourseRoot, run, waitFor } from "./common.mjs";
-import { requireDockerMemory } from "./resource-guard.mjs";
+import { requireDockerMemory, requireWorkspaceDisk } from "./resource-guard.mjs";
 import { guest } from "./vm-access.mjs";
 import { provisionTwoVMs, isCourseLauncher } from "./terraform-two-vm.mjs";
 await requireCourseRoot();
@@ -14,6 +14,7 @@ const inspect = (name) => {
   return result.status === 0 ? JSON.parse(result.stdout)[0] : null;
 };
 if (action === "start") {
+  requireWorkspaceDisk();
   const runningGuests = ["vm1", "vm2"].filter((vm) => inspect(container(vm))?.State.Running);
   if (runningGuests.length === 2) {
     for (const vm of runningGuests)

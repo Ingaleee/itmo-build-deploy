@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { requireCourseRoot, run } from "./common.mjs";
+import { requireWorkspaceDisk } from "./resource-guard.mjs";
 await requireCourseRoot();
+requireWorkspaceDisk();
 assert.equal(process.platform, "win32", "Launch from the Windows coursework checkout");
 const token = (await readFile(".cache/course/gitlab/runner-token", "utf8")).trim();
 assert.match(token, /^glrt-[A-Za-z0-9_.-]+$/);

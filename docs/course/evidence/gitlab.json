@@ -1,9 +1,30 @@
 {
-  "checked_at": "2026-10-09T11:52:43.638832+00:00",
+  "checked_at": "2026-11-30T19:05:05.186379+00:00",
   "project_url": "https://gitlab.com/Ingaleee/itmo-build-deploy",
   "visibility": "private",
   "default_branch": "main",
   "pipelines": [
+    {
+      "id": 3132870956,
+      "sha": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+      "ref": "main",
+      "status": "failed",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/3132870956"
+    },
+    {
+      "id": 2950280373,
+      "sha": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+      "ref": "main",
+      "status": "skipped",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2950280373"
+    },
+    {
+      "id": 2930466357,
+      "sha": "646469d434f18922f079a59ed3b21bd703f769b0",
+      "ref": "main",
+      "status": "skipped",
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930466357"
+    },
     {
       "id": 2930300325,
       "sha": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
@@ -28,40 +49,43 @@
   ],
   "jobs": [
     {
-      "id": 17058393366,
-      "name": "deploy",
-      "status": "success",
-      "stage": "deploy",
-      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393366"
-    },
-    {
-      "id": 17058393365,
+      "id": 18490912018,
       "name": "images",
-      "status": "success",
+      "status": "skipped",
       "stage": "build",
-      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393365"
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912018"
     },
     {
-      "id": 17058393364,
+      "id": 18490912017,
       "name": "ansible",
-      "status": "success",
+      "status": "skipped",
       "stage": "test",
-      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393364"
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912017"
     },
     {
-      "id": 17058393363,
+      "id": 18490912016,
       "name": "backend",
-      "status": "success",
+      "status": "skipped",
       "stage": "test",
-      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393363"
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912016"
     },
     {
-      "id": 17058393362,
+      "id": 18490912015,
       "name": "verify",
-      "status": "success",
+      "status": "failed",
       "stage": "verify",
-      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/17058393362"
+      "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912015"
     }
   ],
-  "scope": "Actual private GitLab project, pipeline and jobs. Success only establishes completed stages."
+  "scope": "Actual private GitLab project, pipeline and jobs. Success only establishes completed stages.",
+  "status": "blocked",
+  "blocked_reason": "Последняя job verify не запускалась: GitLab сообщил stuck_pending_no_matching_runners, started_at отсутствует. Проектный runner приостановлен до восстановления локальных ресурсов. Исторические успешные pipeline относятся к своим ревизиям.",
+  "latest_failure": {
+    "job_id": 18490912015,
+    "failure_reason": "stuck_pending_no_matching_runners",
+    "started_at": null,
+    "finished_at": "2026-11-30T16:03:34.383Z",
+    "runner_id": null,
+    "course_runner_paused": true
+  }
 }

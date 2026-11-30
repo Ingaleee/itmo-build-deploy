@@ -34,6 +34,7 @@ apps/web/public/release.json
 **/*.auto.tfvars
 
 # Coursework private runtime material
+tmp/pdfs/
 infra/course/runtime/
 *.qcow2
 *.img

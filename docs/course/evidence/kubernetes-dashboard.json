@@ -1,0 +1,52 @@
+{
+  "checked_at": "2026-10-28T09:27:54.411Z",
+  "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "assignment_date": "2026-10-22",
+  "environment": "Two independent Ubuntu QEMU guests / K3s",
+  "namespace": "itmo-build-deploy-dashboard",
+  "version": "v2.7.0",
+  "ready_pods": [
+    {
+      "name": "dashboard-metrics-scraper-6dc4c8888d-x8xgh",
+      "node": "itmo-build-deploy-vm1",
+      "ready": true
+    },
+    {
+      "name": "kubernetes-dashboard-7788d678c8-qj2kf",
+      "node": "itmo-build-deploy-vm1",
+      "ready": true
+    }
+  ],
+  "token_created": true,
+  "token_duration": "1h",
+  "token_file_ignored": true,
+  "human_access": "Read-only viewer; Secrets read and workload mutation explicitly denied",
+  "access_checks": [
+    {
+      "verb": "list",
+      "resource": "nodes",
+      "allowed": true
+    },
+    {
+      "verb": "list",
+      "resource": "replicasets.apps",
+      "allowed": true
+    },
+    {
+      "verb": "get",
+      "resource": "secrets",
+      "allowed": false
+    },
+    {
+      "verb": "create",
+      "resource": "deployments.apps",
+      "allowed": false
+    }
+  ],
+  "former_admin_sample_revoked": true,
+  "metrics_api_available": true,
+  "scope": "Dashboard and scraper workloads are Ready; the viewer token is read-only, with Secrets access and deployment creation denied. Browser login and UI resource display require the separate UI check."
+}

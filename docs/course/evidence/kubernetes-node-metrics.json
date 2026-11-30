@@ -1,0 +1,32 @@
+{
+  "checked_at": "2026-10-28T09:27:33.894Z",
+  "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Two Ubuntu QEMU/TCG guests",
+  "resolution_seconds": 60,
+  "kubelet_timeout_seconds": 30,
+  "probe_timeout_seconds": 10,
+  "startup_window_seconds": 600,
+  "tls_key_agreement": "Classical TLS via GODEBUG=tlsmlkem=0; CA validation retained",
+  "nodes": [
+    {
+      "name": "itmo-build-deploy-vm1",
+      "timestamp": "2026-10-28T09:27:15Z",
+      "usage": {
+        "cpu": "4439325224n",
+        "memory": "1432268Ki"
+      }
+    },
+    {
+      "name": "itmo-build-deploy-vm2",
+      "timestamp": "2026-10-28T09:27:25Z",
+      "usage": {
+        "cpu": "1993785198n",
+        "memory": "555116Ki"
+      }
+    }
+  ],
+  "scope": "Metrics API returns fresh CPU and memory samples for both guest nodes; these are guest metrics, not physical Windows CPU/RAM."
+}

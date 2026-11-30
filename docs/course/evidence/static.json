@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-10-09T10:56:20.480Z",
-  "revision": "b517ac3418eb1c05ea30510e49d19ef3cb01178f",
+  "checked_at": "2026-11-30T19:31:34.928Z",
+  "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
@@ -9,7 +9,7 @@
     {
       "name": "YAML/JSON syntax, Compose isolation and CI dependency gates",
       "status": "passed",
-      "yaml_files": 18
+      "yaml_files": 26
     },
     {
       "name": "Node syntax scripts\\course\\accept-compose.mjs",
@@ -32,7 +32,15 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\ansible-storage.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\ansible.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\audit-delivery.mjs",
       "status": "passed"
     },
     {
@@ -40,7 +48,31 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\backup-restore.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\build-docs.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\capture-dashboard.cjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\check-docs.cjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\check.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\ci-engine.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\ci-engine.test.mjs",
       "status": "passed"
     },
     {
@@ -49,6 +81,26 @@
     },
     {
       "name": "Node syntax scripts\\course\\cleanup-ci.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\cluster-edge.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\cluster-metrics.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\cluster-metrics.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\cluster-profile.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\cluster-profile.test.mjs",
       "status": "passed"
     },
     {
@@ -88,6 +140,10 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\kubernetes-oct22.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\kubernetes.mjs",
       "status": "passed"
     },
@@ -100,7 +156,19 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\metrics-tcg.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\prepare-deploy-job.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\prepare-observability.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\prepare-oct22-guests.mjs",
       "status": "passed"
     },
     {
@@ -116,7 +184,15 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\resource-guard.test.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\save-ci-evidence.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\serve-docs.mjs",
       "status": "passed"
     },
     {
@@ -136,7 +212,27 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\terraform-two-vm.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\trust-native-registry.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\two-vm-acceptance.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\two-vm-acceptance.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\two-vm-kubernetes.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\two-vm-launcher.mjs",
       "status": "passed"
     },
     {
@@ -145,6 +241,10 @@
     },
     {
       "name": "Node syntax scripts\\course\\vm-access.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\write-release.mjs",
       "status": "passed"
     },
     {
@@ -180,6 +280,10 @@
       "status": "passed"
     },
     {
+      "name": "Helm two-node profile",
+      "status": "passed"
+    },
+    {
       "name": "Rendered Kubernetes probes, digest refs, Secrets and HTTPS routing",
       "status": "passed"
     },
@@ -192,11 +296,23 @@
       "status": "passed"
     },
     {
+      "name": "Terraform two-node configuration validate",
+      "status": "passed"
+    },
+    {
+      "name": "Terraform two-node positive and negative plans",
+      "status": "passed"
+    },
+    {
       "name": "Shell syntax infra/course/vm-entrypoint.sh",
       "status": "passed"
     },
     {
       "name": "Shell syntax scripts/course/registry-certificates.sh",
+      "status": "passed"
+    },
+    {
+      "name": "Shell syntax scripts/course/setup-rootless-ci.sh",
       "status": "passed"
     },
     {

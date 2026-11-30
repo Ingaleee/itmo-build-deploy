@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { requireWorkspaceDisk } from "./resource-guard.mjs";
+
+test("build preflight rejects a full backing volume before creating runner state", () => {
+  assert.throws(() => requireWorkspaceDisk(20, { bavail: 0, bsize: 4096 }), /0.0 GiB free/);
+  assert.throws(
+    () => requireWorkspaceDisk(20, { bavail: 19 * 2 ** 18, bsize: 4096 }),
+    /20 GiB required/,
+  );
+  assert.deepEqual(requireWorkspaceDisk(20, { bavail: 20 * 2 ** 18, bsize: 4096 }), {
+    availableGiB: 20,
+    minimumGiB: 20,
+  });
+});

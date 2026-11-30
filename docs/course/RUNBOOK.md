@@ -1,31 +1,39 @@
-# Запуск и демонстрация учебного проекта
+# Операционное руководство MESH
 
-Студент: Соловьев Егор Юрьевич, группа 4206. Команды выполняются из корня
-`itmo-build-deploy`. Проверенные результаты и ограничения: [REPORT.md](REPORT.md).
-Все окружения принадлежат учебной копии. Исходный MESH-showcase не изменять.
+Команды выполняются из корня `itmo-build-deploy` в PowerShell 7.
+Архитектура, область применения и результаты: [интерактивное руководство](../engineering/index.html).
+Значения паролей, токены и приватные ключи берутся только из защищённого runtime-кэша.
 
-Новое задание от 15 октября требует две машины Kubernetes.
-Для него отдельные [команды и статус](KUBERNETES-TWO-VM.md): файлы подготовлены,
-по выбору владельца ВМ и K3s пока не запускались. Описанный ниже k3d с одним
-узлом остаётся предыдущим проверенным стендом, новым заданием он не считается.
+## Предпосылки и выбор окружения
 
-После финальной проверки 9 октября Compose работает на localhost:3400.
-Локальный Kubernetes demo cluster и QEMU ВМ остановлены с сохранением данных;
-CI Ubuntu выключена после успешных GitLab/GitHub прогонов. Для следующего
-GitLab CI запуска снова открыть `start-gitlab-runner.mjs` в отдельном терминале
-и держать его работающим. Конкурирующие тяжёлые учебные стенды заранее остановить.
-Итоговая публикация отчёта отмечена `[skip ci]`: она меняет документацию и
-evidence, без изменения проверенного приложения и инфраструктуры.
+Используйте Docker Desktop, Node.js 22, PowerShell 7 и инструменты из `.cache/tools`.
+Локальные `.env.course`, kubeconfig, ключи SSH и диски ВМ не входят в исходники.
+`prepare.mjs` создаёт конфигурацию и случайные секреты своего Compose-проекта;
+он не является механизмом получения production-секретов.
 
-## Ресурсы
+На рабочей станции с 16 ГБ RAM запускайте крупные окружения последовательно:
+Compose, k3d с приложением или две полные Ubuntu ВМ. Свободная память проверяется
+до старта; автоматическая остановка чужих проектов не допускается.
+Перед CI и запуском QEMU требуется также не менее 20 GiB свободного места
+на томе checkout: расширение WSL VHDX расходует именно этот Windows-том.
+При его заполнении WSL может потерять доступ к файловой системе. Удаление
+кэша внутри Linux само по себе не гарантирует уменьшения VHDX в Windows.
+Не удалять qcow2/VHDX ради освобождения места. После обрыва проверить среду
+и повторить прерванный этап; прежние успешные jobs остаются отдельным результатом.
+QEMU TCG использует программную эмуляцию и загружается медленнее аппаратной ВМ.
+WHPX на этой машине дал kernel panic, поэтому для воспроизводимого профиля выбран TCG.
+Не открывайте один qcow2 одновременно из native QEMU и Docker launcher.
 
-На данном ПК 16 ГБ RAM. Compose, две ВМ и Kubernetes запускать последовательно.
-Registry VM2 можно выключить после демонстрации; данные сохраняются в её qcow2.
-QEMU Docker/TCG и native/WHPX не должны одновременно открывать один диск.
-WHPX на этом ПК показал kernel panic даже с одним vCPU. Для повторяемого
-показа ВМ выбирать TCG (2 vCPU); он загружается несколько минут.
-VM2 Registry достаточно запускать с 1–1,5 ГБ. CI работает в отдельной Ubuntu WSL.
-Kubernetes требует не меньше 3 ГБ и проверяет доступную память Docker-host.
+| Контур | Kubeconfig / project | Доступ |
+|---|---|---|
+| Compose | itmo-build-deploy-course | localhost:3400 / API:3401 |
+| MESH / k3d | .cache/course/kubeconfig.local; k3d-itmo-build-deploy-course | HTTPS:3443; API:3444 |
+| Две Ubuntu / K3s | .cache/course/kubernetes-two-vm/kubeconfig.local; itmo-build-deploy-two-vm | HTTPS:3443; API:3464; SSH:3421/3422 |
+| Dashboard | itmo-build-deploy-dashboard | HTTPS loopback:3473 при активном forward |
+| Руководство | node scripts/course/serve-docs.mjs | http://127.0.0.1:3475/docs/engineering/ |
+
+До действия сверяйте context и namespace. Следующий раздел описывает воспроизведение,
+а не утверждает, что все перечисленные среды сейчас запущены.
 
 ## Проверки исходников и backend
 
@@ -69,6 +77,31 @@ docker compose --env-file .env.course -f infra/course/compose.yaml stop
 ```
 
 Точные поддержанные Playwright переменные см. `playwright.config.ts`.
+
+## Резервная копия и проверка восстановления
+
+```powershell
+# Сначала штатно остановить только собственные процессы записи:
+docker compose --env-file .env.course -f infra/course/compose.yaml stop api worker dispatcher gateway
+node scripts/course/backup-restore.mjs
+```
+
+Процедура отказывается работать с чужим project/service и с активными процессами
+записи. При необходимости запускается только собственный PostgreSQL. Полный
+custom-format dump `mesh_development` сохраняется в `.cache/course/backups`
+вместе с SHA-256 и не публикуется. Он содержит данные приложения, поэтому
+подлежит той же защите доступа, что исходная БД.
+
+Копия восстанавливается через `pg_restore --exit-on-error` в новую БД с уникальным
+именем `itmo_restore_*`. Сверяются migrations, набор public tables, число
+marketplace_projects и уникальная проба. Исходная БД не заменяется. В finally
+удаляются только созданная копия и собственная проба; проверяется их отсутствие.
+Если PostgreSQL был остановлен до процедуры, он возвращается в это состояние.
+
+`database-restore.json` содержит контрольную сумму и измеренное время, без самого
+архива и пользовательских записей. Это проверка основной логической БД.
+Согласованное восстановление очереди и private-file volume, off-host retention,
+шифрование резервных копий и системные RTO/RPO требуют отдельного проектирования.
 
 ## Две Ubuntu ВМ
 
@@ -155,7 +188,62 @@ Acceptance требует работающих VM1/VM2, подготовленн
 Для публикации больших API/web с Windows: `node scripts/course/gitverse.mjs --push`.
 GitVerse packages публичные по разрешению владельца; GitHub repo остаётся private.
 
-## Kubernetes приложение
+## Поставка приложения на две машины
+
+Целевой контур использует две полные Ubuntu ВМ. Сначала выполнить подготовку,
+Terraform-запуск и проверку кластера из раздела «Двухмашинный Kubernetes».
+Далее Ansible устанавливает NFS-клиент на обе машины и ограниченный export на VM1:
+
+```powershell
+node scripts/course/ansible-storage.mjs
+```
+
+Оба прохода должны завершиться без ошибок, второй - с `changed=0` на обеих ВМ.
+Export `/srv/itmo-build-deploy/files` доступен только IP двух гостей, использует
+`root_squash` и UID/GID 10001. Файлы API разделяются через ReadWriteMany PV;
+PostgreSQL остаётся на local-path. Один сервер NFS, одна БД и один control-plane
+являются точками отказа. Это распределённое учебное окружение без заявления HA.
+
+Обычная поставка выполняется job `kubernetes` GitHub Actions. Windows JIT runner
+исполняет только одну job для приватной доверенной ветки main, используя отдельный
+kubeconfig и существующий стенд. `COURSE_DEPLOY_ROOT` указывает на локальный checkout
+с защищённым runtime-кэшем. `start-deploy-runner.ps1` требует заранее созданной
+одноразовой регистрации в `.cache/course/runner-windows`, не принимает токен в аргументах
+и проверяет профиль. GitLab не изменяет это окружение.
+
+Для адресной диагностики той же последовательности оператор может использовать
+следующие команды с **тремя digest из одного успешного этапа сборки**. Не подставлять
+сюда исторические digest v0.1.0 и не менять version endpoint через runtime-переменную:
+
+```powershell
+$env:COURSE_CLUSTER_PROFILE='two-vm'
+# COURSE_API_IMAGE, COURSE_WEB_IMAGE, COURSE_POSTGRES_IMAGE:
+# gitverse.ru/ingale/itmo-build-deploy-<component>@sha256:<digest>
+node scripts/course/kubernetes.mjs
+node scripts/course/accept-kubernetes.mjs
+node scripts/course/kubernetes-observability.mjs
+node scripts/course/accept-observability.mjs --kubernetes --test-alert
+```
+
+Перед изменениями проверяются context, имена и идентичности обоих Ready узлов.
+HTTPS edge использует NodePort 30443 и loopback 3443. Приёмка сверяет CA/hostname,
+`/release.json` с полным SHA сборки, CSRF, регистрацию, создание и повтор запроса
+с idempotency key. Требуются две API-реплики на разных узлах и один общий файл,
+доступный обеим репликам до и после замены pod. Проверяется сохранность проекта
+и сессии. Новые результаты имеют префикс `kubernetes-two-vm-`, отдельно от k3d.
+Повтор migration создаёт новую Job, не удаляет PVC. Ручной rollback - Helm rollback
+на ранее принятую ревизию; откат схемы БД этим не обеспечивается.
+
+Мониторинг должен возвращать конечные CPU/RAM/root filesystem samples **каждой** ВМ
+и состояние узлов/deployments. Отсутствие второго узла, NaN или node label считается
+ошибкой. Алерт проверяется с обязательным восстановлением исходных replicas.
+Для port-forward и LogQL используются команды следующего раздела с kubeconfig
+`.cache/course/kubernetes-two-vm/kubeconfig.local` и context `itmo-build-deploy-two-vm`.
+
+### Ранее проверенный профиль k3d
+
+Для отдельного компактного воспроизведения установить
+`$env:COURSE_CLUSTER_PROFILE='k3d'`. Этот профиль не подтверждает размещение на двух машинах.
 
 Если сохранённый локальный cluster был остановлен, сначала запустить его:
 
@@ -219,23 +307,35 @@ Node counters на Docker Desktop описывают Linux/WSL host, не Window
 GitHub repo variable COURSE_RUNNER выбирает
 `["self-hosted","linux","x64","itmo-build-deploy"]`.
 JIT runner регистрируется отдельно и обслуживает одну job в WSL дистрибутиве
-`itmo-build-deploy-ci`. Docker этого дистрибутива самостоятельный; Windows
+`itmo-build-deploy-ci`. Перед запуском обязательна проверка независимости Docker daemon; Windows
 automount и interop выключены через его `/etc/wsl.conf`. Собственные CI порты
 3450/3451/3452 не пересекаются с портами локальной учебной Compose среды.
 Установка: rootfs из `infra/course/runner/Dockerfile.wsl`, WSL import в
-`.cache/course/wsl`, затем `setup-wsl-runner.sh` внутри этой Ubuntu от root.
+`.cache/course/wsl`, затем `setup-wsl-runner.sh` и `setup-rootless-ci.sh` внутри
+этой Ubuntu. Rootless setup выполняется от отдельного пользователя student.
 Не заменять default WSL distro и не выполнять глобальный `wsl --shutdown`.
 Секрет регистрации через защищённый local cache передаёт `start-wsl-runner.mjs`.
 Windows WSL client остаётся в активной terminal session до окончания одной job.
-Одновременно используется один такой runner; CI работает с собственным Docker.
+Одновременно используется один такой runner; CI работает с rootless Docker:
+socket `/run/user/$(id -u)/docker.sock`, data-root внутри `/home/student`.
+UID определяется во время запуска, а не предполагается равным 1000.
+Client config отделён от Docker Desktop; Registry credentials живут только в job.
+Проверка `ci-engine.mjs` требует rootless SecurityOptions и правильный data-root.
+Фоновая systemd-служба сама по себе не удерживает WSL: foreground-клиент должен
+оставаться активным до завершения job. После обрыва среды прерванная job не
+продолжается: сохранить завершённые evidence и повторить именно failed job.
 Нельзя монтировать Windows Docker socket или SSH private key в CI container.
 
 `.github/workflows/course.yml` содержит verify → backend/Ansible → images →
-main Kubernetes и observability. Для CI после job удаляются только containers
-и volumes с именем текущего CI run; local demo volumes сохраняются.
+main Kubernetes на двух ВМ и observability. Последний этап выполняется выделенным
+Windows runner, остальные - Linux rootless runner. Полные SHA-tags публикуются
+в GHCR и GitVerse; deploy использует GitVerse digest. Для временного Compose
+после job удаляются только containers и volumes текущего CI run. Постоянный
+двухузловой кластер, его PVC и local demo volumes не удаляются.
 GitLab mirror: https://gitlab.com/Ingaleee/itmo-build-deploy (private).
 `.gitlab-ci.yml` содержит verify → backend/Ansible → Registry images и Compose
-приёмку → main Kubernetes и observability. Project runner
+приёмку. GitHub остаётся единственным владельцем deploy на постоянный стенд.
+Это исключает одновременные Helm/миграции от двух CI. Project runner
 `itmo-build-deploy-course` привязан только к этому проекту, работает только
 с protected refs и tag `itmo-build-deploy`; общие instance runners выключены.
 Главная ветка должна быть protected. Не запускать GitHub и GitLab jobs одновременно
@@ -268,6 +368,22 @@ Ansible, Compose, Kubernetes и observability продолжают блокир�
 
 ## Terraform
 
+Модуль `infra/course/kubernetes-two-vm/terraform` описывает отдельную сеть и два
+QEMU launcher с закреплённым Docker provider 4.7.0 и собственным dependency lock.
+Lock другого модуля не копируется. `init -lockfile=readonly` проверяет выбранную
+версию и контрольные суммы. `two-vm-launcher.mjs start` выполняет
+init/validate/plan/apply и проверяет повторный plan с exit 0. Launchers создаются
+остановленными, затем гости запускаются последовательно. Внешние qcow2-диски
+сохраняются; Terraform не управляет их удалением. State, provider cache и
+секреты остаются в `.cache/course`. Контрольные пробы модуля используют mock provider
+и отдельно проверяют порты loopback, два разных гостя, недостаточную память и чужие пути.
+Проверка схемы/моков не заменяет фактический apply и последующий SSH.
+Выключенные launchers входят в обычный жизненный цикл. Provider 3.9.0 терял
+их ports в state и предлагал пересоздание при повторном plan. В этом модуле
+используется официальное исправление provider 4.x; результат принят только после
+реального apply и повторного plan с exit 0. Версия старого отдельного VM-модуля
+при этом не изменяется. Исходное исправление: [provider PR 842](https://github.com/kreuzwerker/terraform-provider-docker/pull/842).
+
 Namespace module применяется Kubernetes-скриптом. Повторный plan:
 
 ```powershell
@@ -294,6 +410,122 @@ init/validate проверены. Реальные cloud plan/apply/SSH/destroy 
 Удаление cluster теряет его локальные PVC и допускается только для специально
 созданного ephemeral CI cluster либо явно согласованного пересоздания demo.
 
-Уточнить у преподавателя дату/email, зачёт/экзамен, баллы и допустимость
-локальной инфраструктуры вместо облачного прогона. Отправка преподавателю
-не автоматизирована.
+## Двухмашинный Kubernetes
+
+Узлами служат две полные Ubuntu 24.04.5 ВМ с отдельными ядрами и дисками.
+Docker-контейнеры запускают QEMU, но не заменяют эти ВМ. VM1 — K3s server
+172.29.240.11, VM2 — agent 172.29.240.12. Выделенная NIC `course0` соединяется
+через QEMU Ethernet socket в отдельной bridge-сети launchers. API, SSH и NodePort
+на Windows доступны только через loopback. Один control-plane не обеспечивает HA.
+
+Конфигурация находится в `infra/course/kubernetes-two-vm`. Профиль TCG: VM1
+8 vCPU / 2560 MiB guest, VM2 4 vCPU / 2560 MiB guest, translation cache 256 MiB.
+Увеличение CPU не является увеличением физической памяти; фактические параметры
+проверяются по аргументам процессов QEMU. Перед запуском требуется не менее
+6400 MiB Linux MemAvailable и 6 GiB свободной памяти Windows. Это новый профиль
+для приложения и мониторинга; прежняя проверка кластера на 2048/1024 MiB
+не подтверждает его запуск. Чистая остановка сохраняет диски и состояние.
+
+```powershell
+# Проверенные загрузки и SHA-256; без запуска ВМ:
+pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Prepare
+# Полные Ubuntu гости:
+pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Start -Launcher Docker
+# Первый install или безопасное продолжение совпадающей конфигурации:
+pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Install -Launcher Docker
+# Последующая сетевая приёмка без переустановки:
+pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Verify -Launcher Docker
+```
+
+Приёмка сопоставляет boot ID, machine ID и DMI UUID по SSH и Kubernetes NodeInfo,
+проверяет два Ready узла, HTTP между pod в обе стороны, Service DNS и NodePort
+с Windows. Результат сохраняется только после всех проверок. Это не доказательство
+переноса MESH из k3d в двухмашинный контур.
+
+Для TCG SSH использует Curve25519/AES-GCM с проверкой host key. K3s systemd drop-in
+задаёт `GODEBUG=tlsmlkem=0`: классический обмен ключами TLS без гибридного ML-KEM.
+Шифрование и проверка CA сохраняются. Этот профиль не заявляет постквантовую защиту.
+Firewall и swap автоматически не выключаются; их несовместимая конфигурация
+останавливает установщик до изменений.
+
+### Dashboard, метрики и восстановление реплик
+
+```powershell
+node scripts/course/kubernetes-oct22.mjs all
+# Можно повторить только соответствующую часть:
+node scripts/course/kubernetes-oct22.mjs dashboard
+node scripts/course/kubernetes-oct22.mjs replicaset
+# Проверка реального входа и снимки через временный headless Edge:
+node scripts/course/capture-dashboard.cjs
+```
+
+Сценарий сначала ждёт /readyz управляющего API. Если agent ещё не активен,
+он один раз перезапускается после готовности сервера; активная служба не меняется.
+Новая попытка bootstrap выполняется после готовности control-plane;
+повторный отказ приводит к ошибке проверки, а не к бесконечным перезапускам.
+Далее проверяются текущий boot ID и активность K3s/containerd обеих ВМ,
+полноту и распаковку фиксированных image digest. Образы подготавливаются через
+`ctr images pull --local` вне короткого CRI timeout; повторный запуск пропускает
+готовые digest. Наличие слоёв без имени образа не считается готовностью.
+
+Metrics Server использует интервал 60 секунд и kubelet timeout 30 секунд.
+Пробы имеют timeout 10 секунд и отдельное окно первоначальной загрузки.
+Перед продолжением требуются свежие CPU/RAM samples обоих гостей.
+Эти параметры учитывают эмуляцию; они не задают production SLO.
+
+Dashboard v2.7.0 и metrics-scraper имеют отдельный namespace. Версия закреплена
+для воспроизведения совместимого профиля; выбор версии для общей среды требует
+проверки текущей поддержки и модели доступа. По умолчанию создаётся read-only dashboard-viewer; проверяются разрешённые
+list nodes/replicasets и запрещённые get Secrets/create deployments. Старая
+привязка admin-user к cluster-admin отзывается. Административный пример вынесен
+в dashboard-admin-sample.yaml и не применяется автоматически. TokenRequest выдаёт токен на час,
+значение сохраняется лишь в игнорируемом `.cache/course/kubernetes-two-vm/dashboard-token`.
+
+```powershell
+pwsh -NoProfile -File scripts/course/dashboard-port-forward.ps1
+```
+
+Открыть `https://127.0.0.1:3473`, оставить forward-терминал работающим.
+Токен вводится локально, не переносится в документы и снимки. Автоматическая
+браузерная проверка сверяет публичный сертификат через доверенный Kubernetes/SSH
+канал и использует временный браузерный профиль без изменения Windows trust store.
+
+ReplicaSet в `itmo-build-deploy-replicaset` начинает с трёх Ready pod.
+После удаления одного контроллер должен создать новый UID; затем проверяются
+пять Ready pod на двух узлах и HTTP каждой реплики. В конце остаются пять реплик.
+При повторе scale-down может оставить все три pod на одной машине: сценарий
+сначала проверяет готовность, при необходимости заменяет один собственный pod
+для восстановления распределения и только затем начинает контрольный цикл удаления.
+Тайм-аут HTTP readiness — 10 секунд, период — 15 секунд.
+
+```powershell
+$courseKube='.cache/course/kubernetes-two-vm/kubeconfig.local'
+.cache/tools/kubectl/kubectl.exe --kubeconfig $courseKube --context itmo-build-deploy-two-vm get nodes -o wide
+.cache/tools/kubectl/kubectl.exe --kubeconfig $courseKube --context itmo-build-deploy-two-vm -n itmo-build-deploy-replicaset get rs,pods -o wide
+pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Stop -Launcher Docker
+```
+
+### Диагностика перед повторным запуском
+
+Если узел выглядит Ready сразу после reboot, сравните NodeInfo boot ID с
+`/proc/sys/kernel/random/boot_id` гостя: API может ещё хранить старую запись.
+Если pod не Ready, сначала смотрите события, фактический HTTP-ответ и нагрузку;
+не заменяйте проверку готовности одним статусом Running. Убедитесь в наличии
+конкретного digest через `ctr images check --quiet`, а не только слоя в content store.
+
+## Сборка документации
+
+```powershell
+node scripts/course/build-docs.mjs
+node scripts/course/serve-docs.mjs
+# В другом терминале:
+node scripts/course/check-docs.cjs
+python docs/course/tools/report-pdf.py
+```
+
+`docs/engineering/handbook.json` — единый источник пояснений. Build формирует
+самодостаточный набор данных для браузера и REPORT.md. PDF строится из того же
+содержания и реальных снимков. Даты и ревизии берутся из evidence, без подмены
+исторического CI новым статусом. После изменения PDF нужно отрендерить все страницы
+через Poppler и проверить вёрстку. Для браузера достаточно статических файлов;
+внешние CDN, аккаунты и интернет не требуются.

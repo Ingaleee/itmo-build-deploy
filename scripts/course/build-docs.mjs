@@ -9,6 +9,12 @@ assert.equal(new Set(ids).size, ids.length);
 for (const reference of handbook.references || []) assert.ok(reference.url.startsWith("https://"));
 const records = [
   [
+    "runtime-preflight",
+    "Ресурсы текущего стенда",
+    "delivery",
+    "Свободный диск и память перед сборкой и запуском двух машин; блокировка не является дефектом приложения",
+  ],
+  [
     "application-source-provenance",
     "Связь приложения с проверенной ревизией",
     "delivery",
@@ -72,13 +78,13 @@ const records = [
     "github",
     "GitHub Actions",
     "delivery",
-    "Успешный pipeline с собственной ревизией и ссылками на jobs",
+    "Статусы отдельных jobs и полного workflow с точной ревизией; неполный прогон не считается поставкой",
   ],
   [
     "gitlab",
     "GitLab CI и Registry",
     "delivery",
-    "Pipeline до deploy; отдельный проект и protected runner",
+    "Проверки и Registry в отдельном private проекте; исторический k3d deploy имеет свою ревизию",
   ],
   [
     "kubernetes-two-vm",
@@ -295,7 +301,7 @@ for (const item of evidence) {
       "Успешный результат пока не зафиксирован; готовность этого пункта не заявляется.",
       "",
     );
-  if (item.data?.scope) report.push("Граница результата: " + item.data.scope, " ");
+  if (item.data?.scope) report.push("Граница результата: " + item.data.scope, "");
   if (item.data?.status === "changed")
     report.push(
       "Текущие исходники изменены; историческая проверка не подтверждает новую версию.",
@@ -303,7 +309,9 @@ for (const item of evidence) {
     );
   if (item.data?.status === "blocked")
     report.push(
-      "Статус: запуск заблокирован проверкой изоляции. Runner endpoint совпадает с Docker engine рабочей станции; новые CI jobs не выполнялись. Требуется независимый endpoint до допуска runner.",
+      "Статус: запуск заблокирован. " +
+        (item.data.blocked_reason ||
+          "Причина и требуемые условия продолжения указаны в исходном JSON; этот результат не подтверждает успешную поставку."),
       "",
     );
 }

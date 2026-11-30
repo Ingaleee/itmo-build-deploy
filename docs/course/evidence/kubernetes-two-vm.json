@@ -1,0 +1,73 @@
+{
+  "checked_at": "2026-10-28T09:42:11.091Z",
+  "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "assignment_date": "2026-10-15",
+  "version": "v1.35.5+k3s1",
+  "environment": "Two full Ubuntu QEMU/TCG guests with distinct kernels",
+  "namespace": "itmo-build-deploy-two-vm",
+  "nodes": [
+    {
+      "name": "itmo-build-deploy-vm1",
+      "internal_ip": "172.29.240.11",
+      "ready": true,
+      "role": "control-plane",
+      "hostname": "itmo-build-deploy-vm1",
+      "kernel": "6.8.0-147-generic",
+      "os": "Ubuntu 24.04.5 LTS",
+      "virtualization": "qemu",
+      "service": "active",
+      "boot_id": "4fcf1fc1-9975-47e6-9ba4-734b41ed6e96",
+      "machine_id": "e12874be08df46fd905112d293db3b28",
+      "dmi_uuid": "b46b2540-82fd-4c4d-954b-000000000011",
+      "kubelet_version": "v1.35.5+k3s1",
+      "container_runtime": "containerd://2.2.3-k3s1"
+    },
+    {
+      "name": "itmo-build-deploy-vm2",
+      "internal_ip": "172.29.240.12",
+      "ready": true,
+      "role": "worker",
+      "hostname": "itmo-build-deploy-vm2",
+      "kernel": "6.8.0-147-generic",
+      "os": "Ubuntu 24.04.5 LTS",
+      "virtualization": "qemu",
+      "service": "active",
+      "boot_id": "83492f51-ecb1-44f1-b59e-7d38f94567bb",
+      "machine_id": "f9ec5cc9997649729ff4abf57021946b",
+      "dmi_uuid": "b46b2540-82fd-4c4d-954b-000000000012",
+      "kubelet_version": "v1.35.5+k3s1",
+      "container_runtime": "containerd://2.2.3-k3s1"
+    }
+  ],
+  "checks": [
+    {
+      "source_node": "itmo-build-deploy-vm2",
+      "target_node": "itmo-build-deploy-vm1",
+      "source_pod": "network-probe-46hl7",
+      "target_pod": "network-probe-xpfkr",
+      "target_pod_ip": "10.42.0.19",
+      "cross_node_http": true,
+      "service_dns_http": true
+    },
+    {
+      "source_node": "itmo-build-deploy-vm1",
+      "target_node": "itmo-build-deploy-vm2",
+      "source_pod": "network-probe-xpfkr",
+      "target_pod": "network-probe-46hl7",
+      "target_pod_ip": "10.42.2.15",
+      "cross_node_http": true,
+      "service_dns_http": true
+    }
+  ],
+  "host_nodeport_http": 200,
+  "runtime_verified": true,
+  "sources": [
+    "https://github.com/k3s-io/k3s/releases/tag/v1.35.5%2Bk3s1",
+    "https://docs.k3s.io/quick-start",
+    "https://docs.k3s.io/installation/requirements"
+  ],
+  "scope": "Installation, two Ready nodes, distinct guest/boot identities, cross-node pod HTTP, Kubernetes Service DNS and host NodePort. Full MESH deployment on this two-VM cluster is not established by these checks."
+}

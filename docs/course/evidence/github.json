@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-10-09T12:12:05.321235+00:00",
+  "checked_at": "2026-11-30T14:28:08.604959+00:00",
   "repository": {
     "url": "https://github.com/Ingaleee/itmo-build-deploy",
     "private": true,
     "default_branch": "main"
   },
-  "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
+  "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
   "pull_requests": [
     {
       "url": "https://github.com/Ingaleee/itmo-build-deploy/pull/1",
@@ -27,6 +27,14 @@
     }
   ],
   "runs": [
+    {
+      "id": 46434656456,
+      "name": "ITMO laboratory verification",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456"
+    },
     {
       "id": 37924486679,
       "name": "ITMO laboratory verification",
@@ -98,91 +106,63 @@
       "conclusion": "cancelled",
       "revision": "9f896632f01031fece450120805d4a2a01843814",
       "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37901861296"
-    },
-    {
-      "id": 37898347640,
-      "name": "ITMO laboratory verification",
-      "status": "completed",
-      "conclusion": "failure",
-      "revision": "fda6d6434a60188e5e69c3b8319996385b367086",
-      "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37898347640"
     }
   ],
   "check_annotations": [
     {
-      "name": "kubernetes",
+      "name": "backend",
       "conclusion": "success",
-      "messages": [
-        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4, docker/login-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
-        "Failed to CreateArtifact: Artifact storage quota has been hit. Unable to upload any new artifacts. Usage is recalculated every 6-12 hours.\nMore info on storage limits: https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions#calculating-minute-and-storage-spending"
-      ]
-    },
-    {
-      "name": "images",
-      "conclusion": "success",
-      "messages": [
-        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4, docker/build-push-action@v6, docker/login-action@v3, docker/setup-buildx-action@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/",
-        "Failed to CreateArtifact: Artifact storage quota has been hit. Unable to upload any new artifacts. Usage is recalculated every 6-12 hours.\nMore info on storage limits: https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions#calculating-minute-and-storage-spending"
-      ]
+      "messages": []
     },
     {
       "name": "ansible",
       "conclusion": "success",
-      "messages": [
-        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
-      ]
-    },
-    {
-      "name": "backend",
-      "conclusion": "success",
-      "messages": [
-        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
-      ]
+      "messages": []
     },
     {
       "name": "lint",
       "conclusion": "success",
+      "messages": []
+    },
+    {
+      "name": "images",
+      "conclusion": "cancelled",
       "messages": [
-        "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+        "The run was canceled forcefully by @Ingaleee."
       ]
     }
   ],
   "jobs": [
     {
+      "name": "images",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915361648",
+      "runner_name": "itmo-build-deploy-jit-1796048503"
+    },
+    {
       "name": "lint",
       "status": "completed",
       "conclusion": "success",
-      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113800040830",
-      "runner_name": "itmo-build-deploy-jit-1791546786"
-    },
-    {
-      "name": "backend",
-      "status": "completed",
-      "conclusion": "success",
-      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113806864405",
-      "runner_name": "itmo-build-deploy-jit-1791546868"
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915361983",
+      "runner_name": "itmo-build-deploy-jit-1796047424"
     },
     {
       "name": "ansible",
       "status": "completed",
       "conclusion": "success",
-      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113806864510",
-      "runner_name": "itmo-build-deploy-jit-1791547009"
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915364011",
+      "runner_name": "itmo-build-deploy-jit-1796047874"
     },
     {
-      "name": "images",
+      "name": "backend",
       "status": "completed",
       "conclusion": "success",
-      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113807671716",
-      "runner_name": "itmo-build-deploy-jit-1791547116"
-    },
-    {
-      "name": "kubernetes",
-      "status": "completed",
-      "conclusion": "success",
-      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679/job/113809097636",
-      "runner_name": "itmo-build-deploy-jit-1791547261"
+      "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915465984",
+      "runner_name": "itmo-build-deploy-jit-1796047519"
     }
   ],
-  "scope": "Actual GitHub repository visibility, merged PRs, revisions, latest jobs and run conclusions. Only success establishes a completed CI stage; cancelled or pending runs do not."
+  "scope": "Actual GitHub repository visibility, merged PRs, revisions, latest jobs and run conclusions. Only success establishes a completed CI stage; cancelled or pending runs do not.",
+  "status": "blocked",
+  "blocked_reason": "На 86f0fc4 завершились lint, backend и Ansible syntax. Images прерван вместе с WSL после заполнения Windows-диска; workflow отменён. Новые образы и deploy этим прогоном не подтверждены."
 }

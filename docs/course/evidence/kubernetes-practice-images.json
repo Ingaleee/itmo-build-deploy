@@ -1,0 +1,44 @@
+{
+  "checked_at": "2026-10-28T09:27:31.039Z",
+  "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "guests": [
+    {
+      "vm": "vm1",
+      "images": [
+        {
+          "key": "dashboard",
+          "ref": "docker.io/kubernetesui/dashboard@sha256:ca93706ef4e400542202d620b8094a7e4e568ca9b1869c71b053cdf8b5dc3029",
+          "content_complete": true,
+          "unpacked": true
+        },
+        {
+          "key": "scraper",
+          "ref": "docker.io/kubernetesui/metrics-scraper@sha256:43227e8286fd379ee0415a5e2156a9439c4056807e3caa38e1dd413b0644807a",
+          "content_complete": true,
+          "unpacked": true
+        },
+        {
+          "key": "nginx",
+          "ref": "docker.io/library/nginx@sha256:09ab424a8c788f8d0fe3a64429f6d19dfa526885c8609b748d0943a75dcb9f8c",
+          "content_complete": true,
+          "unpacked": true
+        }
+      ]
+    },
+    {
+      "vm": "vm2",
+      "images": [
+        {
+          "key": "nginx",
+          "ref": "docker.io/library/nginx@sha256:09ab424a8c788f8d0fe3a64429f6d19dfa526885c8609b748d0943a75dcb9f8c",
+          "content_complete": true,
+          "unpacked": true
+        }
+      ]
+    }
+  ],
+  "scope": "Pinned public image content, canonical references and unpacked snapshots verified with ctr images check --quiet. This does not establish workload readiness or browser login."
+}

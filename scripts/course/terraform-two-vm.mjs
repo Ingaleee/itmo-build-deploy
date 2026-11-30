@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import { mkdir, copyFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { run, evidence } from "./common.mjs";
 
 export function isCourseLauncher(info) {
@@ -17,15 +17,9 @@ export async function provisionTwoVMs() {
     process.platform === "win32" ? ".cache/tools/terraform/terraform.exe" : "terraform";
   const cache = path.resolve(".cache/course/kubernetes-two-vm");
   await mkdir(cache, { recursive: true });
-  await copyFile("infra/course/terraform/.terraform.lock.hcl", `${directory}/.terraform.lock.hcl`);
   const state = path.join(cache, "terraform.tfstate");
   const args = [`-chdir=${directory}`];
-  run(terraform, [
-    ...args,
-    "init",
-    "-input=false",
-    `-plugin-dir=${path.resolve("infra/course/terraform/.terraform/providers")}`,
-  ]);
+  run(terraform, [...args, "init", "-input=false", "-lockfile=readonly"]);
   const variables = [
     `-var=runtime_path=${path.resolve(".cache/course/vms").replaceAll("\\", "/")}`,
   ];
@@ -98,7 +92,7 @@ export async function provisionTwoVMs() {
     run(terraform, [...args, "output", `-state=${state}`, "-json", "guests"]).stdout,
   );
   await evidence("terraform-two-vm", {
-    environment: "Two full Ubuntu guests in Terraform-managed local QEMU launchers",
+    environment: "Terraform network and two stopped QEMU launchers; guest boot checked separately",
     guests: output,
     migrated_stopped_launchers: migrated,
     second_plan_exitcode: repeated.status,

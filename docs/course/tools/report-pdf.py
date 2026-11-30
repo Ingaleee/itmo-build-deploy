@@ -1,89 +1,131 @@
 from pathlib import Path
 import re
+import hashlib
 from xml.sax.saxutils import escape
-from reportlab.pdfgen import canvas
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, PageBreak, KeepTogether
+from reportlab.platypus import BaseDocTemplate, PageTemplate, Frame, Paragraph, Spacer, PageBreak, KeepTogether, Image, NextPageTemplate
+from reportlab.platypus.tableofcontents import TableOfContents
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.enums import TA_CENTER
 from reportlab.lib import colors
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.utils import ImageReader
+from reportlab.lib.enums import TA_LEFT
+from reportlab.graphics.shapes import Drawing, Rect, String, Line, Polygon
+
 ROOT=Path(__file__).resolve().parents[3]
-PAGE_WIDTH,PAGE_HEIGHT=595.2756,841.8898
-MARGIN=(PAGE_WIDTH-468)/2
+W,H=595.2756,841.8898
+LW,LH=H,W
+M=54
+INK=colors.HexColor('#16353b')
+TEAL=colors.HexColor('#08645e')
+MUTED=colors.HexColor('#546a70')
 fonts=Path('C:/Windows/Fonts')
-font_files=['arial.ttf','arialbd.ttf','ariali.ttf']
-if not (fonts/font_files[0]).exists():
+files=['arial.ttf','arialbd.ttf','ariali.ttf']
+if not (fonts/files[0]).exists():
     fonts=Path('/usr/share/fonts/truetype/dejavu')
-    font_files=['DejaVuSans.ttf','DejaVuSans-Bold.ttf','DejaVuSans-Oblique.ttf']
-for name,file in zip(['Arial','Arial-Bold','Arial-Italic'],font_files):
+    files=['DejaVuSans.ttf','DejaVuSans-Bold.ttf','DejaVuSans-Oblique.ttf']
+for name,file in zip(['Body','Body-Bold','Body-Italic'],files):
     pdfmetrics.registerFont(TTFont(name,str(fonts/file)))
-pdfmetrics.registerFontFamily('Arial',normal='Arial',bold='Arial-Bold',italic='Arial-Italic',boldItalic='Arial-Bold')
-body=ParagraphStyle('Body',fontName='Arial',fontSize=11,leading=15,spaceAfter=7,allowWidows=0,allowOrphans=0)
-h1=ParagraphStyle('H1',parent=body,fontName='Arial-Bold',fontSize=16,leading=20,spaceBefore=15,spaceAfter=9,keepWithNext=True)
-h2=ParagraphStyle('H2',parent=body,fontName='Arial-Bold',fontSize=13,leading=17,spaceBefore=12,spaceAfter=8,keepWithNext=True)
-caption=ParagraphStyle('Caption',parent=body,fontSize=9,leading=12,spaceAfter=12)
-title=ParagraphStyle('Title',parent=h1,fontSize=21,leading=27,alignment=TA_CENTER,spaceBefore=0,spaceAfter=15)
-code=ParagraphStyle('Code',parent=body,fontSize=8.5,leading=11,wordWrap='CJK',spaceAfter=6)
+pdfmetrics.registerFontFamily('Body',normal='Body',bold='Body-Bold',italic='Body-Italic',boldItalic='Body-Bold')
+body=ParagraphStyle('Body',fontName='Body',fontSize=10,leading=15,spaceAfter=9,textColor=INK,allowWidows=0,allowOrphans=0)
+h1=ParagraphStyle('Section',parent=body,fontName='Body-Bold',fontSize=19,leading=24,spaceBefore=20,spaceAfter=13,keepWithNext=True)
+h2=ParagraphStyle('Subsection',parent=body,fontName='Body-Bold',fontSize=12,leading=17,spaceBefore=13,spaceAfter=7,keepWithNext=True)
+code=ParagraphStyle('Code',parent=body,fontName='Courier',fontSize=8,leading=11,spaceBefore=5,spaceAfter=12,backColor=colors.HexColor('#eef3ef'),borderPadding=10,wordWrap='CJK',keepWithNext=True)
+caption=ParagraphStyle('Caption',parent=body,fontSize=10,leading=14,textColor=MUTED)
 report=(ROOT/'docs/course/REPORT.md').read_text(encoding='utf-8').replace('\u2011','-').replace('\u2013','-').replace('\u2014','-')
+report_date=re.search(r'^Дата(?: обновления)?: (.+?)\. Версия приложения:',report,re.M).group(1)
+report_version=re.search(r'Версия приложения: ([^\s.]+(?:\.[^\s.]+){2})',report).group(1)
+
 def inline(text):
     text=escape(text)
     text=re.sub(r'\*\*(.*?)\*\*',r'<b>\1</b>',text)
-    text=re.sub(r'`([^`]+)`',r'<font size="10">\1</font>',text)
-    text=re.sub(r'\[([^]]+)\]\(([^)]+)\)',lambda m: '<link href="'+m[2]+'" color="#145A8D">'+m[1]+'</link>' if m[2].startswith('https://') else m[1],text)
-    # Allow readable wrapping of paths and long immutable hashes.
-    text=re.sub(r'([a-f0-9]{32})(?=[a-f0-9]{16,})',r'\1<wbr/>',text)
-    return text
-story=[]
-story.append(Spacer(1,72))
-story.append(Paragraph('Университет ИТМО',ParagraphStyle('Uni',parent=body,alignment=TA_CENTER,fontSize=14,leading=19)))
-story.append(Spacer(1,30))
-story.append(Paragraph('Технологии сборки и развёртывания ПО',title))
-story.append(Paragraph('Общий отчёт по лабораторным работам',ParagraphStyle('Sub',parent=body,alignment=TA_CENTER,fontSize=14,leading=20)))
-story.append(Spacer(1,35))
-for line in ['Проект MESH','Соловьев Егор Юрьевич','Группа 4206','9 октября 2026 года']:
-    story.append(Paragraph(line,ParagraphStyle('Meta',parent=body,alignment=TA_CENTER,spaceAfter=10)))
-story.append(Spacer(1,45))
-story.append(Paragraph('Учебный проект охватывает сборку, тестирование, публикацию образов, развёртывание Kubernetes и проверку мониторинга. Фактические результаты и границы выполненных работ приведены в отчёте и файлах evidence.',body))
-story.append(PageBreak())
-lines=report.splitlines(); paragraph=[]; fence=False
-for line in lines[1:]:
-    if line.startswith('Студент:') or line.startswith('Проект:') or line.startswith('Дата:'):continue
-    if line.startswith('```'):
-        if paragraph:story.append(Paragraph(inline(' '.join(paragraph)),body));paragraph=[]
-        fence=not fence
-        if not fence:
-            # A compact textual topology keeps the report editable and readable.
-            story.append(Paragraph('Браузер → HTTPS Ingress → Next.js и Rails API → PostgreSQL. Worker и dispatcher используют очередь и gateway. Prometheus опрашивает API и node exporter, Grafana отображает метрики и логи Loki, Alertmanager принимает оповещения.',body))
-        continue
-    if fence:continue
-    if line.startswith('##'):
-        if paragraph:story.append(Paragraph(inline(' '.join(paragraph)),body));paragraph=[]
-        story.append(Paragraph(inline(line.lstrip('# ').strip()),h2 if line.startswith('###') else h1))
-    elif not line.strip():
-        if paragraph:story.append(Paragraph(inline(' '.join(paragraph)),body));paragraph=[]
-    else:paragraph.append(line.strip())
-if paragraph:story.append(Paragraph(inline(' '.join(paragraph)),body))
-story.append(PageBreak());story.append(Paragraph('Снимки работающего стенда',h1))
-for file,text in [('kubernetes-project.png','Проект создан через HTTPS API в учебном Kubernetes namespace. Данные остались доступны после замены одного pod API.'),('grafana-dashboard.png','Grafana показывает доступность API, очередь, CPU и память Linux хоста. Факт поиска строки в Loki и срабатывания алерта подтверждён отдельным acceptance JSON.'),('gitlab-success.png','Успешный GitLab pipeline учебного проекта: проверка кода, backend tests, Ansible, публикация образов и Kubernetes deploy с приёмкой мониторинга.')]:
-    path=ROOT/'docs/course/screenshots'/file
-    if not path.exists():continue
-    width,height=ImageReader(str(path)).getSize()
-    draw_w=468;draw_h=draw_w*height/width
-    story.append(KeepTogether([Image(str(path),width=draw_w,height=draw_h),Spacer(1,7),Paragraph(text,caption)]))
-    if file in ['kubernetes-project.png','grafana-dashboard.png']:story.append(PageBreak())
-class NumberedCanvas(canvas.Canvas):
-    def __init__(self,*a,**kw):super().__init__(*a,**kw);self.states=[]
-    def showPage(self):self.states.append(dict(self.__dict__));self._startPage()
-    def save(self):
-        total=len(self.states)
-        for state in self.states:
-            self.__dict__.update(state)
-            if self._pageNumber>1:
-                self.setFont('Arial',9);self.setFillColor(colors.HexColor('#555555'));self.drawRightString(PAGE_WIDTH-MARGIN,30,f'{self._pageNumber} / {total}')
-            super().showPage()
-        super().save()
+    text=re.sub(r'`([^`]+)`',r'<font size="9">\1</font>',text)
+    return re.sub(r'\[([^]]+)\]\(([^)]+)\)',lambda m:'<link href="'+m[2]+'" color="#08645e">'+m[1]+'</link>' if m[2].startswith('https://') else m[1],text)
+
+def footer(canvas,doc):
+    width,height=canvas._pagesize
+    canvas.setStrokeColor(colors.HexColor('#cfdbd3'));canvas.line(M,38,width-M,38)
+    canvas.setFont('Body',8);canvas.setFillColor(MUTED)
+    canvas.drawString(M,25,'MESH / Архитектура, поставка и эксплуатация')
+    canvas.drawRightString(width-M,25,str(doc.page))
+    if doc.page>1:
+        canvas.setFont('Body',8);canvas.drawString(M,height-30,'ИНЖЕНЕРНОЕ РУКОВОДСТВО')
+
+class Handbook(BaseDocTemplate):
+    def afterFlowable(self,flowable):
+        if isinstance(flowable,Paragraph) and flowable.style.name=='Section':
+            text=flowable.getPlainText();key='section-'+hashlib.sha256(text.encode()).hexdigest()[:12]
+            self.canv.bookmarkPage(key);self.canv.addOutlineEntry(text,key,0)
+            self.notify('TOCEntry',(0,text,self.page,key))
+
 output=ROOT/'output/pdf/ITMO-build-deploy-report.pdf';output.parent.mkdir(parents=True,exist_ok=True)
-SimpleDocTemplate(str(output),pagesize=(PAGE_WIDTH,PAGE_HEIGHT),leftMargin=MARGIN,rightMargin=MARGIN,topMargin=54,bottomMargin=54,title='Технологии сборки и развёртывания ПО',author='Соловьев Егор Юрьевич').build(story,canvasmaker=NumberedCanvas)
+doc=Handbook(str(output),pagesize=(W,H),leftMargin=M,rightMargin=M,topMargin=53,bottomMargin=55,title='MESH: архитектура, поставка и эксплуатация',author='Соловьев Егор Юрьевич')
+doc.addPageTemplates([PageTemplate(id='portrait',frames=[Frame(M,55,W-2*M,H-108,leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0)],onPage=footer),PageTemplate(id='landscape',pagesize=(LW,LH),frames=[Frame(M,53,LW-2*M,LH-102,leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0)],onPage=footer)])
+story=[]
+story.append(Spacer(1,58))
+story.append(Paragraph('MESH',ParagraphStyle('Brand',parent=body,fontName='Body-Bold',fontSize=54,leading=60,textColor=TEAL)))
+story.append(Spacer(1,24))
+story.append(Paragraph('Архитектура,<br/>поставка и эксплуатация',ParagraphStyle('Title',parent=body,fontName='Body-Bold',fontSize=28,leading=35,spaceAfter=22)))
+story.append(Paragraph('Инженерное руководство',ParagraphStyle('Subtitle',parent=body,fontSize=17,leading=24,textColor=MUTED)))
+story.append(Spacer(1,24))
+story.append(Paragraph('Устройство системы, границы доверия, воспроизводимый выпуск, эксплуатационные процедуры и результаты практических проверок.',body))
+story.append(Spacer(1,62))
+for line in ['Версия приложения '+report_version,report_date,'Соловьев Егор Юрьевич · группа 4206','Университет ИТМО · Технологии сборки и развёртывания ПО']:
+    story.append(Paragraph(line,caption))
+story.append(PageBreak())
+story.append(Paragraph('Содержание',ParagraphStyle('ContentsTitle',parent=h1)))
+toc=TableOfContents();toc.levelStyles=[ParagraphStyle('TOC',parent=body,fontSize=11,leading=17,spaceBefore=9,leftIndent=0,firstLineIndent=0)]
+story.append(toc);story.append(Spacer(1,28));story.append(Paragraph('Интерактивная версия содержит схемы с раскрытием компонентов, поиск, копирование точных команд, фильтры результатов и полноразмерные снимки. Исходный файл: docs/engineering/index.html. Операционные предпосылки и диагностика: docs/course/RUNBOOK.md.',body))
+story.append(PageBreak())
+paragraph=[];fence=False;code_lines=[]
+def flush():
+    if paragraph:
+        story.append(Paragraph(inline(' '.join(paragraph)),body));paragraph.clear()
+
+def architecture():
+    drawing=Drawing(W-2*M,235)
+    def box(x,y,width,title,subtitle):
+        drawing.add(Rect(x,y,width,48,rx=3,ry=3,fillColor=colors.HexColor('#eef4ef'),strokeColor=colors.HexColor('#aac9bb')))
+        drawing.add(String(x+10,y+29,title,fontName='Body-Bold',fontSize=10,fillColor=INK))
+        drawing.add(String(x+10,y+12,subtitle,fontName='Body',fontSize=8,fillColor=MUTED))
+    def arrow(x1,y1,x2,y2):
+        drawing.add(Line(x1,y1,x2,y2,strokeColor=TEAL,strokeWidth=1))
+        drawing.add(Polygon([x2,y2,x2-4,y2+5,x2+4,y2+5],fillColor=TEAL,strokeColor=TEAL))
+    box(119,184,250,'HTTPS edge / Next.js','Образы по digest; /release.json = SHA сборки')
+    box(0,104,225,'Ubuntu VM1 / K3s server','API replica / отдельное ядро')
+    box(262,104,225,'Ubuntu VM2 / K3s agent','API replica / отдельное ядро')
+    arrow(210,184,112,152);arrow(278,184,374,152)
+    box(0,15,225,'NFS / VM1 / ReadWriteMany','Общий файл двух replica; root_squash')
+    box(262,15,225,'PostgreSQL / local-path','Единая БД; миграции отдельным Job')
+    arrow(112,104,112,63);arrow(374,104,374,63)
+    drawing.add(Line(374,83,112,83,strokeColor=TEAL,strokeDashArray=[3,2]))
+    drawing.add(String(0,0,'Целевая топология 0.2.0. NFS, БД и control-plane не резервированы.',fontName='Body',fontSize=8,fillColor=MUTED))
+    return drawing
+
+for line in report.splitlines()[1:]:
+    if line.startswith(('Студент:','Проект:','Дата:','Дата обновления:')):continue
+    if line.startswith('```'):
+        flush()
+        if fence:
+            story.append(Paragraph('<br/>'.join(escape(row).replace(' ','&nbsp;') for row in code_lines),code));code_lines=[]
+        fence=not fence;continue
+    if fence:code_lines.append(line);continue
+    if line.startswith('##'):
+        flush();story.append(Paragraph(inline(line.lstrip('# ').strip()),h2 if line.startswith('###') else h1))
+        if line.startswith('## Архитектура:'):
+            story.append(Spacer(1,8));story.append(architecture());story.append(Spacer(1,12))
+    elif not line.strip():flush()
+    else:paragraph.append(line.strip())
+flush()
+shots=[('kubernetes-project.png','Пользовательский путь MESH','Приложение через HTTPS в одноузловом k3d. Созданный проект остаётся доступен после замены API pod.'),('grafana-dashboard.png','Наблюдаемость приложения','Панели Grafana для окружения MESH. Доставка логов, поиск marker и алерт с восстановлением подтверждены отдельными acceptance JSON.'),('gitlab-success.png','Поставка через GitLab CI','Pipeline проверяет код, backend, Ansible, образы и deploy. Его исходная ревизия указана в evidence; изображение не подтверждает последующие изменения.'),('dashboard-two-nodes.png','Две независимые машины Kubernetes','Реальный вход в Dashboard и представление Nodes. Идентичности гостей и межузловая сеть подтверждены отдельной приёмкой.'),('dashboard-replicaset-five.png','Восстановление и пять реплик','ReplicaSet после удаления pod, создания нового UID и масштабирования. HTTP проверен у каждой реплики.')]
+shots=[item for item in shots if (ROOT/'docs/course/screenshots'/item[0]).exists()]
+if shots:story.append(NextPageTemplate('landscape'));story.append(PageBreak())
+for index,(filename,title,text) in enumerate(shots):
+    story.append(Paragraph(title,h1));story.append(Paragraph(text,caption))
+    path=ROOT/'docs/course/screenshots'/filename;width,height=ImageReader(str(path)).getSize()
+    scale=min((LW-2*M)/width,360/height)
+    story.append(Image(str(path),width=width*scale,height=height*scale,hAlign='LEFT'))
+    story.append(Spacer(1,10));story.append(Paragraph('Полноразмерный снимок: docs/course/screenshots/'+filename,caption))
+    if index<len(shots)-1:story.append(PageBreak())
+doc.multiBuild(story)
 print(output)

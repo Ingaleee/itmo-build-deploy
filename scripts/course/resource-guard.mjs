@@ -1,8 +1,18 @@
 import { freemem } from "node:os";
-import { readFileSync } from "node:fs";
+import { readFileSync, statfsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { run } from "./common.mjs";
+
+export function requireWorkspaceDisk(minimumGiB = 20, filesystem = statfsSync(".")) {
+  const availableGiB = (Number(filesystem.bavail) * Number(filesystem.bsize)) / 1024 ** 3;
+  assert.ok(Number.isFinite(availableGiB), "Workspace disk space is unavailable");
+  assert.ok(
+    availableGiB >= minimumGiB,
+    `Workspace volume has ${availableGiB.toFixed(1)} GiB free; ${minimumGiB} GiB required. Free space before starting course builds or VMs; no files were deleted.`,
+  );
+  return { availableGiB, minimumGiB };
+}
 
 export function requireDockerMemory(minimumMiB) {
   const daemon = JSON.parse(run("docker", ["info", "--format", "{{json .}}"]).stdout);

@@ -1,0 +1,52 @@
+{
+  "checked_at": "2026-11-30T19:31:08.440Z",
+  "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Terraform network and two stopped QEMU launchers; guest boot checked separately",
+  "guests": {
+    "vm1": {
+      "hostname": "itmo-build-deploy-vm1",
+      "id": "a33e2e834992b07cc1523fce934f88b8b316f0d18fe369b358d449fb34845738",
+      "memory_mib": 2560
+    },
+    "vm2": {
+      "hostname": "itmo-build-deploy-vm2",
+      "id": "7963d369b34dab0493b65715081bfbfa71995770a20fecd2d0125a7cbe7e9acb",
+      "memory_mib": 2560
+    }
+  },
+  "migrated_stopped_launchers": [],
+  "second_plan_exitcode": 0,
+  "scope": "Actual Terraform apply for the dedicated network and two stopped launchers; repeat plan exit 0. Both qcow2 sizes/mtimes preserved and Docker PIDs remain 0. Guest boot, Kubernetes/application/NFS acceptance are separate pending checks. No cloud resources or charges.",
+  "provider": "kreuzwerker/docker 4.7.0",
+  "inspection": [
+    {
+      "name": "itmo-build-deploy-k8s-vm1",
+      "id": "a33e2e834992b07cc1523fce934f88b8b316f0d18fe369b358d449fb34845738",
+      "status": "created",
+      "pid": 0,
+      "owner": "terraform-two-vm",
+      "disk_size_and_mtime_preserved": true,
+      "configured_loopback_ports": true
+    },
+    {
+      "name": "itmo-build-deploy-k8s-vm2",
+      "id": "7963d369b34dab0493b65715081bfbfa71995770a20fecd2d0125a7cbe7e9acb",
+      "status": "created",
+      "pid": 0,
+      "owner": "terraform-two-vm",
+      "disk_size_and_mtime_preserved": true,
+      "configured_loopback_ports": true
+    }
+  ],
+  "guests_started": false,
+  "repeat_apply_ids_preserved": true,
+  "regression": {
+    "old_provider": "3.9.0",
+    "old_repeat_plan_exitcode": 2,
+    "old_reason": "Stopped container runtime ports empty; plan requested both launchers be replaced",
+    "fixed_repeat_plan_exitcode": 0
+  }
+}

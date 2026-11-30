@@ -1,0 +1,144 @@
+{
+  "checked_at": "2026-10-28T09:38:49.640Z",
+  "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "assignment_date": "2026-10-22",
+  "namespace": "itmo-build-deploy-replicaset",
+  "environment": "Two independent Ubuntu QEMU guests / K3s",
+  "initial": {
+    "replicas": 3,
+    "replicaset_uid": "018085b9-a636-46e3-a02e-85ab7bb485c6",
+    "pods": [
+      {
+        "name": "nginx-replicaset-8r7t2",
+        "uid": "e8db8f89-c6db-4731-ab18-eb7cf0577c99",
+        "node": "itmo-build-deploy-vm2",
+        "ip": "10.42.2.19",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-rs5hq",
+        "uid": "57dacff8-de59-48eb-854f-2857fc3ae097",
+        "node": "itmo-build-deploy-vm1",
+        "ip": "10.42.0.22",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-wzpgw",
+        "uid": "a940c2f3-64b3-4b6d-8be7-28e270010252",
+        "node": "itmo-build-deploy-vm1",
+        "ip": "10.42.0.18",
+        "ready": true
+      }
+    ]
+  },
+  "preparation_rebalanced": true,
+  "deleted": {
+    "name": "nginx-replicaset-8r7t2",
+    "uid": "e8db8f89-c6db-4731-ab18-eb7cf0577c99",
+    "node": "itmo-build-deploy-vm2",
+    "ip": "10.42.2.19",
+    "ready": true
+  },
+  "recovered": {
+    "replicas": 3,
+    "replicaset_uid": "018085b9-a636-46e3-a02e-85ab7bb485c6",
+    "pods": [
+      {
+        "name": "nginx-replicaset-rs5hq",
+        "uid": "57dacff8-de59-48eb-854f-2857fc3ae097",
+        "node": "itmo-build-deploy-vm1",
+        "ip": "10.42.0.22",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-vhgtn",
+        "uid": "75756f68-1577-4a38-87ee-a49604c48544",
+        "node": "itmo-build-deploy-vm2",
+        "ip": "10.42.2.20",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-wzpgw",
+        "uid": "a940c2f3-64b3-4b6d-8be7-28e270010252",
+        "node": "itmo-build-deploy-vm1",
+        "ip": "10.42.0.18",
+        "ready": true
+      }
+    ]
+  },
+  "replacement": {
+    "name": "nginx-replicaset-vhgtn",
+    "uid": "75756f68-1577-4a38-87ee-a49604c48544",
+    "node": "itmo-build-deploy-vm2",
+    "ip": "10.42.2.20",
+    "ready": true
+  },
+  "scaled": {
+    "replicas": 5,
+    "replicaset_uid": "018085b9-a636-46e3-a02e-85ab7bb485c6",
+    "pods": [
+      {
+        "name": "nginx-replicaset-6wkvs",
+        "uid": "ad02cbbc-3f3a-4d5e-92e1-7f028a5acc75",
+        "node": "itmo-build-deploy-vm2",
+        "ip": "10.42.2.21",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-c2xxj",
+        "uid": "e91a5955-2096-4a35-a18a-54cfffb6c37f",
+        "node": "itmo-build-deploy-vm2",
+        "ip": "10.42.2.22",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-rs5hq",
+        "uid": "57dacff8-de59-48eb-854f-2857fc3ae097",
+        "node": "itmo-build-deploy-vm1",
+        "ip": "10.42.0.22",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-vhgtn",
+        "uid": "75756f68-1577-4a38-87ee-a49604c48544",
+        "node": "itmo-build-deploy-vm2",
+        "ip": "10.42.2.20",
+        "ready": true
+      },
+      {
+        "name": "nginx-replicaset-wzpgw",
+        "uid": "a940c2f3-64b3-4b6d-8be7-28e270010252",
+        "node": "itmo-build-deploy-vm1",
+        "ip": "10.42.0.18",
+        "ready": true
+      }
+    ]
+  },
+  "http": [
+    {
+      "pod": "nginx-replicaset-6wkvs",
+      "http_responded": true
+    },
+    {
+      "pod": "nginx-replicaset-c2xxj",
+      "http_responded": true
+    },
+    {
+      "pod": "nginx-replicaset-rs5hq",
+      "http_responded": true
+    },
+    {
+      "pod": "nginx-replicaset-vhgtn",
+      "http_responded": true
+    },
+    {
+      "pod": "nginx-replicaset-wzpgw",
+      "http_responded": true
+    }
+  ],
+  "source": "ReplicaSet (Практика).docx and nginx-replicaset.yaml supplied 2026-10-22",
+  "scope": "Actual 3 Ready nginx replicas, deletion and recovery with a new pod UID, scaling to 5 Ready replicas across two nodes, and HTTP from all five pods. Five replicas remain for demonstration."
+}
