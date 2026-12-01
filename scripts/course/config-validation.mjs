@@ -51,6 +51,20 @@ export function validateWorkflow(workflow) {
     assert.equal(build.with["build-args"], "BUILD_REVISION=${{ github.sha }}");
     assert.ok(build.with.push.includes("!= 'pull_request'"));
     assert.equal(build.with.load, true, "CI acceptance must use the built runtime images");
+    const deploymentImage = workflow.jobs.kubernetes.env[`COURSE_${build.id.toUpperCase()}_IMAGE`];
+    const repository = deploymentImage.split("@")[0];
+    assert.equal(
+      repository,
+      repository.toLowerCase(),
+      "Registry repository names must be lowercase",
+    );
+    assert.ok(
+      build.with.tags
+        .split(/\r?\n/)
+        .some((tag) => tag.trim() === `${repository}:sha-\${{ github.sha }}`),
+      "Deployment must pull from a repository published by its build job",
+    );
+    assert.equal(deploymentImage, `${repository}@\${{ needs.images.outputs.${build.id} }}`);
   }
   assert.ok(workflow.jobs.images.steps.some((step) => step.run?.includes("accept-compose.mjs")));
 }

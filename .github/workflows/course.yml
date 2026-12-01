@@ -80,9 +80,9 @@ jobs:
       - uses: docker/login-action@v3
         if: github.event_name != 'pull_request'
         with:
-          registry: gitverse.ru
-          username: Ingale
-          password: ${{ secrets.GITVERSE_TOKEN }}
+          registry: registry.gitlab.com
+          username: ${{ secrets.COURSE_REGISTRY_USER }}
+          password: ${{ secrets.COURSE_REGISTRY_TOKEN }}
       - uses: docker/build-push-action@v6
         id: api
         with:
@@ -90,7 +90,7 @@ jobs:
           file: infra/Dockerfile.api
           tags: |
             ghcr.io/ingaleee/itmo-build-deploy-api:sha-${{ github.sha }}
-            gitverse.ru/ingale/itmo-build-deploy-api:sha-${{ github.sha }}
+            registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:sha-${{ github.sha }}
           build-args: BUILD_REVISION=${{ github.sha }}
           provenance: false
           push: ${{ github.event_name != 'pull_request' }}
@@ -103,7 +103,7 @@ jobs:
           file: infra/Dockerfile.web
           tags: |
             ghcr.io/ingaleee/itmo-build-deploy-web:sha-${{ github.sha }}
-            gitverse.ru/ingale/itmo-build-deploy-web:sha-${{ github.sha }}
+            registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web:sha-${{ github.sha }}
           build-args: BUILD_REVISION=${{ github.sha }}
           provenance: false
           push: ${{ github.event_name != 'pull_request' }}
@@ -116,7 +116,7 @@ jobs:
           file: infra/Dockerfile.postgres
           tags: |
             ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-${{ github.sha }}
-            gitverse.ru/ingale/itmo-build-deploy-postgres:sha-${{ github.sha }}
+            registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres:sha-${{ github.sha }}
           build-args: BUILD_REVISION=${{ github.sha }}
           provenance: false
           push: ${{ github.event_name != 'pull_request' }}
@@ -200,9 +200,10 @@ jobs:
     permissions: { contents: read }
     env:
       COURSE_DEPLOY_ROOT: ${{ vars.COURSE_DEPLOY_ROOT }}
-      COURSE_API_IMAGE: gitverse.ru/ingale/itmo-build-deploy-api@${{ needs.images.outputs.api }}
-      COURSE_WEB_IMAGE: gitverse.ru/ingale/itmo-build-deploy-web@${{ needs.images.outputs.web }}
-      COURSE_POSTGRES_IMAGE: gitverse.ru/ingale/itmo-build-deploy-postgres@${{ needs.images.outputs.postgres }}
+      COURSE_REGISTRY_HOST: registry.gitlab.com
+      COURSE_API_IMAGE: registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api@${{ needs.images.outputs.api }}
+      COURSE_WEB_IMAGE: registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web@${{ needs.images.outputs.web }}
+      COURSE_POSTGRES_IMAGE: registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres@${{ needs.images.outputs.postgres }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

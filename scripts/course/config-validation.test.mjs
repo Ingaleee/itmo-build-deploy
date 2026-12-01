@@ -43,6 +43,14 @@ test("reject publishing pull-request images or skipping backend tests", async ()
   const gate = structuredClone(base);
   gate.jobs.images.needs = "lint";
   assert.throws(() => validateWorkflow(gate));
+  const unpublished = structuredClone(base);
+  unpublished.jobs.kubernetes.env.COURSE_API_IMAGE =
+    "gitverse.ru/ingale/itmo-build-deploy-api@${{ needs.images.outputs.api }}";
+  assert.throws(() => validateWorkflow(unpublished), /repository published/);
+  const wrongDigest = structuredClone(base);
+  wrongDigest.jobs.kubernetes.env.COURSE_API_IMAGE =
+    wrongDigest.jobs.kubernetes.env.COURSE_API_IMAGE.replace("outputs.api", "outputs.web");
+  assert.throws(() => validateWorkflow(wrongDigest));
 });
 test("environment parsing preserves equals signs and rejects duplicate keys", () => {
   assert.deepEqual(parseEnv("# comment\r\nA=contains=equals\r\n"), { A: "contains=equals" });

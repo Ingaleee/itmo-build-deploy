@@ -226,6 +226,18 @@ try {
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
 }
+for (const role of ["publish", "pull"]) {
+  try {
+    const credentials = JSON.parse(
+      (await readFile(`.cache/course/gitlab/registry-${role}.json`, "utf8")).replace(/^\uFEFF/, ""),
+    );
+    assert.equal(typeof credentials.token, "string", "Invalid local Registry token file");
+    secrets.push(credentials.token);
+  } catch (error) {
+    if (error instanceof SyntaxError) throw Error(`Invalid local ${role} Registry credential JSON`);
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 for (const filename of publishable) {
   const data = await readFile(filename).catch((error) => {
     if (error.code === "ENOENT") return null;

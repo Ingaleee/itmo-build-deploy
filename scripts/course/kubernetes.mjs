@@ -11,6 +11,36 @@ import { clusterProfile, requireCluster, courseTool } from "./cluster-profile.mj
 import { deployClusterEdge } from "./cluster-edge.mjs";
 await requireCourseRoot();
 const redactions = [];
+let registryToken = process.env.COURSE_REGISTRY_TOKEN || process.env.COURSE_GHCR_TOKEN;
+let registryUser = process.env.COURSE_REGISTRY_USER || process.env.COURSE_GHCR_USER || "Ingaleee";
+if (process.env.COURSE_REGISTRY_CREDENTIALS_FILE) {
+  assert.ok(
+    process.env.COURSE_REGISTRY_HOST,
+    "Specify the host for file-based Registry credentials",
+  );
+  const content = await readFile(process.env.COURSE_REGISTRY_CREDENTIALS_FILE, "utf8");
+  let credentials;
+  try {
+    credentials = JSON.parse(content.replace(/^\uFEFF/, ""));
+  } catch {
+    throw Error("The Registry credential file is not valid JSON");
+  }
+  assert.deepEqual(
+    credentials.scopes,
+    ["read_registry"],
+    "The cluster requires a read-only Registry token",
+  );
+  assert.ok(Date.parse(credentials.expires_at) > Date.now(), "The Registry pull token has expired");
+  assert.ok(
+    typeof credentials.token === "string" &&
+      credentials.token.length > 0 &&
+      typeof credentials.username === "string" &&
+      credentials.username.length > 0,
+    "Registry credentials are incomplete",
+  );
+  registryToken = credentials.token;
+  registryUser = credentials.username;
+}
 const cluster = "itmo-build-deploy-course";
 const namespace = cluster;
 const profile = clusterProfile();
@@ -118,16 +148,14 @@ run("terraform", [
   ...variables,
 ]);
 const imagePullSecrets = [];
-if (process.env.COURSE_GHCR_TOKEN) {
-  redactions.push(process.env.COURSE_GHCR_TOKEN);
-  const auth = Buffer.from(
-    `${process.env.COURSE_GHCR_USER || "Ingaleee"}:${process.env.COURSE_GHCR_TOKEN}`,
-  ).toString("base64");
+if (registryToken) {
+  redactions.push(registryToken);
+  const auth = Buffer.from(`${registryUser}:${registryToken}`).toString("base64");
   redactions.push(auth);
   apply({
     apiVersion: "v1",
     kind: "Secret",
-    metadata: { name: "course-ghcr" },
+    metadata: { name: "course-registry-pull" },
     type: "kubernetes.io/dockerconfigjson",
     stringData: {
       ".dockerconfigjson": JSON.stringify({
@@ -135,18 +163,18 @@ if (process.env.COURSE_GHCR_TOKEN) {
       }),
     },
   });
-  imagePullSecrets.push({ name: "course-ghcr" });
+  imagePullSecrets.push({ name: "course-registry-pull" });
 } else if (
   Object.values(images).some(
     (ref) => ref.startsWith("ghcr.io/") || ref.startsWith("registry.gitlab.com/"),
   )
 ) {
   assert.equal(
-    kube(["get", "secret", "course-ghcr", "-o", "name"], undefined, true).status,
+    kube(["get", "secret", "course-registry-pull", "-o", "name"], undefined, true).status,
     0,
     "Private Registry images require a persistent read-only pull Secret or explicit registry credentials",
   );
-  imagePullSecrets.push({ name: "course-ghcr" });
+  imagePullSecrets.push({ name: "course-registry-pull" });
 }
 const existingSecrets = kube(["get", "secret", "mesh-migration", "-o", "json"], undefined, true);
 let migration, runtime;
