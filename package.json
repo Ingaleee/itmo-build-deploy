@@ -24,6 +24,7 @@
     "course:prepare": "node scripts/course/prepare.mjs",
     "course:check": "node scripts/course/check.mjs",
     "course:verify": "node scripts/course/verify.mjs",
+    "course:ci:host": "node scripts/course/ci-host.mjs",
     "course:accept:compose": "node scripts/course/accept-compose.mjs",
     "course:accept:observability": "node scripts/course/accept-observability.mjs"
   },

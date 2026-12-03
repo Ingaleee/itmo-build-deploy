@@ -1,0 +1,11 @@
+{
+  "checked_at": "2026-12-03T17:07:23.053944+00:00",
+  "environment": "Isolated rootless course Docker; remote private GitLab Registry",
+  "reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:transport-slim-e1b0797c",
+  "manifest_digest": "sha256:432dad99aa74d56ee2bd2bc4244f4e17e31b1f7554f10720176053135f61de63",
+  "remote_config_digest_verified": true,
+  "publisher_upload_passed": true,
+  "readonly_remote_manifest_passed": true,
+  "readonly_write_denied": true,
+  "scope": "Transport and credential probe using the experimental slim image based on e1b0797; not a build or deployment of current 8ccf012"
+}

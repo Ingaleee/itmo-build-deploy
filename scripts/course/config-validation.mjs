@@ -43,7 +43,11 @@ export function validateWorkflow(workflow) {
   );
   assert.equal(builds.length, 3);
   for (const build of builds) {
-    assert.ok(build.with.tags.startsWith("ghcr.io/ingaleee/itmo-build-deploy-"));
+    assert.ok(
+      build.with.tags.startsWith(
+        "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-",
+      ),
+    );
     assert.ok(
       build.with.tags.includes("sha-${{ github.sha }}"),
       "Images require a full source SHA tag",

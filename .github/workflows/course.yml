@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: course-${{ github.ref }}
+  group: itmo-build-deploy-course
   cancel-in-progress: false
 jobs:
   lint:
@@ -50,7 +50,7 @@ jobs:
     needs: [backend, ansible]
     runs-on: ${{ fromJSON(vars.COURSE_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 40
-    permissions: { contents: read, packages: write }
+    permissions: { contents: read }
     env:
       DOCKER_BUILD_RECORD_UPLOAD: "false"
     outputs:
@@ -74,12 +74,6 @@ jobs:
       - uses: docker/login-action@v3
         if: github.event_name != 'pull_request'
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/login-action@v3
-        if: github.event_name != 'pull_request'
-        with:
           registry: registry.gitlab.com
           username: ${{ secrets.COURSE_REGISTRY_USER }}
           password: ${{ secrets.COURSE_REGISTRY_TOKEN }}
@@ -89,7 +83,6 @@ jobs:
           context: .
           file: infra/Dockerfile.api
           tags: |
-            ghcr.io/ingaleee/itmo-build-deploy-api:sha-${{ github.sha }}
             registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:sha-${{ github.sha }}
           build-args: BUILD_REVISION=${{ github.sha }}
           provenance: false
@@ -102,7 +95,6 @@ jobs:
           context: .
           file: infra/Dockerfile.web
           tags: |
-            ghcr.io/ingaleee/itmo-build-deploy-web:sha-${{ github.sha }}
             registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web:sha-${{ github.sha }}
           build-args: BUILD_REVISION=${{ github.sha }}
           provenance: false
@@ -115,7 +107,6 @@ jobs:
           context: .
           file: infra/Dockerfile.postgres
           tags: |
-            ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-${{ github.sha }}
             registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres:sha-${{ github.sha }}
           build-args: BUILD_REVISION=${{ github.sha }}
           provenance: false
@@ -124,9 +115,9 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/Ingaleee/itmo-build-deploy
       - name: Accept the application and verify persistent data
         env:
-          API_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-api:sha-${{ github.sha }}
-          WEB_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-web:sha-${{ github.sha }}
-          POSTGRES_IMAGE: ghcr.io/ingaleee/itmo-build-deploy-postgres:sha-${{ github.sha }}
+          API_IMAGE: registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:sha-${{ github.sha }}
+          WEB_IMAGE: registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web:sha-${{ github.sha }}
+          POSTGRES_IMAGE: registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres:sha-${{ github.sha }}
         run: |
           node scripts/course/prepare.mjs
           node scripts/course/accept-compose.mjs --start
