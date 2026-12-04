@@ -9,6 +9,10 @@ async function withServer(statuses, check) {
   const server = createServer((request, response) => {
     received.push(request.method);
     const status = statuses[Math.min(received.length - 1, statuses.length - 1)];
+    if (status === 0) {
+      request.socket.destroy();
+      return;
+    }
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify({ status: "completed", conclusion: "success" }));
   });
@@ -53,6 +57,26 @@ test("permanent authorization failures are not retried", async () => {
       /HTTP 403/,
     );
     assert.deepEqual(received, ["GET"]);
+  });
+});
+
+test("a safe status read recovers a reset connection before one JIT creation", async () => {
+  await withServer([0, 200], async (fetcher, received) => {
+    await requestGitHubAPI(
+      { method: "GET", endpoint: "/repos/Ingaleee/itmo-build-deploy/actions/runs/123", token: "fixture" },
+      fetcher,
+    );
+    await requestGitHubAPI(
+      {
+        method: "POST",
+        endpoint: "/repos/Ingaleee/itmo-build-deploy/actions/runners/generate-jitconfig",
+        token: "fixture",
+        data: { name: "itmo-build-deploy-fixture" },
+      },
+      fetcher,
+    );
+
+    assert.deepEqual(received, ["GET", "GET", "POST"]);
   });
 });
 

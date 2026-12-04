@@ -251,6 +251,10 @@ fi
           });
           deploymentPrepared = true;
         }
+        // VM startup blocks the host long enough for its previous HTTP connection
+        // to expire. Refresh both the run status and connection with a safe read.
+        const preparedRun = await api("GET", repository + `/actions/runs/${runId}`);
+        assert.notEqual(preparedRun.status, "completed", "The run stopped during VM startup");
         await supplyRunner(phase);
       }
     }
