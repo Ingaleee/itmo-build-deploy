@@ -90,13 +90,21 @@ export function validateRenderedChart(objects, { twoVM = false } = {}) {
   }
   assert.ok(byName("Deployment", "mesh-api").spec.replicas >= 2);
   if (twoVM) {
-    const pod = byName("Deployment", "mesh-api").spec.template.spec;
-    assert.ok(
-      pod.topologySpreadConstraints?.some(
-        (c) =>
-          c.topologyKey === "kubernetes.io/hostname" && c.whenUnsatisfiable === "DoNotSchedule",
-      ),
+    const deployment = byName("Deployment", "mesh-api");
+    const pod = deployment.spec.template.spec;
+    const placement = pod.topologySpreadConstraints?.find(
+      (constraint) => constraint.topologyKey === "kubernetes.io/hostname",
     );
+    assert.ok(placement, "API replicas require a hostname spread constraint");
+    assert.equal(placement.whenUnsatisfiable, "DoNotSchedule");
+    assert.equal(placement.maxSkew, 1);
+    assert.deepEqual(
+      placement.matchLabelKeys,
+      ["pod-template-hash"],
+      "API placement must use pod-template-hash to spread each rollout revision",
+    );
+    assert.deepEqual(placement.labelSelector.matchLabels, { app: "mesh", component: "api" });
+    assert.deepEqual(deployment.spec.strategy.rollingUpdate, { maxSurge: 1, maxUnavailable: 0 });
     assert.equal(pod.securityContext.fsGroupChangePolicy, "OnRootMismatch");
     assert.ok(
       pod.containers[0].startupProbe.periodSeconds *

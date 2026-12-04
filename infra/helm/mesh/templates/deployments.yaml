@@ -39,6 +39,8 @@ spec:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: DoNotSchedule
+          # Count each rollout revision separately; old pods must not skew new replicas.
+          matchLabelKeys: [pod-template-hash]
           labelSelector:
             matchLabels: {app: {{ $.Release.Name }}, component: {{ $component }}}
       {{- end }}

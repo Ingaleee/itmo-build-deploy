@@ -155,6 +155,16 @@ for (const [tool, executable] of Object.entries(optionalTools)) {
       .map((doc) => doc.toJS())
       .filter(Boolean);
     validateRenderedChart(compactObjects, { twoVM: true });
+    const crossRevisionPlacement = structuredClone(compactObjects);
+    const apiPlacement = crossRevisionPlacement.find(
+      (object) => object.kind === "Deployment" && object.metadata.name === "mesh-api",
+    ).spec.template.spec.topologySpreadConstraints[0];
+    delete apiPlacement.matchLabelKeys;
+    assert.throws(
+      () => validateRenderedChart(crossRevisionPlacement, { twoVM: true }),
+      /pod-template-hash/,
+      "The former cross-revision placement rule must fail the two-node gate",
+    );
     const compactWorker = compactObjects.find(
       (o) => o.kind === "Deployment" && o.metadata.name === "mesh-worker",
     );

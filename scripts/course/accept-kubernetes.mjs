@@ -259,6 +259,13 @@ kube(["rollout", "status", "deployment/mesh-api", `--timeout=${profile.timeout}s
 });
 const after = JSON.parse(kube(["get", "pods", "-l", "app=mesh,component=api", "-o", "json"])).items;
 assert.equal(after.length, 2);
+if (profile.twoVM) {
+  assert.equal(
+    new Set(after.map((pod) => pod.spec.nodeName)).size,
+    2,
+    "API replicas must remain on both guests after pod replacement",
+  );
+}
 for (const pod of after) {
   assert.equal(
     kube(["exec", pod.metadata.name, "--", "cat", filePath]).trim(),
