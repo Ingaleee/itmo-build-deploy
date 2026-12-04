@@ -435,7 +435,7 @@ assert.ok(twoVMNodes.includes((await external.text()).trim()));
 await evidence("kubernetes-two-vm", {
   assignment_date: "2026-10-15",
   version: lock.version,
-  environment: "Two full Ubuntu QEMU/TCG guests with distinct kernels",
+  environment: "Two full Ubuntu QEMU guests with distinct kernels",
   namespace,
   nodes: inspected,
   checks,

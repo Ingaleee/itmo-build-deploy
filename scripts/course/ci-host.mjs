@@ -8,6 +8,7 @@ import { requireCourseRoot, run, redact } from "./common.mjs";
 import { requireWorkspaceDisk } from "./resource-guard.mjs";
 import { validateCIEngine } from "./ci-engine.mjs";
 import { selectCourseRun, nextCourseJob } from "./ci-host-policy.mjs";
+import { requestGitHubAPI } from "./ci-host-api.mjs";
 
 await requireCourseRoot();
 assert.equal(process.platform, "win32", "Start the local course host from Windows");
@@ -72,20 +73,7 @@ try {
   secrets.push(token);
 
   async function api(method, endpoint, data) {
-    const response = await fetch("https://api.github.com" + endpoint, {
-      method,
-      headers: {
-        Authorization: "Bearer " + token,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json",
-      },
-      body: data === undefined ? undefined : JSON.stringify(data),
-      redirect: "error",
-      signal: AbortSignal.timeout(30000),
-    });
-    assert.ok(response.ok, `GitHub ${method} ${endpoint}: HTTP ${response.status}`);
-    return response.status === 204 ? null : response.json();
+    return requestGitHubAPI({ method, endpoint, token, data });
   }
 
   const project = await api("GET", repository);

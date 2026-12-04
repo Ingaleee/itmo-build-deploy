@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-12-04T00:33:54.144Z",
-  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "checked_at": "2026-12-04T00:54:13.439Z",
+  "revision": "aace5d897e54dc8f54c26eaf101eb4d36c1ff237",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
@@ -81,6 +81,14 @@
     },
     {
       "name": "Node syntax scripts\\course\\ci-engine.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\ci-host-api.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\ci-host-api.test.mjs",
       "status": "passed"
     },
     {
