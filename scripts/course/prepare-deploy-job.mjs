@@ -14,6 +14,7 @@ const values = {
   COURSE_RUNTIME_DIR: path.join(root, ".cache/course/kubernetes-two-vm"),
   COURSE_KUBECONFIG: path.join(root, ".cache/course/kubernetes-two-vm/kubeconfig.local"),
   COURSE_TOOLS_DIR: path.join(root, ".cache/tools"),
+  COURSE_TERRAFORM_PROVIDER_CACHE: path.join(root, ".cache/course/providers"),
   COURSE_REGISTRY_CREDENTIALS_FILE: path.join(root, ".cache/course/gitlab/registry-pull.json"),
 };
 await access(values.COURSE_KUBECONFIG);

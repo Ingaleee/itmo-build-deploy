@@ -142,7 +142,7 @@ if (profile.twoVM)
     );
 const tf = ["-chdir=infra/terraform/namespace"];
 await configureCourseProvider();
-run("terraform", [...tf, "init", "-input=false"]);
+run("terraform", [...tf, "init", "-input=false", "-lockfile=readonly"]);
 run("terraform", [...tf, "test", "-no-color"]);
 const variables = [
   "-var=kube_context=" + context,
