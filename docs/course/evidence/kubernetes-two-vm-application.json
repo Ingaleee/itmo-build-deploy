@@ -1,0 +1,40 @@
+{
+  "checked_at": "2026-12-04T00:11:21.204Z",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Two independent Ubuntu QEMU guests / K3s",
+  "context": "itmo-build-deploy-two-vm",
+  "served_release": {
+    "application": "MESH",
+    "version": "0.2.0",
+    "revision": "defb83e110c052e15b0514e0171d587742835eb3"
+  },
+  "shared_file_survived_replacement": true,
+  "api_nodes": [
+    "itmo-build-deploy-vm1",
+    "itmo-build-deploy-vm2"
+  ],
+  "project_id": "0829a28c-66ae-44ed-9517-1c138fd94458",
+  "continuity": {
+    "previous_release_checked": false
+  },
+  "checks": [
+    "Verified HTTPS chain and hostname",
+    "CSRF-protected registration",
+    "Authenticated project creation",
+    "Idempotent POST",
+    "Replacement of one API pod",
+    "Existing session and project remain readable"
+  ],
+  "api_pods_before": [
+    "6a74d16a-8809-4183-93db-1b631b2b25d2",
+    "66916aa3-ba34-4bb4-8a3a-98f7ea97da8f"
+  ],
+  "api_pods_after": [
+    "f542ff14-e888-436e-b6e0-34f9c9e6ec6c",
+    "66916aa3-ba34-4bb4-8a3a-98f7ea97da8f"
+  ],
+  "scope": "Synthetic accounts, projects and small file markers are retained for release continuity checks. Session cookies remain only in the ignored private runtime directory."
+}

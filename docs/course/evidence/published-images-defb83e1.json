@@ -1,0 +1,32 @@
+{
+  "checked_at": "2026-12-03T17:42:26.393502+00:00",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "environment": "Remote private GitLab Registry, independent persistent read-only token",
+  "images": [
+    {
+      "component": "api",
+      "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:sha-defb83e110c052e15b0514e0171d587742835eb3",
+      "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api@sha256:ae8ffe7c3205802d2c05520ec7a3f3f978acc78d9eabf74e29f2211187189860",
+      "config_sha256_verified": true,
+      "source_revision_verified": true,
+      "compressed_layers_bytes": 82650324
+    },
+    {
+      "component": "web",
+      "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web:sha-defb83e110c052e15b0514e0171d587742835eb3",
+      "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web@sha256:b007d39deb06c4bb30d6a65d39a31f4fabf180049850d0192333f2511b890850",
+      "config_sha256_verified": true,
+      "source_revision_verified": true,
+      "compressed_layers_bytes": 119768971
+    },
+    {
+      "component": "postgres",
+      "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres:sha-defb83e110c052e15b0514e0171d587742835eb3",
+      "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres@sha256:b3f977119840c4d166926b161776a91e488148bb002dccec8b87327aeca66585",
+      "config_sha256_verified": true,
+      "source_revision_verified": true,
+      "compressed_layers_bytes": 126550170
+    }
+  ],
+  "scope": "All three exact-SHA runtime images exist remotely and configs name the expected source; application startup and deployment are checked separately"
+}

@@ -67,29 +67,37 @@ const tools = {
   openssl: process.platform === "win32" ? "C:/Program Files/Git/usr/bin/openssl.exe" : "openssl",
   curl: process.platform === "win32" ? "curl.exe" : "curl",
 };
-function run(program, args, input, allowFailure = false) {
+function run(program, args, input, allowFailure = false, options = {}) {
   const result = spawnSync(tools[program] || program, args, {
     input,
     encoding: "utf8",
     timeout: 360000,
     maxBuffer: 2 ** 23,
+    ...options,
   });
-  if (result.error || (!allowFailure && result.status !== 0))
+  if (result.error || (!allowFailure && result.status !== 0)) {
     throw Error(
       redact(
         program + " failed: " + (result.error?.message || result.stderr.slice(-1800)),
         redactions,
       ),
     );
+  }
+
   return result;
 }
-const kube = (args, input, allow = false) =>
-  run(
+const workloadTimeout = (profile.timeout + 60) * 1000;
+const kube = (args, input, allow = false) => {
+  const timeout = ["wait", "rollout"].includes(args[0]) ? workloadTimeout : 360000;
+
+  return run(
     "kubectl",
     ["--kubeconfig", kubeconfig, "--context", context, "-n", namespace, ...args],
     input,
     allow,
+    { timeout },
   );
+};
 const apply = (object) => kube(["apply", "-f", "-"], JSON.stringify(object));
 const revision = run("git", ["rev-parse", "HEAD"]).stdout.trim();
 const clusterMemory = Number(process.env.COURSE_CLUSTER_MEMORY_MIB || 4096);
@@ -147,6 +155,7 @@ run("terraform", [
   ...(profile.twoVM ? ["-state=" + path.join(cache, "namespace.tfstate")] : []),
   ...variables,
 ]);
+const registryPullSecretName = "course-registry-pull";
 const imagePullSecrets = [];
 if (registryToken) {
   redactions.push(registryToken);
@@ -155,7 +164,7 @@ if (registryToken) {
   apply({
     apiVersion: "v1",
     kind: "Secret",
-    metadata: { name: "course-registry-pull" },
+    metadata: { name: registryPullSecretName },
     type: "kubernetes.io/dockerconfigjson",
     stringData: {
       ".dockerconfigjson": JSON.stringify({
@@ -163,18 +172,18 @@ if (registryToken) {
       }),
     },
   });
-  imagePullSecrets.push({ name: "course-registry-pull" });
+  imagePullSecrets.push({ name: registryPullSecretName });
 } else if (
   Object.values(images).some(
     (ref) => ref.startsWith("ghcr.io/") || ref.startsWith("registry.gitlab.com/"),
   )
 ) {
   assert.equal(
-    kube(["get", "secret", "course-registry-pull", "-o", "name"], undefined, true).status,
+    kube(["get", "secret", registryPullSecretName, "-o", "name"], undefined, true).status,
     0,
     "Private Registry images require a persistent read-only pull Secret or explicit registry credentials",
   );
-  imagePullSecrets.push({ name: "course-registry-pull" });
+  imagePullSecrets.push({ name: registryPullSecretName });
 }
 const existingSecrets = kube(["get", "secret", "mesh-migration", "-o", "json"], undefined, true);
 let migration, runtime;
@@ -260,6 +269,7 @@ apply({
   metadata: { name: "db" },
   spec: {
     replicas: 1,
+    progressDeadlineSeconds: profile.timeout + 60,
     strategy: { type: "Recreate" },
     selector: { matchLabels: { component: "db" } },
     template: {
@@ -293,8 +303,20 @@ apply({
               limits: { cpu: "1", memory: "384Mi" },
             },
             readinessProbe: {
-              exec: { command: ["pg_isready", "-U", "mesh_owner", "-d", "mesh_kubernetes"] },
-              periodSeconds: 3,
+              // The image's temporary init server accepts Unix sockets only.
+              exec: {
+                command: [
+                  "pg_isready",
+                  "-h",
+                  "127.0.0.1",
+                  "-U",
+                  "mesh_owner",
+                  "-d",
+                  "mesh_kubernetes",
+                ],
+              },
+              periodSeconds: profile.twoVM ? 10 : 3,
+              timeoutSeconds: profile.twoVM ? 10 : 1,
             },
             volumeMounts: [{ name: "database", mountPath: "/var/lib/postgresql" }],
           },
@@ -364,7 +386,16 @@ if (
 )
   psql("mesh_kubernetes", "CREATE DATABASE mesh_kubernetes_gateway OWNER mesh_gateway;\n");
 psql("mesh_kubernetes_gateway", "GRANT CREATE, USAGE ON SCHEMA public TO mesh_gateway;\n");
-for (const object of gatewayObjects(images.api, imagePullSecrets)) apply(object);
+for (const object of gatewayObjects(images.api, imagePullSecrets)) {
+  if (profile.twoVM && object.kind === "Deployment") {
+    object.spec.progressDeadlineSeconds = profile.timeout + 60;
+    const probe = object.spec.template.spec.containers[0].readinessProbe;
+    probe.timeoutSeconds = 10;
+    probe.periodSeconds = 10;
+  }
+
+  apply(object);
+}
 const roleExists = psql("mesh_kubernetes", "SELECT 1 FROM pg_roles WHERE rolname='mesh_runtime';");
 if (!roleExists.includes("(1 row)")) {
   const password = new URL(runtime.DATABASE_URL).password;
@@ -415,7 +446,9 @@ if (profile.twoVM)
     "--set",
     "migration.timeoutSeconds=1200",
   );
-if (imagePullSecrets.length) args.push("--set", "imagePullSecrets[0].name=course-ghcr");
+if (imagePullSecrets.length) {
+  args.push("--set-string", `imagePullSecrets[0].name=${registryPullSecretName}`);
+}
 const migrationName = `mesh-migration-${revision.slice(0, 8)}-${Date.now()}`;
 const preflight = run("helm", [
   "template",
@@ -444,20 +477,26 @@ kube([
   "--overwrite",
 ]);
 kube(["label", "configmap/mesh-runtime", "app.kubernetes.io/managed-by=Helm", "--overwrite"]);
-run("helm", [
-  "upgrade",
-  "--install",
-  "mesh",
-  "infra/helm/mesh",
-  ...args,
-  "--set",
-  "networkPolicy.enabled=true",
-  "--set",
-  "networkPolicy.ingressNamespaceLabels.kubernetes\\.io/metadata\\.name=kube-system",
-  "--wait",
-  "--timeout",
-  `${profile.timeout}s`,
-]);
+run(
+  "helm",
+  [
+    "upgrade",
+    "--install",
+    "mesh",
+    "infra/helm/mesh",
+    ...args,
+    "--set",
+    "networkPolicy.enabled=true",
+    "--set",
+    "networkPolicy.ingressNamespaceLabels.kubernetes\\.io/metadata\\.name=kube-system",
+    "--wait",
+    "--timeout",
+    `${profile.timeout}s`,
+  ],
+  undefined,
+  false,
+  { timeout: workloadTimeout },
+);
 const tlsCert = profile.certificate,
   tlsKey = profile.key;
 kube(["rollout", "status", "deployment/mesh-gateway", `--timeout=${profile.timeout}s`]);
@@ -498,7 +537,7 @@ apply({
   },
 });
 if (profile.twoVM) {
-  await deployClusterEdge(apply);
+  await deployClusterEdge(apply, profile.timeout);
   kube(["rollout", "status", "deployment/course-edge", `--timeout=${profile.timeout}s`]);
 } else {
   apply({

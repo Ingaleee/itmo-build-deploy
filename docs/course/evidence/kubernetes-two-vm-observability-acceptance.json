@@ -1,0 +1,92 @@
+{
+  "checked_at": "2026-12-04T00:23:17.413Z",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "v22.17.0",
+  "environment": "Two independent Ubuntu QEMU guests / K3s",
+  "targets": [
+    {
+      "job": "course-api",
+      "health": "up"
+    }
+  ],
+  "metrics": [
+    {
+      "expression": "up{job=\"course-api\"}",
+      "samples": 1,
+      "nodes": []
+    },
+    {
+      "expression": "mesh_outbox_pending",
+      "samples": 1,
+      "nodes": []
+    },
+    {
+      "expression": "mesh_outbox_oldest_seconds",
+      "samples": 1,
+      "nodes": []
+    },
+    {
+      "expression": "up{job=\"course-node\"}",
+      "samples": 2,
+      "nodes": [
+        "itmo-build-deploy-vm2",
+        "itmo-build-deploy-vm1"
+      ]
+    },
+    {
+      "expression": "node_memory_MemAvailable_bytes",
+      "samples": 2,
+      "nodes": [
+        "itmo-build-deploy-vm2",
+        "itmo-build-deploy-vm1"
+      ]
+    },
+    {
+      "expression": "node_cpu_seconds_total",
+      "samples": 96,
+      "nodes": [
+        "itmo-build-deploy-vm2",
+        "itmo-build-deploy-vm1"
+      ]
+    },
+    {
+      "expression": "node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}",
+      "samples": 2,
+      "nodes": [
+        "itmo-build-deploy-vm2",
+        "itmo-build-deploy-vm1"
+      ]
+    },
+    {
+      "expression": "kube_node_status_condition{condition=\"Ready\",status=\"true\"}",
+      "samples": 2,
+      "nodes": [
+        "itmo-build-deploy-vm1",
+        "itmo-build-deploy-vm2"
+      ]
+    },
+    {
+      "expression": "kube_deployment_status_replicas_available",
+      "samples": 11,
+      "nodes": []
+    }
+  ],
+  "dashboard": {
+    "uid": "itmo-build-deploy",
+    "panels": 9
+  },
+  "log_probe": {
+    "marker": "f0e32efe-58af-4f10-ac80-1410089e176f",
+    "matching_records": 5
+  },
+  "alert": {
+    "tested": true,
+    "name": "CourseBackendUnavailable",
+    "prometheus": "firing",
+    "alertmanager": "active",
+    "api_restored": true
+  },
+  "scope": "Live scrape, finite metric samples, provisioned dashboard and LogQL probe. Alert completion is recorded only when tested."
+}

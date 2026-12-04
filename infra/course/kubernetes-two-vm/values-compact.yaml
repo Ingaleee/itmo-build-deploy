@@ -1,5 +1,12 @@
 # Proposed local sizing; live application/queue/monitoring acceptance is still required.
 # Runtime limits are ceilings, not measured resident memory.
+progressDeadlineSeconds: 1260
+probes:
+  # TCG scheduling stalls must not repeatedly restart a warming process.
+  # Readiness keeps its separate 10-second request budget.
+  livenessPeriodSeconds: 20
+  livenessFailureThreshold: 6
+  livenessTimeoutSeconds: 30
 api:
   resources:
     requests: { memory: 192Mi }

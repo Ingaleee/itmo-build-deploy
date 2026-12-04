@@ -8,7 +8,7 @@ import { pipeline } from "node:stream/promises";
 import { parse, stringify } from "yaml";
 import { evidence, requireCourseRoot, run, waitFor } from "./common.mjs";
 import { guest, toGuest } from "./vm-access.mjs";
-import { twoVMNodes, validateTwoVMNodes } from "./two-vm-acceptance.mjs";
+import { twoVMNodes, waitForTwoVMNodes } from "./two-vm-acceptance.mjs";
 import { isCourseLauncher } from "./terraform-two-vm.mjs";
 
 await requireCourseRoot();
@@ -268,7 +268,7 @@ await access(kubeconfig);
 const credentials = parse(await readFile(kubeconfig, "utf8"));
 assert.equal(credentials["current-context"], context);
 assert.equal(credentials.clusters[0].cluster.server, "https://127.0.0.1:3464");
-console.log("Waiting for both Kubernetes nodes to report Ready");
+console.log("Waiting for both K3s services and current-boot Kubernetes nodes to report Ready");
 await waitFor(
   () => kube(["get", "node", twoVMNodes[1], "-o", "name"]),
   "Worker has not registered",
@@ -277,24 +277,41 @@ await waitFor(
 );
 // Reserved role labels are assigned by the administrator, not the kubelet.
 kube(["label", "node", twoVMNodes[1], "node-role.kubernetes.io/worker=true", "--overwrite"]);
-kube([
-  "wait",
-  "--for=condition=Ready",
-  ...twoVMNodes.map((name) => "node/" + name),
-  "--timeout=1200s",
-]);
-const facts = ["vm1", "vm2"].map((vm, index) => {
-  const service = index === 0 ? "k3s" : "k3s-agent";
-  return JSON.parse(
-    guest(
-      vm,
-      `python3 - <<'PY'\nimport json, pathlib, platform, subprocess\nprint(json.dumps({"hostname": platform.node(), "kernel": platform.release(), "os": platform.freedesktop_os_release()["PRETTY_NAME"], "virtualization": subprocess.check_output(["systemd-detect-virt"], text=True).strip(), "service": subprocess.check_output(["systemctl", "is-active", "${service}"], text=True).strip(), "boot_id": pathlib.Path("/proc/sys/kernel/random/boot_id").read_text().strip(), "machine_id": pathlib.Path("/etc/machine-id").read_text().strip(), "dmi_uuid": subprocess.check_output(["sudo", "cat", "/sys/class/dmi/id/product_uuid"], text=True).strip()}))\nPY\n`,
-      { secrets },
-    ).stdout,
-  );
-});
-const nodes = JSON.parse(kube(["get", "nodes", "-o", "json"]).stdout);
-const inspected = validateTwoVMNodes(nodes, facts, lock.version);
+function readFacts() {
+  return ["vm1", "vm2"].map((vm, index) => {
+    const service = index === 0 ? "k3s" : "k3s-agent";
+    return JSON.parse(
+      guest(
+        vm,
+        `python3 - <<'PY'
+import json
+import pathlib
+import platform
+import subprocess
+
+print(json.dumps({
+    "hostname": platform.node(),
+    "kernel": platform.release(),
+    "os": platform.freedesktop_os_release()["PRETTY_NAME"],
+    "virtualization": subprocess.check_output(["systemd-detect-virt"], text=True).strip(),
+    "service": subprocess.check_output(["systemctl", "is-active", "${service}"], text=True).strip(),
+    "boot_id": pathlib.Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+    "machine_id": pathlib.Path("/etc/machine-id").read_text().strip(),
+    "dmi_uuid": subprocess.check_output(["sudo", "cat", "/sys/class/dmi/id/product_uuid"], text=True).strip(),
+}))
+PY
+`,
+        { secrets, timeout: 90000 },
+      ).stdout,
+    );
+  });
+}
+
+const inspected = await waitForTwoVMNodes(
+  readFacts,
+  () => JSON.parse(kube(["get", "nodes", "-o", "json"]).stdout),
+  lock.version,
+);
 apply({
   apiVersion: "v1",
   kind: "Namespace",

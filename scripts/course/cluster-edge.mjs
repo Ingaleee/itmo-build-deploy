@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-export async function deployClusterEdge(apply) {
+export async function deployClusterEdge(apply, timeoutSeconds = 1200) {
   const lock = JSON.parse(await readFile("infra/course/kubernetes-oct22/images.lock.json", "utf8"));
   const config = `pid /tmp/nginx.pid;
 error_log /dev/stderr;
@@ -9,22 +9,26 @@ events { worker_connections 256; }
 http {
   access_log /dev/stdout; error_log /dev/stderr;
   client_body_temp_path /tmp/body; proxy_temp_path /tmp/proxy;
+  fastcgi_temp_path /tmp/fastcgi;
+  uwsgi_temp_path /tmp/uwsgi;
+  scgi_temp_path /tmp/scgi;
   map $http_upgrade $connection_upgrade { default upgrade; '' close; }
   server {
     listen 8443 ssl;
     ssl_certificate /tls/tls.crt; ssl_certificate_key /tls/tls.key;
     client_max_body_size 25m;
+    # Keep the complete header set here so every location inherits it together.
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto https;
     proxy_set_header X-Forwarded-Host $http_host;
     proxy_set_header X-Forwarded-Port 3443;
     proxy_set_header X-Request-Id $request_id;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_http_version 1.1;
     proxy_read_timeout 120s;
     location ~ ^/(api(?:/|$)|ready$|up$|cable(?:/|$)) {
       proxy_pass http://mesh-api:3000;
-      proxy_http_version 1.1;
-      proxy_set_header Upgrade $http_upgrade;
-      proxy_set_header Connection $connection_upgrade;
     }
     location / { proxy_pass http://mesh-web:3000; }
   }
@@ -43,6 +47,7 @@ http {
     metadata: { name: "course-edge" },
     spec: {
       replicas: 1,
+      progressDeadlineSeconds: timeoutSeconds + 60,
       selector: { matchLabels: labels },
       template: {
         metadata: {

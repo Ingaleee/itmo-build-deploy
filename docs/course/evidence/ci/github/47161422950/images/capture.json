@@ -1,0 +1,11 @@
+{
+  "captured_at": "2026-12-03T17:41:36.992Z",
+  "provider": "github",
+  "run_id": "47161422950",
+  "job": "images",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "files": [
+    "compose-volume.json",
+    "compose.json"
+  ]
+}

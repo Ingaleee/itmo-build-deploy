@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-11-30T22:48:34.128Z",
-  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+  "checked_at": "2026-12-04T00:33:54.144Z",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
@@ -81,6 +81,18 @@
     },
     {
       "name": "Node syntax scripts\\course\\ci-engine.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\ci-host-policy.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\ci-host-policy.test.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\ci-host.mjs",
       "status": "passed"
     },
     {
@@ -188,6 +200,10 @@
       "status": "passed"
     },
     {
+      "name": "Node syntax scripts\\course\\registry-preflight.test.mjs",
+      "status": "passed"
+    },
+    {
       "name": "Node syntax scripts\\course\\resource-guard.mjs",
       "status": "passed"
     },
@@ -225,6 +241,10 @@
     },
     {
       "name": "Node syntax scripts\\course\\trust-native-registry.mjs",
+      "status": "passed"
+    },
+    {
+      "name": "Node syntax scripts\\course\\two-vm-accelerator.mjs",
       "status": "passed"
     },
     {

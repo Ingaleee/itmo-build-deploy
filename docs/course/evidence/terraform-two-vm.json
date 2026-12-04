@@ -1,27 +1,25 @@
 {
-  "checked_at": "2026-11-30T22:45:40.303Z",
-  "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+  "checked_at": "2026-12-04T00:08:32.458Z",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
   "environment": "Terraform network and two stopped QEMU launchers; guest boot checked separately",
   "guests": {
     "vm1": {
+      "accelerator": "kvm",
       "hostname": "itmo-build-deploy-vm1",
-      "id": "670b5683cb7033c229625a62f9b2ecd75ca14016d8d8e7230e3424a298bd779d",
+      "id": "3ec391b92a819aae3866e90cdefdac15c1a15abdffa80163af256e510119f44d",
       "memory_mib": 2048
     },
     "vm2": {
+      "accelerator": "kvm",
       "hostname": "itmo-build-deploy-vm2",
-      "id": "8a96a5257def244b0088ac6cbb1cac3a3ddf36220eafdd4368ff63b5bdff4a8e",
+      "id": "be36256e8e06bfd5e5da814492047075059f9c8413e42e19e2ab4e8561a60221",
       "memory_mib": 2048
     }
   },
   "migrated_stopped_launchers": [],
   "second_plan_exitcode": 0,
-  "scope": "Terraform creates the network and both launchers; persistent guest disks are external and preserved. Guest boot, Kubernetes and application acceptance are separate checks. No cloud resources or charges.",
-  "persistent_guest_disk_stats_preserved": true,
-  "launcher_memory_limit_mib_each": 2496,
-  "guest_memory_mib_each": 2048,
-  "translation_cache_mib_each": 256
+  "scope": "Terraform creates the network and both launchers; persistent guest disks are external and preserved. Guest boot, Kubernetes and application acceptance are separate checks. No cloud resources or charges."
 }

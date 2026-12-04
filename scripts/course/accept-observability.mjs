@@ -21,7 +21,7 @@ const testAlert = process.argv.includes("--test-alert");
 const nodes = kubernetes ? await requireCluster(profile) : [];
 const kubectl = courseTool("kubectl");
 const kubeArgs = ["--kubeconfig", profile.kubeconfig, "--context", profile.context, "-n", project];
-const kube = (args) => run(kubectl, [...kubeArgs, ...args]).stdout;
+const kube = (args, options) => run(kubectl, [...kubeArgs, ...args], options).stdout;
 const forwards = [];
 async function json(url, headers = {}) {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
@@ -233,7 +233,9 @@ try {
     } finally {
       if (kubernetes) {
         kube(["scale", "deployment/mesh-api", "--replicas=" + replicaCount]);
-        kube(["rollout", "status", "deployment/mesh-api", `--timeout=${profile.timeout}s`]);
+        kube(["rollout", "status", "deployment/mesh-api", `--timeout=${profile.timeout}s`], {
+          timeout: (profile.timeout + 60) * 1000,
+        });
       } else run("docker", [...composeArgs, "up", "-d", "--wait", "api"]);
     }
     await waitFor(

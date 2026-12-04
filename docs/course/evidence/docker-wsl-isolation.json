@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-12-03T18:16:39.254489+00:00",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "default_wsl_integration": false,
+  "explicit_course_integration": false,
+  "explicit_course_integration_evidence": "../screenshots/docker-wsl-isolation-2026-12-03.png",
+  "desktop_engine_id": "6ff731da-b035-452d-88eb-97a5d7106bdf",
+  "ci_boot_cycles": [
+    {
+      "cycle": 1,
+      "engine_id": "a36050aa-cd36-45d2-9d85-9e953f552b6f",
+      "rootless": true
+    },
+    {
+      "cycle": 2,
+      "engine_id": "a36050aa-cd36-45d2-9d85-9e953f552b6f",
+      "rootless": true
+    }
+  ],
+  "desktop_engine_survived_each_ci_stop": true,
+  "desktop_integration_proxy_absent": true,
+  "scope": "Docker Desktop settings and isolated CI engine startup/shutdown only; no Kubernetes application acceptance."
+}

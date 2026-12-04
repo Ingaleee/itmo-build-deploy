@@ -36,8 +36,23 @@ if [ "${VM_CLUSTER_NETWORK:-false}" = true ]; then
   esac
   set -- -uuid "$uuid" -netdev "socket,id=cluster0,$link" -device "virtio-net-pci,netdev=cluster0,mac=$mac"
 fi
-exec qemu-system-x86_64 -machine q35 -accel tcg,thread=multi,tb-size=256 \
-  -cpu max -smp "${VM_CPUS:-2}" -m "${VM_MEMORY:-1536}" \
+case "${VM_ACCELERATOR:-tcg}" in
+  kvm)
+    test -c /dev/kvm
+    accelerator=kvm
+    cpu=host
+    ;;
+  tcg)
+    accelerator=tcg,thread=multi,tb-size=256
+    cpu=max
+    ;;
+  *)
+    echo 'VM_ACCELERATOR must be kvm or tcg' >&2
+    exit 1
+    ;;
+esac
+exec qemu-system-x86_64 -machine q35 -accel "$accelerator" \
+  -cpu "$cpu" -smp "${VM_CPUS:-2}" -m "${VM_MEMORY:-1536}" \
   -drive file=disk.qcow2,if=virtio,format=qcow2 \
   -drive file=seed.iso,if=virtio,format=raw,readonly=on \
   -netdev "$network" -device virtio-net-pci,netdev=net0 "$@" -nographic

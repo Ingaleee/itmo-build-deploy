@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomBytes, createHash } from "node:crypto";
 import path from "node:path";
@@ -230,6 +231,79 @@ const components = [
     ],
   },
 ];
+// API discovery uses the service CA and projected service-account token.
+// Permit the Service address and its DNAT destination, not arbitrary egress.
+apply({
+  apiVersion: "networking.k8s.io/v1",
+  kind: "NetworkPolicy",
+  metadata: { name: "course-prometheus-discovery" },
+  spec: {
+    podSelector: { matchLabels: { app: "mesh", component: "course-prometheus" } },
+    policyTypes: ["Egress"],
+    egress: [
+      {
+        to: [
+          { ipBlock: { cidr: "10.43.0.1/32" } },
+          ...observedNodes.flatMap((n) =>
+            n.status.addresses
+              .filter((a) => a.type === "InternalIP")
+              .map((a) => ({ ipBlock: { cidr: a.address + "/32" } })),
+          ),
+        ],
+        ports: [
+          { protocol: "TCP", port: 443 },
+          { protocol: "TCP", port: 6443 },
+        ],
+      },
+    ],
+  },
+});
+// Add only the necessary observability ports between same-namespace app pods.
+apply({
+  apiVersion: "networking.k8s.io/v1",
+  kind: "NetworkPolicy",
+  metadata: { name: "course-observability" },
+  spec: {
+    podSelector: { matchLabels: { app: "mesh" } },
+    policyTypes: ["Ingress", "Egress"],
+    ingress: [
+      {
+        from: [{ podSelector: { matchLabels: { app: "mesh" } } }],
+        ports: [9090, 9093, 3100, 3000].map((port) => ({ protocol: "TCP", port })),
+      },
+    ],
+    egress: [
+      {
+        to: [{ podSelector: { matchLabels: { app: "mesh" } } }],
+        ports: [9090, 9093, 3100, 3000].map((port) => ({ protocol: "TCP", port })),
+      },
+    ],
+  },
+});
+kube(
+  ["apply", "-f", "-"],
+  JSON.stringify({
+    apiVersion: "networking.k8s.io/v1",
+    kind: "NetworkPolicy",
+    metadata: { name: "course-node-metrics" },
+    spec: {
+      podSelector: { matchLabels: { app: "mesh", component: "course-prometheus" } },
+      policyTypes: ["Egress"],
+      egress: [
+        {
+          to: [
+            {
+              namespaceSelector: {
+                matchLabels: { "kubernetes.io/metadata.name": "itmo-build-deploy-metrics" },
+              },
+            },
+          ],
+          ports: [9100, 8080].map((port) => ({ protocol: "TCP", port })),
+        },
+      ],
+    },
+  }),
+);
 for (const component of components) {
   const name = "course-" + component.name;
   // app=mesh permits metrics traffic through the existing application policy.
@@ -262,6 +336,7 @@ for (const component of components) {
     metadata: { name },
     spec: {
       replicas: 1,
+      progressDeadlineSeconds: profile.timeout + 60,
       strategy: { type: "Recreate" },
       selector: { matchLabels: labels },
       template: {
@@ -315,87 +390,18 @@ for (const component of components) {
     metadata: { name },
     spec: { selector: labels, ports: [{ name: "http", port: component.port, targetPort: "http" }] },
   });
-}
-// API discovery uses the service CA and projected service-account token.
-// Permit the Service address and its DNAT destination, not arbitrary egress.
-apply({
-  apiVersion: "networking.k8s.io/v1",
-  kind: "NetworkPolicy",
-  metadata: { name: "course-prometheus-discovery" },
-  spec: {
-    podSelector: { matchLabels: { app: "mesh", component: "course-prometheus" } },
-    policyTypes: ["Egress"],
-    egress: [
-      {
-        to: [
-          { ipBlock: { cidr: "10.43.0.1/32" } },
-          ...observedNodes.flatMap((n) =>
-            n.status.addresses
-              .filter((a) => a.type === "InternalIP")
-              .map((a) => ({ ipBlock: { cidr: a.address + "/32" } })),
-          ),
-        ],
-        ports: [
-          { protocol: "TCP", port: 443 },
-          { protocol: "TCP", port: 6443 },
-        ],
-      },
-    ],
-  },
-});
-// Add only the necessary observability ports between same-namespace app pods.
-apply({
-  apiVersion: "networking.k8s.io/v1",
-  kind: "NetworkPolicy",
-  metadata: { name: "course-observability" },
-  spec: {
-    podSelector: { matchLabels: { app: "mesh" } },
-    policyTypes: ["Ingress", "Egress"],
-    ingress: [
-      {
-        from: [{ podSelector: { matchLabels: { app: "mesh" } } }],
-        ports: [9090, 9093, 3100, 3000].map((port) => ({ protocol: "TCP", port })),
-      },
-    ],
-    egress: [
-      {
-        to: [{ podSelector: { matchLabels: { app: "mesh" } } }],
-        ports: [9090, 9093, 3100, 3000].map((port) => ({ protocol: "TCP", port })),
-      },
-    ],
-  },
-});
-for (const component of components)
+
   kube([
     "rollout",
     "status",
     "deployment/course-" + component.name,
     `--timeout=${profile.timeout}s`,
   ]);
-kube(
-  ["apply", "-f", "-"],
-  JSON.stringify({
-    apiVersion: "networking.k8s.io/v1",
-    kind: "NetworkPolicy",
-    metadata: { name: "course-node-metrics" },
-    spec: {
-      podSelector: { matchLabels: { app: "mesh", component: "course-prometheus" } },
-      policyTypes: ["Egress"],
-      egress: [
-        {
-          to: [
-            {
-              namespaceSelector: {
-                matchLabels: { "kubernetes.io/metadata.name": "itmo-build-deploy-metrics" },
-              },
-            },
-          ],
-          ports: [9100, 8080].map((port) => ({ protocol: "TCP", port })),
-        },
-      ],
-    },
-  }),
-);
+  const deployment = JSON.parse(kube(["get", "deployment/course-" + component.name, "-o", "json"]));
+  assert.equal(deployment.spec.replicas, 1, "Monitoring must not be scaled down during acceptance");
+  assert.equal(deployment.status.availableReplicas, 1, "The monitoring replica must be available");
+}
+
 await writeFile(
   `docs/course/evidence/${profile.twoVM ? "kubernetes-two-vm-observability" : "kubernetes-observability"}.json`,
   JSON.stringify(

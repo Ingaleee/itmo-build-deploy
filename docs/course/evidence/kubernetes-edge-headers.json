@@ -1,0 +1,22 @@
+{
+  "scope": "Public API routing and Host authorization only; session payloads and cookies are discarded",
+  "environment": "HTTPS edge and Rails on two Ubuntu K3s guests",
+  "checks": [
+    {
+      "status": 200,
+      "name": "canonical-host"
+    },
+    {
+      "status": 200,
+      "name": "untrusted-forwarded-host-overridden"
+    },
+    {
+      "status": 403,
+      "name": "unexpected-host-rejected"
+    }
+  ],
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "checked_at": "2026-12-04T00:10:30.7811987Z",
+  "worktree_dirty": true,
+  "tls_hostname_and_certificate_verified": true
+}

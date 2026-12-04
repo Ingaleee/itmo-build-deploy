@@ -23,6 +23,14 @@ variable "guest_memory_mib" {
     error_message = "Guest RAM must be an integer between 2048 and 6144 MiB."
   }
 }
+variable "accelerator" {
+  type    = string
+  default = "tcg"
+  validation {
+    condition     = contains(["tcg", "kvm"], var.accelerator)
+    error_message = "Use tcg or hardware-verified kvm."
+  }
+}
 
 data "docker_image" "launcher" { name = "itmo-build-deploy-k8s-launcher:0.1.0" }
 
@@ -50,8 +58,17 @@ resource "docker_container" "guest" {
   memory_swap = var.guest_memory_mib + 960
   env = [
     "VM_NAME=${each.key}", "VM_MEMORY=${var.guest_memory_mib}",
-    "VM_CPUS=${each.value.cpus}", "VM_CLUSTER_NETWORK=true"
+    "VM_CPUS=${each.value.cpus}", "VM_CLUSTER_NETWORK=true",
+    "VM_ACCELERATOR=${var.accelerator}"
   ]
+  dynamic "devices" {
+    for_each = var.accelerator == "kvm" ? ["/dev/kvm"] : []
+    content {
+      host_path      = devices.value
+      container_path = devices.value
+      permissions    = "rw"
+    }
+  }
   volumes {
     host_path      = var.runtime_path
     container_path = "/lab"
@@ -79,5 +96,12 @@ resource "docker_container" "guest" {
 }
 
 output "guests" {
-  value = { for name, guest in docker_container.guest : name => { id = guest.id, hostname = guest.hostname, memory_mib = var.guest_memory_mib } }
+  value = {
+    for name, guest in docker_container.guest : name => {
+      id          = guest.id
+      hostname    = guest.hostname
+      memory_mib  = var.guest_memory_mib
+      accelerator = var.accelerator
+    }
+  }
 }

@@ -11,7 +11,8 @@ export function isCourseLauncher(info) {
   );
 }
 
-export async function provisionTwoVMs() {
+export async function provisionTwoVMs(accelerator = "tcg") {
+  assert.ok(["tcg", "kvm"].includes(accelerator), "Unsupported VM accelerator");
   const directory = "infra/course/kubernetes-two-vm/terraform";
   const terraform =
     process.platform === "win32" ? ".cache/tools/terraform/terraform.exe" : "terraform";
@@ -22,6 +23,7 @@ export async function provisionTwoVMs() {
   run(terraform, [...args, "init", "-input=false", "-lockfile=readonly"]);
   const variables = [
     `-var=runtime_path=${path.resolve(".cache/course/vms").replaceAll("\\", "/")}`,
+    `-var=accelerator=${accelerator}`,
   ];
   const inspect = (name) => {
     const result = run("docker", ["inspect", name], { allowFailure: true });
@@ -33,7 +35,9 @@ export async function provisionTwoVMs() {
   for (const vm of ["vm1", "vm2"]) {
     const name = `itmo-build-deploy-k8s-${vm}`;
     const info = inspect(name);
-    if (!info) continue;
+    if (!info) {
+      continue;
+    }
     assert.ok(isCourseLauncher(info), "Refuse a launcher owned by another project");
     assert.ok(!info.State.Running, "Cleanly shut down both guests before provisioning");
     if (info.Config.Labels?.["itmo.owner"] !== "terraform-two-vm") {

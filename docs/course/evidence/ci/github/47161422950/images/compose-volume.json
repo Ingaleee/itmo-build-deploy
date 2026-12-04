@@ -1,0 +1,42 @@
+{
+  "checked_at": "2026-12-03T17:41:27.262Z",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "worktree_dirty": true,
+  "platform": "linux",
+  "node": "v22.23.3",
+  "environment": "Isolated coursework Docker Compose",
+  "project": "itmo-build-deploy-ci-47161422950",
+  "db_container_before": "59a278dd94c2792c5b11d83453ec6e8a28cac58a5f0def81613b033351eae497",
+  "db_container_after": "3eddb7246fc441eb4cafd1e8f5032ef733104ac316e43585af3d18ada1d15e85",
+  "data_preserved": true,
+  "images": [
+    {
+      "service": "api",
+      "reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:sha-defb83e110c052e15b0514e0171d587742835eb3",
+      "id": "sha256:ae8ffe7c3205802d2c05520ec7a3f3f978acc78d9eabf74e29f2211187189860",
+      "size_bytes": 296980297,
+      "repo_digests": [
+        "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api@sha256:ae8ffe7c3205802d2c05520ec7a3f3f978acc78d9eabf74e29f2211187189860"
+      ]
+    },
+    {
+      "service": "web",
+      "reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web:sha-defb83e110c052e15b0514e0171d587742835eb3",
+      "id": "sha256:b007d39deb06c4bb30d6a65d39a31f4fabf180049850d0192333f2511b890850",
+      "size_bytes": 415490794,
+      "repo_digests": [
+        "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web@sha256:b007d39deb06c4bb30d6a65d39a31f4fabf180049850d0192333f2511b890850"
+      ]
+    },
+    {
+      "service": "db",
+      "reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres:sha-defb83e110c052e15b0514e0171d587742835eb3",
+      "id": "sha256:b3f977119840c4d166926b161776a91e488148bb002dccec8b87327aeca66585",
+      "size_bytes": 454504141,
+      "repo_digests": [
+        "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres@sha256:b3f977119840c4d166926b161776a91e488148bb002dccec8b87327aeca66585"
+      ]
+    }
+  ],
+  "scope": "A unique SQL probe survived actual DB container recreation with the named volume retained."
+}

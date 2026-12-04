@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-12-03T17:25:18.923Z",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "worktree_dirty": false,
+  "platform": "linux",
+  "node": "v22.23.3",
+  "environment": "CI syntax check; infrastructure is applied separately",
+  "checks": [
+    {
+      "playbook": "docker.yml",
+      "status": "passed"
+    },
+    {
+      "playbook": "lessons.yml",
+      "status": "passed"
+    },
+    {
+      "playbook": "kubernetes-storage.yml",
+      "status": "passed"
+    }
+  ],
+  "scope": "Playbook syntax only. Does not establish Docker installation, remote application or idempotence."
+}

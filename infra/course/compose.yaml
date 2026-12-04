@@ -49,7 +49,7 @@ services:
       - database:/var/lib/postgresql
       - ../postgres-init.sql:/docker-entrypoint-initdb.d/mesh.sql:ro
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U mesh -d mesh_development]
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U mesh -d mesh_development]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -95,12 +95,19 @@ services:
     logging: *logs
     healthcheck:
       test:
-        [
-          CMD,
-          node,
-          -e,
-          'fetch("http://localhost:3000").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))',
-        ]
+        - CMD
+        - node
+        - -e
+        - |
+          fetch("http://localhost:3000/release.json")
+            .then((response) => {
+              if (!response.ok) {
+                process.exit(1);
+              }
+            })
+            .catch(() => {
+              process.exit(1);
+            });
       interval: 5s
       timeout: 5s
       retries: 24

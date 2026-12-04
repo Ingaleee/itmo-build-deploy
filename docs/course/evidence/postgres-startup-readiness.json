@@ -1,0 +1,15 @@
+{
+  "checked_at": "2026-12-03T18:42:10.471Z",
+  "revision": "defb83e110c052e15b0514e0171d587742835eb3",
+  "worktree_dirty": true,
+  "platform": "win32",
+  "node": "itmo-build-deploy-vm2",
+  "environment": "Fresh disposable emptyDir PostgreSQL on Ubuntu worker VM",
+  "image": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres@sha256:b3f977119840c4d166926b161776a91e488148bb002dccec8b87327aeca66585",
+  "temporary_init_unix_socket_ready": true,
+  "temporary_init_tcp_ready": false,
+  "permanent_server_tcp_ready": true,
+  "restarts": 0,
+  "production_pvc_attached": false,
+  "scope": "The real image's temporary initialization server can satisfy the old socket probe; the TCP probe waits for the permanent server. Application SQL data is untouched."
+}

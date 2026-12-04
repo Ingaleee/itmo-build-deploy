@@ -2,6 +2,7 @@ images:
   api: ""
   web: ""
 imagePullSecrets: []
+progressDeadlineSeconds: 600
 runtimeSecret: mesh-runtime
 migrationSecret: mesh-migration
 publicOrigin: https://mesh.example.test
@@ -51,3 +52,6 @@ probes:
   startupPeriodSeconds: 3
   startupFailureThreshold: 40
   timeoutSeconds: 4
+  livenessPeriodSeconds: 10
+  livenessFailureThreshold: 3
+  livenessTimeoutSeconds: 4

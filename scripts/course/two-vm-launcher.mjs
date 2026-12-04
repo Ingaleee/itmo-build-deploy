@@ -8,6 +8,7 @@ import {
 } from "./resource-guard.mjs";
 import { guest } from "./vm-access.mjs";
 import { provisionTwoVMs, isCourseLauncher } from "./terraform-two-vm.mjs";
+import { selectVMAccelerator } from "./two-vm-accelerator.mjs";
 await requireCourseRoot();
 const action = process.argv[2];
 assert.ok(["start", "stop"].includes(action));
@@ -21,12 +22,13 @@ if (action === "start") {
   requireWorkspaceDisk(4);
   const runningGuests = ["vm1", "vm2"].filter((vm) => inspect(container(vm))?.State.Running);
   if (runningGuests.length === 2) {
-    for (const vm of runningGuests)
+    for (const vm of runningGuests) {
       assert.equal(
         inspect(container(vm)).Config.Labels?.["itmo.owner"],
         "terraform-two-vm",
         "Cleanly stop previous launchers before migrating to Terraform",
       );
+    }
     console.log(
       "Both course guests are already running. Use Install/Verify; cleanly Stop before applying launcher changes.",
     );
@@ -40,7 +42,9 @@ if (action === "start") {
   // 2 x 2048 MiB guests plus 2 x 448 MiB QEMU overhead, including a 256 MiB
   // translation cache per guest. Windows and WSL share the physical host.
   requireDockerMemory(4992);
-  if (process.platform === "win32") requireWindowsHeadroom();
+  if (process.platform === "win32") {
+    requireWindowsHeadroom();
+  }
   for (const vm of ["vm1", "vm2"]) {
     await access(`.cache/course/vms/${vm}/disk.qcow2`);
     assert.ok(
@@ -58,10 +62,14 @@ if (action === "start") {
         "A native QEMU may have the same disk open",
       );
     } catch (error) {
-      if (error.code !== "ENOENT") throw error;
+      if (error.code !== "ENOENT") {
+        throw error;
+      }
     }
     const existing = inspect(container(vm));
-    if (existing) assert.ok(isCourseLauncher(existing));
+    if (existing) {
+      assert.ok(isCourseLauncher(existing));
+    }
   }
   run(
     "docker",
@@ -75,7 +83,9 @@ if (action === "start") {
     ],
     { timeout: 300000 },
   );
-  await provisionTwoVMs();
+  const accelerator = selectVMAccelerator();
+  console.log(`Verified guest accelerator: ${accelerator}`);
+  await provisionTwoVMs(accelerator);
   run("docker", ["start", container("vm1")]);
   // Read the listening socket without connecting to it: QEMU expects exactly
   // one Ethernet peer, and a TCP health-check would consume that connection.
@@ -99,6 +109,7 @@ if (action === "start") {
     JSON.stringify(
       {
         launcher: "docker-qemu",
+        accelerator,
         containers: ["vm1", "vm2"].map((vm) => ({ vm, id: inspect(container(vm)).Id })),
         scope:
           "Containers launch full QEMU guests with independent kernels and disks, not containerized Kubernetes nodes.",
@@ -113,7 +124,9 @@ if (action === "start") {
 } else {
   for (const vm of ["vm2", "vm1"]) {
     const info = inspect(container(vm));
-    if (!info?.State.Running) continue;
+    if (!info?.State.Running) {
+      continue;
+    }
     assert.ok(isCourseLauncher(info));
     guest(
       vm,
