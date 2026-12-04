@@ -30,10 +30,12 @@ resource "kubernetes_resource_quota_v1" "mesh" {
     namespace = kubernetes_namespace_v1.mesh.metadata[0].name
   }
   spec {
+    # Include the migration Job and rolling-update pods while monitoring stays up.
+    # CPU limits are admission ceilings; requests still reserve at most 4 CPUs.
     hard = {
       "requests.cpu"           = "4"
       "requests.memory"        = "4Gi"
-      "limits.cpu"             = "12"
+      "limits.cpu"             = "20"
       "limits.memory"          = "10Gi"
       "pods"                   = "20"
       "persistentvolumeclaims" = "4"
