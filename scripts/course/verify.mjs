@@ -205,6 +205,7 @@ for (const [tool, executable] of Object.entries(optionalTools)) {
 }
 const bash = process.platform === "win32" ? "C:/Program Files/Git/bin/bash.exe" : "bash";
 for (const file of [
+  "scripts/ci-tools.sh",
   "infra/course/vm-entrypoint.sh",
   "scripts/course/registry-certificates.sh",
   "scripts/course/setup-rootless-ci.sh",
