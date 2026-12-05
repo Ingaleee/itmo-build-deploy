@@ -1,19 +1,19 @@
 window.MESH_DOCS = {
   "handbook": {
-    "title": "MESH · архитектура и поставка",
-    "subtitle": "Инженерное руководство по системе: границы, решения, развёртывание и проверяемые эксплуатационные свойства.",
-    "version": "0.2.0",
+    "title": "MESH · Product & Platform Engineering",
+    "subtitle": "Продуктовая архитектура, воспроизводимая поставка и эксплуатация: от пользовательского действия до проверенного состояния системы.",
+    "version": "0.2.3",
     "sections": [
       {
         "id": "overview",
         "label": "Обзор",
-        "eyebrow": "01 / Контекст",
-        "title": "От исходников до работающей системы",
+        "eyebrow": "01 / Обзор",
+        "title": "Продукт. Платформа. Проверяемый результат.",
         "lead": "MESH связывает заказчика и автора: от брифа и предложения до проекта с материалами. Платформа поставки делает сборку, публикацию и развёртывание этой системы воспроизводимыми и проверяемыми.",
         "blocks": [
           {
-            "title": "Состояние поставки",
-            "text": "Целевая версия 0.2.0 связывает Terraform, две Ubuntu ВМ, общий том файлов, поставку по digest и мониторинг каждого узла. Исходники опубликованы; новые lint, backend и Ansible прошли CI. Сборка образов прервана после заполнения диска рабочей станции. Полная двухмашинная приёмка остаётся открытой: её статус, предусловия и исторические результаты приведены раздельно в разделе «Проверки»."
+            "title": "Подтверждённый выпуск 0.2.3",
+            "text": "GitHub Actions и GitLab CI завершились успешно на ревизии d1a9d613. GitHub выполнил автоматическую поставку на две независимые Ubuntu ВМ с KVM и K3s. HTTPS-приёмка подтвердила версию, доступ к данным из 0.2.1, общий файл и восстановление после замены API-пода. Контур наблюдаемости принят проверкой метрик, логов, алерта и восстановления API. Протоколы выпуска сохранены отдельно от изменяемого текста документации."
           },
           {
             "title": "Критический пользовательский путь",
@@ -26,6 +26,10 @@ window.MESH_DOCS = {
           {
             "title": "Границы интеграций",
             "text": "В демонстрационном профиле платёжный шлюз является симулятором. Реальные выплаты, публикация материалов сторонним партнёрам и ClamAV отключены. Эти переключатели относятся к профилю приложения и не должны незаметно переноситься в среду с реальными данными."
+          },
+          {
+            "title": "Карта документации",
+            "text": "Обзор показывает состав продукта и подтверждённый выпуск. Архитектура раскрывает три интерактивные карты: приложение, поставка и кластер. Эксплуатация описывает предпосылки, действия и проверяемые результаты. Раздел проверок открывает исходные JSON, галерея — сохранённые экраны приложения и инфраструктуры. Руководство работает без внешних скриптов, шрифтов и сервисов."
           }
         ],
         "table": {
@@ -48,7 +52,7 @@ window.MESH_DOCS = {
             [
               "K3s / две Ubuntu ВМ",
               "Основной контур поставки MESH: control-plane и worker",
-              "Два независимых ядра; один control-plane. Конфигурация 0.2.0 подготовлена; её полный runtime-результат фиксируется отдельно"
+              "Два независимых ядра, один control-plane; две API-реплики на разных узлах, общий NFS RWX, приёмка 0.2.3 завершена"
             ],
             [
               "Выделенная Ubuntu CI",
@@ -59,9 +63,34 @@ window.MESH_DOCS = {
         }
       },
       {
+        "id": "product",
+        "label": "Продукт",
+        "eyebrow": "02 / Продукт",
+        "title": "От брифа до принятого результата",
+        "lead": "MESH организует совместную работу заказчика и независимого автора. Интерфейс отражает договорённости, версии материалов и состояние проекта; сервер проверяет доступ и согласованность каждого перехода.",
+        "blocks": [
+          {
+            "title": "Найти задачу и исполнителя",
+            "text": "Каталоги проектов и авторов объединяют поиск, категории, бюджет, сроки и профили. Заказчик публикует бриф; автор отправляет предложение с подходом и условиями."
+          },
+          {
+            "title": "Согласовать и выполнить",
+            "text": "Принятое предложение определяет условия работы. Рабочее пространство хранит версии результата, приватные материалы, отзывы и события. Запрос изменений не уничтожает предыдущую версию."
+          },
+          {
+            "title": "Границы домена",
+            "text": "Identity отвечает за доступ; marketplace и talent — за каталог; engagements — за предложения и рабочий цикл; finance — за состояния расчётов; notifications — за события; publishing — за отдельный сценарий выпуска материалов. Это модульный backend с общими контрактами, а не набор независимо согласуемых БД."
+          },
+          {
+            "title": "Согласованность и интеграции",
+            "text": "Авторизация, CSRF, транзакции, идемпотентность и ограничения БД образуют разные уровни контроля. Внешний gateway отделён от API; локальный профиль использует симулятор. Доставка событий выполняется вне пользовательского запроса через dispatcher и outbox."
+          }
+        ]
+      },
+      {
         "id": "architecture",
         "label": "Архитектура",
-        "eyebrow": "02 / Система",
+        "eyebrow": "03 / Архитектура",
         "title": "Явные границы и владельцы данных",
         "lead": "Интерфейс, синхронный API и фоновые процессы развёртываются отдельно. Общие данные требуют согласованной схемы и совместимого порядка выпуска компонентов.",
         "blocks": [
@@ -90,13 +119,13 @@ window.MESH_DOCS = {
       {
         "id": "delivery",
         "label": "Поставка",
-        "eyebrow": "03 / Изменения",
+        "eyebrow": "04 / Поставка",
         "title": "Один артефакт проходит все этапы",
         "lead": "Между проверкой и развёртыванием передаётся идентичность собранного образа. Тег удобен для навигации; решение о deploy принимает проверенный SHA-256 digest.",
         "blocks": [
           {
             "title": "Контроль качества",
-            "text": "Verify проверяет YAML/JSON, синтаксис, OpenAPI, зависимости модулей, TypeScript, regression tests и отрисовку Helm. Отдельный профиль Helm требует распределения API по узлам и достаточного окна startup под TCG. Backend выполняет RSpec и RuboCop. CI проверяет синтаксис Ansible; реальное применение Docker role и идемпотентность системной конфигурации являются отдельными инфраструктурными проверками. Обязательные проверки должны завершиться до публикации и deploy."
+            "text": "Verify проверяет YAML/JSON, синтаксис, OpenAPI, зависимости модулей, TypeScript, regression tests и отрисовку Helm. Отдельный профиль Helm требует распределения API по узлам и достаточного окна startup компактного профиля. Backend выполняет RSpec и RuboCop. CI проверяет синтаксис Ansible; реальное применение Docker role и идемпотентность системной конфигурации являются отдельными инфраструктурными проверками. Обязательные проверки должны завершиться до публикации и deploy."
           },
           {
             "title": "Образ как единица поставки",
@@ -104,11 +133,11 @@ window.MESH_DOCS = {
           },
           {
             "title": "Версии и совместимость",
-            "text": "SemVer различает несовместимое изменение API (MAJOR), совместимое расширение (MINOR) и исправление (PATCH). Для версии 0.x стабильность интерфейса ещё не гарантируется номером. Исходный выпуск 0.1.0 сохраняется; версия исходников 0.2.0 добавляет проверяемую идентичность работающего frontend. Успех обновления требует ответа /release.json с ожидаемым SHA, успешного rollout и сохранности данных. Номер версии, commit и digest имеют разные назначения."
+            "text": "SemVer разделяет несовместимые изменения, совместимые расширения и исправления. Выпуск 0.2.3 принят на ревизии d1a9d613. Номер версии помогает навигации, commit идентифицирует исходники, digest — фактический образ. /release.json возвращает версию и полный SHA. Данные, созданные при принятом выпуске 0.2.1, проверены на 0.2.3; это свидетельство сохранности данных между принятыми выпусками, а не обещание автоматической обратимости схемы."
           },
           {
             "title": "Развёртывание и миграции",
-            "text": "Helm получает опубликованные immutable image refs и существующие Secrets. Job миграции использует отдельную роль владельца схемы; имя каждой попытки уникально. После успешной миграции применяются runtime-полномочия. Две API replica распределяются по двум hostname, используют общий том и readiness. HTTPS edge в namespace доступен через loopback NodePort. Приёмка проверяет версию сборки, HTTPS, сессию, CSRF, создание проекта, идемпотентность и чтение данных и общего файла после замены pod. Постоянный кластер и его PVC не удаляются в конце CI."
+            "text": "Helm получает опубликованные immutable image refs и существующие Secrets. Job миграции использует отдельную роль владельца схемы; имя каждой попытки уникально. После успешной миграции применяются runtime-полномочия. Две API replica распределяются по двум hostname, используют общий том и readiness. HTTPS edge в namespace доступен через loopback NodePort. Приёмка проверяет версию сборки, HTTPS, сессию, CSRF, создание проекта, идемпотентность и чтение данных и общего файла после замены pod. Постоянный кластер и его PVC не удаляются в конце CI. Topology spread использует pod-template-hash: распределение считается отдельно для каждой ревизии ReplicaSet. Это сохраняет разные hostname у двух API-реплик при rolling update с maxSurge=1 и maxUnavailable=0. Регрессионная проверка отвергает прежний selector без разделения ревизий."
           },
           {
             "title": "Неудачный выпуск",
@@ -144,13 +173,13 @@ window.MESH_DOCS = {
       {
         "id": "operations",
         "label": "Эксплуатация",
-        "eyebrow": "04 / Практика",
+        "eyebrow": "05 / Эксплуатация",
         "title": "Процедура имеет проверяемый результат",
         "lead": "Перед действием выбираются окружение, kubeconfig и namespace. После действия проверяется поведение системы. Полные предпосылки и команды находятся в операционном руководстве.",
         "blocks": [
           {
             "title": "Профиль ресурсов",
-            "text": "Две ВМ получают по 2048 MiB: server 8 vCPU, worker 4 vCPU, TCG cache 256 MiB на процесс. Предстартовый бюджет общего WSL backend — 4992 MiB: 4096 MiB гостей и 896 MiB накладных расходов QEMU. Отдельный запас Windows — 512 MiB. Сборка и демонстрация выполняются последовательно. Запуск существующих дисков требует 4 GiB свободного места, сборка проверяет собственный запас. Бюджет памяти задаёт условие запуска; работоспособность подтверждается API, пользовательскими сценариями и наблюдаемыми ресурсами обеих машин."
+            "text": "Гости получают по 2048 MiB: control-plane 8 vCPU, worker 4 vCPU. KVM проверяется отдельной бездисковой пробой QEMU. Предстартовый бюджет общего WSL backend — 4992 MiB с накладными расходами; сборка проверяет 20 GiB свободного диска. Сборочные и двухмашинные среды исполняются последовательно. После приёмки гости могут быть штатно выключены с сохранением дисков и состояния приложения."
           },
           {
             "title": "Подготовка кластера",
@@ -210,7 +239,7 @@ window.MESH_DOCS = {
       {
         "id": "reliability",
         "label": "Надёжность",
-        "eyebrow": "05 / Отказы",
+        "eyebrow": "06 / Надёжность",
         "title": "Гарантии следуют из сценариев отказа",
         "lead": "Две реплики приложения на одном узле и два узла с одним control-plane решают разные задачи. Ни одна из этих схем сама по себе не обеспечивает отказоустойчивость всей системы.",
         "blocks": [
@@ -228,7 +257,7 @@ window.MESH_DOCS = {
           },
           {
             "title": "Следующий уровень среды",
-            "text": "Для эксплуатации с реальными данными нужны аппаратная виртуализация или выделенные узлы, резервирование control-plane, внешнее устойчивое хранилище, проверенная процедура backup/restore, внешний канал оповещений и управление секретами. Этот список является границей внедрения, а не утверждением о реализованной production-среде."
+            "text": "KVM обеспечивает аппаратное исполнение обоих Ubuntu-гостей. Для среды с требованиями высокой доступности нужны дополнительные control-plane узлы, устойчивое внешнее хранилище, независимые backup, проверенное восстановление и внешний канал оповещений. Эти обязанности отделены от проверенной локальной поставки."
           }
         ],
         "table": {
@@ -281,13 +310,13 @@ window.MESH_DOCS = {
       {
         "id": "security",
         "label": "Безопасность",
-        "eyebrow": "06 / Доверие",
+        "eyebrow": "07 / Безопасность",
         "title": "Минимальные полномочия и явные исключения",
         "lead": "Секреты не являются частью исходников, отчёта или пакета поставки. Наличие Secret в Kubernetes не заменяет контроль доступа к API, state и узлам.",
         "blocks": [
           {
             "title": "Секреты и ротация",
-            "text": "Runtime и migration credentials разделены; значения не попадают в Git, отчёт или изображения. GitVerse token хранится в зашифрованном Secret приватного CI и передаётся Docker login только внутри job. Для публичных GitVerse images кластеру не требуется постоянный pull token. SSH deploy key ограничен чтением репозитория. Dashboard использует краткоживущий viewer token. Ротация требует новой учётной записи, проверки потребителей и отзыва старой."
+            "text": "Runtime и migration credentials разделены. Private GitLab Registry использует отдельные токены публикации и чтения; job credentials ограничены задачей, pull credential хранится в отдельном Kubernetes Secret. Пароли, токены, SSH private keys, Terraform state и cookies проверки сохранности остаются вне Git и документации. GitVerse используется отдельным Registry-сценарием. Ротация требует проверки всех потребителей и отзыва старого доступа."
           },
           {
             "title": "TLS и SSH",
@@ -299,7 +328,7 @@ window.MESH_DOCS = {
           },
           {
             "title": "Область воздействия",
-            "text": "Имена ресурсов начинаются с itmo-build-deploy. Скрипты проверяют владельца launcher, идентичность гостя, kubeconfig, context и адреса узлов. Исходный MESH и другие проекты не меняются. Учебный rootless Docker имеет отдельные socket, data-root, CLI config и сеть данных. У первоначального пустого course daemon предотвращён повторный rootful запуск; настройка Desktop не изменялась. Cloud-модуль выключен; validate не считается созданием ресурсов."
+            "text": "Имена ресурсов и contexts изолируют окружение проекта. Скрипты проверяют владельца launcher, идентичность гостей, kubeconfig и адреса узлов. Выделенная Ubuntu CI использует собственный rootless Docker; интеграция Docker Desktop для неё отключена. Конфигурация чужих проектов не применяется в этом контуре. Облачный модуль проверяется без создания оплачиваемых ресурсов."
           }
         ],
         "table": {
@@ -340,7 +369,7 @@ window.MESH_DOCS = {
       {
         "id": "decisions",
         "label": "Решения",
-        "eyebrow": "07 / Обоснование",
+        "eyebrow": "08 / Решения",
         "title": "Решение включает цену и предел применимости",
         "lead": "Технический выбор оценивается по требованиям, ресурсам и проверяемому поведению, а не по количеству инструментов в схеме.",
         "decisions": [
@@ -349,7 +378,7 @@ window.MESH_DOCS = {
             "title": "K3s для интеграционного стенда",
             "decision": "Устанавливать server и agent как systemd-службы в двух полных Ubuntu ВМ.",
             "reason": "Нужны независимые машины, реальные kubelet/containerd и межузловая сеть при ограниченной памяти рабочей станции.",
-            "tradeoff": "Один control-plane, локальные диски и TCG ограничивают отказоустойчивость и производительность. Перед переносом в рабочую среду требуется иной профиль ресурсов и резервирование."
+            "tradeoff": "Один control-plane и локальные диски ограничивают доступность всего контура. Аппаратное ускорение KVM проверяется перед стартом; TCG остаётся явным медленным резервным режимом, а не профилем принятой поставки."
           },
           {
             "id": "ADR-002",
@@ -392,6 +421,13 @@ window.MESH_DOCS = {
             "decision": "GitHub Actions управляет deploy; GitLab CI проверяет и публикует тот же проект как самостоятельный вариант сборки.",
             "reason": "Два независимых CI не должны одновременно выполнять миграции и менять один Helm release или Terraform state. Проверки и публикация допускают несколько реализаций; постоянному окружению нужен один владелец поставки.",
             "tradeoff": "Успех GitLab build не объявляется успехом deploy. Отказ выбранного контроллера поставки требует явного переключения владельца, а не параллельного запуска двух систем."
+          },
+          {
+            "id": "ADR-008",
+            "title": "Распределение реплик внутри ревизии",
+            "decision": "Использовать hostname topology spread с matchLabelKeys=pod-template-hash и проверять размещение после обновления и замены пода.",
+            "reason": "Общий selector старых и новых ReplicaSet может оставить обе новые API-реплики на одном узле после rolling update. Проблема воспроизведена при реальном выпуске; исправление принято в 0.2.3.",
+            "tradeoff": "Для штатного завершения двухрепличной поставки нужны оба подходящих узла. Это гарантия распределения приложения, а не резервирование единственного control-plane или БД."
           }
         ]
       }
@@ -460,33 +496,916 @@ window.MESH_DOCS = {
       {
         "title": "Solid Queue 1.7.0: штатный async supervisor и config_file",
         "url": "https://github.com/rails/solid_queue/tree/v1.7.0"
+      },
+      {
+        "title": "Kubernetes: topology spread по ревизии ReplicaSet",
+        "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
       }
     ]
   },
   "evidence": [
     {
-      "id": "shared-storage-acceptance",
-      "title": "Общий файл между машинами",
+      "id": "kubernetes-two-vm",
+      "title": "Две независимые Ubuntu ВМ",
       "group": "cluster",
-      "summary": "Два NFS-клиента проверяют запись и чтение в обе стороны под UID/GID приложения и отказ root в записи",
+      "summary": "KVM, отдельные machine/boot ID, два Ready узла, межузловой HTTP, Service DNS и NodePort",
       "data": {
-        "checked_at": "2026-11-30T22:41:34.138Z",
-        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
+        "checked_at": "2026-12-04T22:05:21.495Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
-        "environment": "Actual NFSv4.2 mounts from both dedicated Ubuntu guests",
-        "export": "172.29.240.11:/srv/itmo-build-deploy/files",
-        "application_uid": 10001,
-        "application_gid": 10001,
-        "writer_uid_gid": "10001:10001",
-        "vm1_write_vm2_read": true,
-        "vm2_write_vm1_read": true,
-        "root_write_denied_with_eacces": true,
-        "temporary_files_and_mounts_cleaned": true,
-        "scope": "Independent client mounts, two-way file visibility under the application identity and root-squash rejection. Does not establish Kubernetes PVC mounting or application pod replacement persistence."
+        "assignment_date": "2026-10-15",
+        "version": "v1.35.5+k3s1",
+        "environment": "Two full Ubuntu QEMU guests with distinct kernels",
+        "namespace": "itmo-build-deploy-two-vm",
+        "nodes": [
+          {
+            "name": "itmo-build-deploy-vm1",
+            "internal_ip": "172.29.240.11",
+            "ready": true,
+            "role": "control-plane",
+            "hostname": "itmo-build-deploy-vm1",
+            "kernel": "6.8.0-147-generic",
+            "os": "Ubuntu 24.04.5 LTS",
+            "virtualization": "kvm",
+            "service": "active",
+            "boot_id": "1f3379ae-b085-4017-9549-eacf30d5839c",
+            "machine_id": "e12874be08df46fd905112d293db3b28",
+            "dmi_uuid": "b46b2540-82fd-4c4d-954b-000000000011",
+            "kubelet_version": "v1.35.5+k3s1",
+            "container_runtime": "containerd://2.2.3-k3s1"
+          },
+          {
+            "name": "itmo-build-deploy-vm2",
+            "internal_ip": "172.29.240.12",
+            "ready": true,
+            "role": "worker",
+            "hostname": "itmo-build-deploy-vm2",
+            "kernel": "6.8.0-147-generic",
+            "os": "Ubuntu 24.04.5 LTS",
+            "virtualization": "kvm",
+            "service": "active",
+            "boot_id": "f4ad9a94-e1d2-4583-9ce8-fc3df3a531c3",
+            "machine_id": "f9ec5cc9997649729ff4abf57021946b",
+            "dmi_uuid": "b46b2540-82fd-4c4d-954b-000000000012",
+            "kubelet_version": "v1.35.5+k3s1",
+            "container_runtime": "containerd://2.2.3-k3s1"
+          }
+        ],
+        "checks": [
+          {
+            "source_node": "itmo-build-deploy-vm1",
+            "target_node": "itmo-build-deploy-vm2",
+            "source_pod": "network-probe-j44fc",
+            "target_pod": "network-probe-mssxg",
+            "target_pod_ip": "10.42.2.138",
+            "cross_node_http": true,
+            "service_dns_http": true
+          },
+          {
+            "source_node": "itmo-build-deploy-vm2",
+            "target_node": "itmo-build-deploy-vm1",
+            "source_pod": "network-probe-mssxg",
+            "target_pod": "network-probe-j44fc",
+            "target_pod_ip": "10.42.0.136",
+            "cross_node_http": true,
+            "service_dns_http": true
+          }
+        ],
+        "host_nodeport_http": 200,
+        "runtime_verified": true,
+        "sources": [
+          "https://github.com/k3s-io/k3s/releases/tag/v1.35.5%2Bk3s1",
+          "https://docs.k3s.io/quick-start",
+          "https://docs.k3s.io/installation/requirements"
+        ],
+        "scope": "Installation, two Ready nodes, distinct guest/boot identities, cross-node pod HTTP, Kubernetes Service DNS and host NodePort. Full MESH deployment on this two-VM cluster is not established by these checks."
       },
-      "path": "../course/evidence/shared-storage-acceptance.json"
+      "original": "docs/course/evidence/kubernetes-two-vm.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "terraform-two-vm",
+      "title": "Terraform: apply и повторный plan",
+      "group": "cluster",
+      "summary": "Сеть и QEMU launchers применены; повторный plan без изменений, диски сохраняются отдельно",
+      "data": {
+        "checked_at": "2026-12-04T22:03:47.445Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.17.0",
+        "environment": "Terraform network and two stopped QEMU launchers; guest boot checked separately",
+        "guests": {
+          "vm1": {
+            "accelerator": "kvm",
+            "hostname": "itmo-build-deploy-vm1",
+            "id": "7c0a4b4c8c7d06ee9b25319eb66570fc3da5065b0f1df9f0e72ad4c3fe44640d",
+            "memory_mib": 2048
+          },
+          "vm2": {
+            "accelerator": "kvm",
+            "hostname": "itmo-build-deploy-vm2",
+            "id": "b06bbc96c6291e61369367c59cfc70352788c788806066e6a4784f57d7d4cb65",
+            "memory_mib": 2048
+          }
+        },
+        "migrated_stopped_launchers": [],
+        "second_plan_exitcode": 0,
+        "scope": "Terraform creates the network and both launchers; persistent guest disks are external and preserved. Guest boot, Kubernetes and application acceptance are separate checks. No cloud resources or charges."
+      },
+      "original": "docs/course/evidence/terraform-two-vm.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "kubernetes-two-vm-deployment",
+      "title": "Поставка образов по digest",
+      "group": "cluster",
+      "summary": "Миграции и Helm-поставка API, frontend и фоновых процессов",
+      "data": {
+        "checked_at": "2026-12-04T22:11:57.692Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": false,
+        "platform": "win32",
+        "node": "v22.23.5",
+        "environment": "Two independent Ubuntu QEMU guests / K3s",
+        "context": "itmo-build-deploy-two-vm",
+        "nodes": [
+          {
+            "name": "itmo-build-deploy-vm1",
+            "machine_id": "e12874be08df46fd905112d293db3b28"
+          },
+          {
+            "name": "itmo-build-deploy-vm2",
+            "machine_id": "f9ec5cc9997649729ff4abf57021946b"
+          }
+        ],
+        "namespace": "itmo-build-deploy-course",
+        "images": {
+          "api": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api@sha256:cf5762ee442e6774cd57cba28f8f9a5ffcc08d918525749aec974cdf7677dec4",
+          "web": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web@sha256:2e476e16f5ddd5c8afa277be647ef567009d83421f68ea677794c849cca9e904",
+          "postgres": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres@sha256:c7bdb85580fc683bf4d304a1993c642d672aedf44b12a80d4afa077455cbdf36"
+        },
+        "pods": [
+          {
+            "name": "course-alertmanager-76658d4f69-mcb82",
+            "phase": "Running"
+          },
+          {
+            "name": "course-edge-66654d45fc-sbgh5",
+            "phase": "Running"
+          },
+          {
+            "name": "course-grafana-6fb8ffbf48-2t49z",
+            "phase": "Running"
+          },
+          {
+            "name": "course-loki-68ffd688cb-5m4lc",
+            "phase": "Running"
+          },
+          {
+            "name": "course-prometheus-7fc4b9fc88-f79ks",
+            "phase": "Running"
+          },
+          {
+            "name": "db-6d786b95cd-xkz2f",
+            "phase": "Running"
+          },
+          {
+            "name": "mesh-api-7c988d85cc-xw564",
+            "phase": "Running"
+          },
+          {
+            "name": "mesh-api-7f8d94c597-g4bcm",
+            "phase": "Running"
+          },
+          {
+            "name": "mesh-api-7f8d94c597-x7pvx",
+            "phase": "Running"
+          },
+          {
+            "name": "mesh-dispatcher-5f66d758cd-jnmss",
+            "phase": "Running"
+          },
+          {
+            "name": "mesh-gateway-6d8b7fb884-mgh6h",
+            "phase": "Running"
+          },
+          {
+            "name": "mesh-migration-64ee7268-1796419645018-8rjwk",
+            "phase": "Succeeded"
+          },
+          {
+            "name": "mesh-migration-d1a9d613-1796422172591-96kfm",
+            "phase": "Succeeded"
+          },
+          {
+            "name": "mesh-web-787784864f-7ckwz",
+            "phase": "Running"
+          },
+          {
+            "name": "mesh-worker-5fcfbcd466-xmsrr",
+            "phase": "Running"
+          }
+        ],
+        "checks": [
+          "Helm rollout",
+          "ConfigMap/Secret refs",
+          "migration job",
+          "least-privilege SQL grants",
+          "HTTPS routing 200 with pinned course certificate"
+        ],
+        "scope": "Local Kubernetes acceptance; not high availability or an external production service."
+      },
+      "original": "docs/course/evidence/ci/github/47430602301/deploy/kubernetes-two-vm-deployment.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "kubernetes-two-vm-application",
+      "title": "Обновление и сохранность данных",
+      "group": "cluster",
+      "summary": "HTTPS, CSRF, проект и файл из 0.2.1; две API-реплики после замены пода",
+      "data": {
+        "checked_at": "2026-12-04T22:12:26.151Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.23.5",
+        "environment": "Two independent Ubuntu QEMU guests / K3s",
+        "context": "itmo-build-deploy-two-vm",
+        "served_release": {
+          "application": "MESH",
+          "version": "0.2.3",
+          "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468"
+        },
+        "shared_file_survived_replacement": true,
+        "api_nodes": [
+          "itmo-build-deploy-vm1",
+          "itmo-build-deploy-vm2"
+        ],
+        "project_id": "8c0da429-67f0-426e-8956-173ffe6d79e1",
+        "continuity": {
+          "previous_release_checked": true,
+          "previous_release": {
+            "version": "0.2.1",
+            "revision": "57a9f9eba87abf5bc6878f2bffa61358dff716d5"
+          },
+          "revision_changed": true,
+          "version_changed": true,
+          "project_id": "c08e4dfb-4f79-4510-a8b4-50dcfb19c1e4",
+          "previous_session_preserved": true,
+          "previous_project_preserved": true,
+          "previous_file_preserved": true
+        },
+        "checks": [
+          "Verified HTTPS chain and hostname",
+          "CSRF-protected registration",
+          "Authenticated project creation",
+          "Idempotent POST",
+          "Replacement of one API pod",
+          "Existing session and project remain readable"
+        ],
+        "api_pods_before": [
+          "10df56f7-0cd4-411a-af90-3e107e9efd35",
+          "d1ac23c2-3340-4de8-b084-39b3159e675f"
+        ],
+        "api_pods_after": [
+          "af570d97-9b40-443e-a53b-5ded52193481",
+          "d1ac23c2-3340-4de8-b084-39b3159e675f"
+        ],
+        "scope": "Synthetic accounts, projects and small file markers are retained for release continuity checks. Session cookies remain only in the ignored private runtime directory."
+      },
+      "original": "docs/course/evidence/ci/github/47430602301/deploy/kubernetes-two-vm-application.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "kubernetes-two-vm-observability",
+      "title": "Состав наблюдаемости",
+      "group": "cluster",
+      "summary": "Prometheus, Grafana, Loki, Alertmanager, node-exporter и kube-state-metrics",
+      "data": {
+        "checked_at": "2026-12-04T22:12:38.083Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.23.5",
+        "namespace": "itmo-build-deploy-course",
+        "services": [
+          {
+            "name": "course-prometheus",
+            "image": "prom/prometheus:v3.15.0",
+            "port": 9090
+          },
+          {
+            "name": "course-loki",
+            "image": "grafana/loki:3.7.8",
+            "port": 3100
+          },
+          {
+            "name": "course-alertmanager",
+            "image": "prom/alertmanager:v0.34.1",
+            "port": 9093
+          },
+          {
+            "name": "course-grafana",
+            "image": "grafana/grafana:13.2.3",
+            "port": 3000
+          }
+        ],
+        "scope": "Deployments became ready; verify live scrape, log delivery, queries and alerts separately."
+      },
+      "original": "docs/course/evidence/ci/github/47430602301/deploy/kubernetes-two-vm-observability.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "kubernetes-two-vm-observability-acceptance",
+      "title": "Метрики, алерт и восстановление",
+      "group": "cluster",
+      "summary": "CPU, RAM и диск обеих ВМ; 9 панелей, Loki marker, firing/active и восстановленный API",
+      "data": {
+        "checked_at": "2026-12-04T22:13:56.772Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.23.5",
+        "environment": "Two independent Ubuntu QEMU guests / K3s",
+        "targets": [
+          {
+            "job": "course-api",
+            "health": "up"
+          }
+        ],
+        "metrics": [
+          {
+            "expression": "up{job=\"course-api\"}",
+            "samples": 1,
+            "nodes": []
+          },
+          {
+            "expression": "mesh_outbox_pending",
+            "samples": 1,
+            "nodes": []
+          },
+          {
+            "expression": "mesh_outbox_oldest_seconds",
+            "samples": 1,
+            "nodes": []
+          },
+          {
+            "expression": "up{job=\"course-node\"}",
+            "samples": 2,
+            "nodes": [
+              "itmo-build-deploy-vm2",
+              "itmo-build-deploy-vm1"
+            ]
+          },
+          {
+            "expression": "node_memory_MemAvailable_bytes",
+            "samples": 2,
+            "nodes": [
+              "itmo-build-deploy-vm2",
+              "itmo-build-deploy-vm1"
+            ]
+          },
+          {
+            "expression": "node_cpu_seconds_total",
+            "samples": 96,
+            "nodes": [
+              "itmo-build-deploy-vm2",
+              "itmo-build-deploy-vm1"
+            ]
+          },
+          {
+            "expression": "node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}",
+            "samples": 2,
+            "nodes": [
+              "itmo-build-deploy-vm2",
+              "itmo-build-deploy-vm1"
+            ]
+          },
+          {
+            "expression": "kube_node_status_condition{condition=\"Ready\",status=\"true\"}",
+            "samples": 2,
+            "nodes": [
+              "itmo-build-deploy-vm1",
+              "itmo-build-deploy-vm2"
+            ]
+          },
+          {
+            "expression": "kube_deployment_status_replicas_available",
+            "samples": 11,
+            "nodes": []
+          }
+        ],
+        "dashboard": {
+          "uid": "itmo-build-deploy",
+          "panels": 9
+        },
+        "log_probe": {
+          "marker": "90316dab-5a9b-480b-afe5-3dc5ba6fa71c",
+          "matching_records": 5
+        },
+        "alert": {
+          "tested": true,
+          "name": "CourseBackendUnavailable",
+          "prometheus": "firing",
+          "alertmanager": "active",
+          "api_restored": true
+        },
+        "scope": "Live scrape, finite metric samples, provisioned dashboard and LogQL probe. Alert completion is recorded only when tested."
+      },
+      "original": "docs/course/evidence/ci/github/47430602301/deploy/kubernetes-two-vm-observability-acceptance.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "backend",
+      "title": "Backend: RSpec и RuboCop",
+      "group": "application",
+      "summary": "129 примеров без ошибок; 237 Ruby-файлов без замечаний",
+      "data": {
+        "checked_at": "2026-12-04T21:44:57.599Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": false,
+        "platform": "linux",
+        "node": "v22.23.3",
+        "environment": "Dedicated coursework PostgreSQL test DBs and verification image",
+        "checks": [
+          {
+            "name": "database",
+            "status": "passed",
+            "summary": "test databases prepared"
+          },
+          {
+            "name": "rspec",
+            "status": "passed",
+            "summary": "129 examples, 0 failures"
+          },
+          {
+            "name": "rubocop",
+            "status": "passed",
+            "summary": "237 files inspected, no offenses detected"
+          }
+        ],
+        "scope": "RSpec and RuboCop executed inside a Linux verification container against only mesh_test and mesh_queue_test."
+      },
+      "original": "docs/course/evidence/ci/gitlab/3155601002/backend/backend.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "compose-volume",
+      "title": "Данные после пересоздания PostgreSQL",
+      "group": "application",
+      "summary": "Пересоздание контейнера БД и чтение той же контрольной записи",
+      "data": {
+        "checked_at": "2026-12-04T22:02:26.031Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "platform": "linux",
+        "node": "v22.23.3",
+        "environment": "Isolated coursework Docker Compose",
+        "project": "itmo-build-deploy-ci-47430602301",
+        "db_container_before": "f1900cb25c6ca944b3b948b7eb9e094e6d435d9a43f081de16ae1a6926157d22",
+        "db_container_after": "d973d43ad731bf6f1b62df098e5721fd6986fddbf47923f1091a794c5c1365e4",
+        "data_preserved": true,
+        "images": [
+          {
+            "service": "api",
+            "reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "id": "sha256:cf5762ee442e6774cd57cba28f8f9a5ffcc08d918525749aec974cdf7677dec4",
+            "size_bytes": 296980298,
+            "repo_digests": [
+              "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api@sha256:cf5762ee442e6774cd57cba28f8f9a5ffcc08d918525749aec974cdf7677dec4"
+            ]
+          },
+          {
+            "service": "web",
+            "reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "id": "sha256:2e476e16f5ddd5c8afa277be647ef567009d83421f68ea677794c849cca9e904",
+            "size_bytes": 415491280,
+            "repo_digests": [
+              "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web@sha256:2e476e16f5ddd5c8afa277be647ef567009d83421f68ea677794c849cca9e904"
+            ]
+          },
+          {
+            "service": "db",
+            "reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "id": "sha256:c7bdb85580fc683bf4d304a1993c642d672aedf44b12a80d4afa077455cbdf36",
+            "size_bytes": 454504084,
+            "repo_digests": [
+              "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres@sha256:c7bdb85580fc683bf4d304a1993c642d672aedf44b12a80d4afa077455cbdf36"
+            ]
+          }
+        ],
+        "scope": "A unique SQL probe survived actual DB container recreation with the named volume retained."
+      },
+      "original": "docs/course/evidence/ci/github/47430602301/images/compose-volume.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "compose",
+      "title": "Интеграционный запуск Compose",
+      "group": "application",
+      "summary": "Runtime-образы, главная страница, readiness и session endpoint",
+      "data": {
+        "checked_at": "2026-12-04T22:02:34.764Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "environment": "linux, isolated coursework Compose",
+        "project": "itmo-build-deploy-ci-47430602301",
+        "http_checks": [
+          {
+            "route": "/",
+            "status": 200
+          },
+          {
+            "route": "/ready",
+            "status": 200
+          },
+          {
+            "route": "/api/v1/session",
+            "status": 200
+          }
+        ],
+        "services": [
+          {
+            "service": "api",
+            "state": "running",
+            "health": "healthy"
+          },
+          {
+            "service": "db",
+            "state": "running",
+            "health": "healthy"
+          },
+          {
+            "service": "dispatcher",
+            "state": "running",
+            "health": ""
+          },
+          {
+            "service": "edge",
+            "state": "running",
+            "health": ""
+          },
+          {
+            "service": "gateway",
+            "state": "running",
+            "health": ""
+          },
+          {
+            "service": "web",
+            "state": "running",
+            "health": "healthy"
+          },
+          {
+            "service": "worker",
+            "state": "running",
+            "health": ""
+          }
+        ],
+        "scope": "Application HTTP and service readiness; this does not establish a separate Ubuntu VM or remote deployment."
+      },
+      "original": "docs/course/evidence/ci/github/47430602301/images/compose.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "ui-assets",
+      "title": "HTTPS и файлы интерфейса",
+      "group": "application",
+      "summary": "MESH 0.2.3 и все 14 JS/CSS/font-файлов: HTTP 200, непустые байты и SHA-256",
+      "data": {
+        "checked_at": "2026-12-04T22:16:01.412Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.17.0",
+        "environment": "Two independent Ubuntu QEMU guests / K3s",
+        "served_release": {
+          "application": "MESH",
+          "version": "0.2.3",
+          "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468"
+        },
+        "homepage": {
+          "status": 200,
+          "title": "MESH — идеи находят своих людей",
+          "bytes": 51378
+        },
+        "tls_hostname_and_certificate_verified": true,
+        "assets": [
+          {
+            "path": "/_next/static/css/88f66e81c3b23f2d.css",
+            "status": 200,
+            "bytes": 46594,
+            "sha256": "cbe237ec1a3b2a36579c97436849557913ff7ebb43a707de56f2fc926e215f30"
+          },
+          {
+            "path": "/_next/static/chunks/webpack-5775ed4a28b1054b.js",
+            "status": 200,
+            "bytes": 3366,
+            "sha256": "52aafe8047684ffbca41eae69a156aaeda29ff91abfe64de511f84ec82f7e74f"
+          },
+          {
+            "path": "/_next/static/chunks/87c73c54-94dfd33dd614faf8.js",
+            "status": 200,
+            "bytes": 203721,
+            "sha256": "28f17af7718cd844f1bd08b11f1f9da022564b92a8e1a5146df5c5eb7da73b52"
+          },
+          {
+            "path": "/_next/static/chunks/968-48fc94ed9c0a5195.js",
+            "status": 200,
+            "bytes": 242392,
+            "sha256": "af08a5327df25b96fc12a20b34983e9a60a2f1da02785bda3cf666e12f1b2e92"
+          },
+          {
+            "path": "/_next/static/chunks/main-app-ab63204e852751f5.js",
+            "status": 200,
+            "bytes": 509,
+            "sha256": "0a3542e36f1f7ae2601a37aa451999aa0a022c3c2104731599905c801fd5202e"
+          },
+          {
+            "path": "/_next/static/chunks/25c8a87d-adb27371f706fa7b.js",
+            "status": 200,
+            "bytes": 51567,
+            "sha256": "09d3227dd5eb6fe2f7e2fd05521c8a54e35f2c4a3725164ccd83d861ee88ed96"
+          },
+          {
+            "path": "/_next/static/chunks/902-1249b5f21e323808.js",
+            "status": 200,
+            "bytes": 11647,
+            "sha256": "01f7b4f128d56b197492369327219678e605dc86c40247953fbd1f6aadafa06a"
+          },
+          {
+            "path": "/_next/static/chunks/54-7246a12b36afa7e4.js",
+            "status": 200,
+            "bytes": 137823,
+            "sha256": "d6012601710811424a8420cd09dea907e50d56a7d4954cd24a7e662f419508ea"
+          },
+          {
+            "path": "/_next/static/chunks/385-4318ed246d4e80c5.js",
+            "status": 200,
+            "bytes": 22032,
+            "sha256": "b1d6a7eb5b9855ae49a02c97476f7fda83c577a0df0f53689447c9ef152a9320"
+          },
+          {
+            "path": "/_next/static/chunks/331-f2e7db6fcb761968.js",
+            "status": 200,
+            "bytes": 13124,
+            "sha256": "5e483878d649c7e46056eba806b96910a2c581664283e6d52364fb4f4c32fe54"
+          },
+          {
+            "path": "/_next/static/chunks/app/page-5f723dd41d25e90d.js",
+            "status": 200,
+            "bytes": 24212,
+            "sha256": "a3e78a11ff8f103b7067ac165de1c2dfd6c6551b2b9a8381997e9783a51b49a4"
+          },
+          {
+            "path": "/_next/static/chunks/101-3eb03f2496d2d32b.js",
+            "status": 200,
+            "bytes": 11784,
+            "sha256": "9dd5e1714be86740b3841e6603d13539fe41cf75e4f393a4b0936e9b287866f6"
+          },
+          {
+            "path": "/_next/static/chunks/app/layout-d4264df246aa607e.js",
+            "status": 200,
+            "bytes": 6908,
+            "sha256": "3e67b0c28df7bdd0c5954708ea361f33f7be2751312bf16fd96b00254808ea8d"
+          },
+          {
+            "path": "/_next/static/chunks/polyfills-42372ed130431b0a.js",
+            "status": 200,
+            "bytes": 112594,
+            "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+          }
+        ],
+        "scope": "Anonymous homepage and referenced frontend assets over the verified HTTPS edge. No browser interaction, session cookies or HTML bodies are stored."
+      },
+      "original": "docs/course/evidence/kubernetes-two-vm-ui-assets.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "edge-headers",
+      "title": "Маршрутизация и Host policy",
+      "group": "application",
+      "summary": "Канонический Host: 200; X-Forwarded-Host переопределён; посторонний Host: 403",
+      "data": {
+        "environment": "HTTPS edge and Rails on two Ubuntu K3s guests",
+        "scope": "Public API routing and Host authorization only; session payloads and cookies are discarded",
+        "tls_hostname_and_certificate_verified": true,
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "checks": [
+          {
+            "name": "canonical-host",
+            "status": 200
+          },
+          {
+            "name": "untrusted-forwarded-host-overridden",
+            "status": 200
+          },
+          {
+            "name": "unexpected-host-rejected",
+            "status": 403
+          }
+        ],
+        "checked_at": "2026-12-04T22:16:25.0142173Z",
+        "worktree_dirty": true
+      },
+      "original": "docs/course/evidence/kubernetes-edge-headers.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "github-images",
+      "title": "GitHub: происхождение образов",
+      "group": "delivery",
+      "summary": "Независимое read-only чтение манифестов, config SHA, OCI revision и linux/amd64",
+      "data": {
+        "checked_at": "2026-12-04T22:02:26.847966+00:00",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "environment": "Remote private GitLab Registry, independent persistent read-only token",
+        "images": [
+          {
+            "component": "api",
+            "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-api@sha256:cf5762ee442e6774cd57cba28f8f9a5ffcc08d918525749aec974cdf7677dec4",
+            "config_sha256_verified": true,
+            "source_revision_verified": true,
+            "runtime_platform": "linux/amd64",
+            "platform_manifest": null,
+            "compressed_layers_bytes": 82650320
+          },
+          {
+            "component": "web",
+            "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-web@sha256:2e476e16f5ddd5c8afa277be647ef567009d83421f68ea677794c849cca9e904",
+            "config_sha256_verified": true,
+            "source_revision_verified": true,
+            "runtime_platform": "linux/amd64",
+            "platform_manifest": null,
+            "compressed_layers_bytes": 119769462
+          },
+          {
+            "component": "postgres",
+            "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-postgres@sha256:c7bdb85580fc683bf4d304a1993c642d672aedf44b12a80d4afa077455cbdf36",
+            "config_sha256_verified": true,
+            "source_revision_verified": true,
+            "runtime_platform": "linux/amd64",
+            "platform_manifest": null,
+            "compressed_layers_bytes": 126550113
+          }
+        ],
+        "scope": "All three exact-SHA runtime images exist remotely and configs name the expected source; application startup and deployment are checked separately"
+      },
+      "original": "docs/course/evidence/published-github-images-d1a9d613.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "gitlab-images",
+      "title": "GitLab: происхождение образов",
+      "group": "delivery",
+      "summary": "Отдельный Registry prefix того же исходного кода, сверка digest и revision",
+      "data": {
+        "checked_at": "2026-12-04T21:50:13.423777+00:00",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "environment": "Remote private GitLab Registry, independent persistent read-only token",
+        "images": [
+          {
+            "component": "api",
+            "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/itmo-build-deploy-api:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/itmo-build-deploy-api@sha256:541706edcae18aee40e18a431d87484211c54d2e240314d76302ae634708c3b0",
+            "config_sha256_verified": true,
+            "source_revision_verified": true,
+            "runtime_platform": "linux/amd64",
+            "platform_manifest": "sha256:95cade273be4043b30d85021135eacbc0f2aa0585bc28eada026de18286bbf6a",
+            "compressed_layers_bytes": 82650497
+          },
+          {
+            "component": "web",
+            "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/itmo-build-deploy-web:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/itmo-build-deploy-web@sha256:8d7a5f88d4d523ca340fea3fc80717eedb55f0eb2a3bf5e4cd46109bcacdf9be",
+            "config_sha256_verified": true,
+            "source_revision_verified": true,
+            "runtime_platform": "linux/amd64",
+            "platform_manifest": "sha256:f2dbd5d38d1eb4198e3aaa89d64d7ceffcf133785141dcd68f9752ad9371832f",
+            "compressed_layers_bytes": 119769057
+          },
+          {
+            "component": "postgres",
+            "tag": "registry.gitlab.com/ingaleee/itmo-build-deploy/itmo-build-deploy-postgres:sha-d1a9d613a74000a779c66f52f3ed77912ca0b468",
+            "immutable_reference": "registry.gitlab.com/ingaleee/itmo-build-deploy/itmo-build-deploy-postgres@sha256:cd0c37ce0b365ff7686b8a2f9e69e044fb5bffd4dfc6056150acd57d3f25986a",
+            "config_sha256_verified": true,
+            "source_revision_verified": true,
+            "runtime_platform": "linux/amd64",
+            "platform_manifest": "sha256:2ae35f53110dce74bcde0cdb18c9947fea9d74b1557cc717655652c71161b40a",
+            "compressed_layers_bytes": 126550186
+          }
+        ],
+        "scope": "All three exact-SHA runtime images exist remotely and configs name the expected source; application startup and deployment are checked separately"
+      },
+      "original": "docs/course/evidence/published-gitlab-images-d1a9d613.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "ansible-syntax",
+      "title": "Ansible в текущем CI",
+      "group": "delivery",
+      "summary": "Проверки Ansible в отдельной Ubuntu CI",
+      "data": {
+        "checked_at": "2026-12-04T21:45:18.492Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": false,
+        "platform": "linux",
+        "node": "v22.23.3",
+        "environment": "CI syntax check; infrastructure is applied separately",
+        "checks": [
+          {
+            "playbook": "docker.yml",
+            "status": "passed"
+          },
+          {
+            "playbook": "lessons.yml",
+            "status": "passed"
+          },
+          {
+            "playbook": "kubernetes-storage.yml",
+            "status": "passed"
+          }
+        ],
+        "scope": "Playbook syntax only. Does not establish Docker installation, remote application or idempotence."
+      },
+      "original": "docs/course/evidence/ci/gitlab/3155601002/ansible/ansible-syntax.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "kubernetes-logs",
+      "title": "Доставка журналов",
+      "group": "reliability",
+      "summary": "Журналы постоянного namespace и результаты доставки в Loki",
+      "data": {
+        "checked_at": "2026-12-04T22:12:46.879Z",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "worktree_dirty": true,
+        "platform": "win32",
+        "node": "v22.23.5",
+        "environment": "Isolated coursework namespace",
+        "accepted_records": 179,
+        "skipped_records": 0,
+        "services": [
+          "api",
+          "web",
+          "worker",
+          "dispatcher",
+          "gateway",
+          "db"
+        ],
+        "scope": "Timestamped stdout/stderr records accepted by Loki. LogQL and alert verification are separate checks."
+      },
+      "original": "docs/course/evidence/ci/github/47430602301/deploy/kubernetes-logs.json",
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "github",
+      "title": "GitHub Actions: полный цикл",
+      "group": "delivery",
+      "summary": "Push-run: проверки, сборка, две ВМ, поставка приложения и наблюдаемость",
+      "data": {
+        "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/47430602301",
+        "status": "success",
+        "event": "push",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "checked_at": "2026-12-04T22:22:43.801069+00:00"
+      },
+      "path": "release-evidence.json",
+      "historical": false
+    },
+    {
+      "id": "gitlab",
+      "title": "GitLab CI: проверка и публикация",
+      "group": "delivery",
+      "summary": "Проверка того же коммита, backend, Ansible, Registry и Compose",
+      "data": {
+        "url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/3155601002",
+        "status": "success",
+        "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+        "checked_at": "2026-12-04T22:22:43.801069+00:00"
+      },
+      "path": "release-evidence.json",
+      "historical": false
     },
     {
       "id": "compact-queue-acceptance",
@@ -519,589 +1438,39 @@ window.MESH_DOCS = {
         "image_revision": null,
         "image_identity_captured_at": "2026-11-30T22:18:46.994Z"
       },
-      "path": "../course/evidence/compact-queue-acceptance.json"
+      "path": "../course/evidence/compact-queue-acceptance.json",
+      "historical": true
     },
     {
-      "id": "compact-profile",
-      "title": "Компактный бюджет памяти",
-      "group": "delivery",
-      "summary": "Две ВМ по 2 GiB; штатный async supervisor очереди, отдельная проверка библиотеки и ожидающая runtime-приёмка",
+      "id": "shared-storage-acceptance",
+      "title": "NFS: доступ и UID/GID",
+      "group": "cluster",
+      "summary": "Чтение и запись с двух машин под UID/GID приложения; root не получает право записи",
       "data": {
-        "checked_at": "2026-11-30T22:27:58.234Z",
+        "checked_at": "2026-11-30T22:41:34.138Z",
         "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
-        "status": "prepared",
-        "guest_memory_mib": [
-          2048,
-          2048
-        ],
-        "guest_vcpus": [
-          8,
-          4
-        ],
-        "tcg_cache_mib_each": 256,
-        "linux_backend_budget_mib": 4992,
-        "windows_headroom_mib": 512,
-        "queue_configuration_probe": {
-          "image": "itmo-build-deploy-api:0.1.0",
-          "solid_queue_version": "1.7.0",
-          "container_memory_limit_mib": 256,
-          "rails_production_boot": true,
-          "config_valid": true,
-          "supervisor_mode": "async",
-          "workers": 1,
-          "queues": [
-            "critical",
-            "events",
-            "default",
-            "files"
-          ],
-          "dispatcher_retained": true,
-          "not_checked": [
-            "Recurring schedule database validation",
-            "Actual job processing",
-            "Full cluster resident memory"
-          ],
-          "checked_at": "2026-11-30T19:50:34.214Z"
-        },
-        "scope": "Compact guest RAM remains 2 GiB each; reduced translation caches did not establish a stable cluster. Restore the historically verified 256 MiB translation cache without increasing guest RAM. Full application and monitoring acceptance remain open.",
-        "first_boot": {
-          "profile": {
-            "guest_memory_mib": [
-              2048,
-              2048
-            ],
-            "guest_vcpus": [
-              4,
-              2
-            ],
-            "tcg_cache_mib_each": 64
-          },
-          "observed_at": "2026-11-30T22:02:21.798Z",
-          "host_container_rss_gib": [
-            1.853,
-            1.589
-          ],
-          "guest_memory_probe": [
-            {
-              "hostname": "itmo-build-deploy-vm1",
-              "memory_kib": {
-                "MemTotal": 2013128,
-                "MemAvailable": 1100856,
-                "SwapTotal": 0,
-                "SwapFree": 0
-              },
-              "pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=24078\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3413",
-              "top": [
-                "COMMAND           RSS",
-                "k3s-server      566036",
-                "containerd      169700",
-                "dockerd         101476",
-                "coredns         56400",
-                "containerd      49812",
-                "fwupd           46972",
-                "local-path-prov 44252",
-                "metrics-sidecar 28972"
-              ]
-            },
-            {
-              "hostname": "itmo-build-deploy-vm2",
-              "memory_kib": {
-                "MemTotal": 2013832,
-                "MemAvailable": 1488248,
-                "SwapTotal": 0,
-                "SwapFree": 0
-              },
-              "pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=185082\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=5283",
-              "top": [
-                "COMMAND           RSS",
-                "k3s-agent       213268",
-                "containerd      166792",
-                "dockerd         97500",
-                "metrics-server  55748",
-                "containerd      49076",
-                "registry        47712",
-                "fwupd           46848",
-                "multipathd      27168"
-              ]
-            }
-          ],
-          "result": "Ubuntu SSH reachable, API TLS/SQL timeouts; not accepted as a working compact Kubernetes cluster"
-        },
-        "next_profile": {
-          "guest_memory_mib": [
-            2048,
-            2048
-          ],
-          "guest_vcpus": [
-            8,
-            4
-          ],
-          "tcg_cache_mib_each": 256,
-          "linux_backend_budget_mib": 4992,
-          "windows_headroom_mib": 512,
-          "status": "prepared; clean shutdown and boot pending"
-        },
-        "queue_acceptance_evidence": "compact-queue-acceptance.json",
-        "second_boot": {
-          "profile": {
-            "guest_memory_mib": [
-              2048,
-              2048
-            ],
-            "guest_vcpus": [
-              8,
-              4
-            ],
-            "tcg_cache_mib_each": 128
-          },
-          "observed_at": "2026-11-30T22:25:39.535Z",
-          "both_nodes_reported_ready": true,
-          "api_readiness_later_failed": true,
-          "host_container_rss_gib": [
-            1.904,
-            1.396
-          ],
-          "guest_memory_pressure_avg10": 0,
-          "network_acceptance_passed": false,
-          "result": "Transient Ready is insufficient: API became unavailable during pod recovery. No full cluster acceptance."
-        }
+        "environment": "Actual NFSv4.2 mounts from both dedicated Ubuntu guests",
+        "export": "172.29.240.11:/srv/itmo-build-deploy/files",
+        "application_uid": 10001,
+        "application_gid": 10001,
+        "writer_uid_gid": "10001:10001",
+        "vm1_write_vm2_read": true,
+        "vm2_write_vm1_read": true,
+        "root_write_denied_with_eacces": true,
+        "temporary_files_and_mounts_cleaned": true,
+        "scope": "Independent client mounts, two-way file visibility under the application identity and root-squash rejection. Does not establish Kubernetes PVC mounting or application pod replacement persistence."
       },
-      "path": "../course/evidence/compact-profile.json"
-    },
-    {
-      "id": "runtime-preflight",
-      "title": "Ресурсы текущего стенда",
-      "group": "delivery",
-      "summary": "Свободный диск и память перед сборкой и запуском двух машин; блокировка не является дефектом приложения",
-      "data": {
-        "checked_at": "2026-11-30T22:51:03.810Z",
-        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "status": "prepared",
-        "workspace_free_bytes": 33340268544,
-        "windows_free_memory_bytes": 1041821696,
-        "linux_backend_available_mib": 5085,
-        "measurement_state": "Both guest VMs cleanly stopped; dedicated rootless engine recovered and tested",
-        "boot_requirements": {
-          "existing_disks_free_gib": 4,
-          "linux_backend_mib": 4992,
-          "windows_headroom_mib": 512,
-          "translation_cache_mib_each": 256,
-          "status": "Terraform provisioned; guest boot follows the CI build stage"
-        },
-        "ci_build": {
-          "required_workspace_free_gib": 20,
-          "status": "available"
-        },
-        "scope": "Capacity snapshot and sequential stage plan. Guest RAM is not reserved twice against Windows and WSL. Full application and monitoring acceptance remain open."
-      },
-      "path": "../course/evidence/runtime-preflight.json"
-    },
-    {
-      "id": "application-source-provenance",
-      "title": "Связь приложения с проверенной ревизией",
-      "group": "delivery",
-      "summary": "Сопоставление текущих исходников с исторической проверкой; новая версия требует собственной приёмки",
-      "data": {
-        "checked_at": "2026-11-30T19:31:51.791925+00:00",
-        "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "tested_revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
-        "compared_paths": [
-          "apps",
-          "contracts",
-          "infra/helm",
-          "infra/Dockerfile.api",
-          "infra/Dockerfile.web",
-          "infra/Dockerfile.postgres"
-        ],
-        "working_source_matches_tested_revision": false,
-        "status": "changed",
-        "scope": "Application/Helm/build sources have changed since the historical successful CI. A new pipeline and application acceptance are required.",
-        "current_source_note": "Current source 0.2.0 remains different from the historical tested application. Three new GitHub jobs passed; published images and final two-node application acceptance remain pending."
-      },
-      "path": "../course/evidence/application-source-provenance.json"
-    },
-    {
-      "id": "ci-isolation",
-      "title": "Изоляция текущего runner",
-      "group": "delivery",
-      "summary": "Проверка фактического endpoint; запуск блокируется, если он ведёт в движок рабочей станции",
-      "data": {
-        "checked_at": "2026-11-30T22:51:03.712Z",
-        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Dedicated WSL Ubuntu rootless engine while the independent Desktop engine remains available",
-        "engine_id": "a36050aa-cd36-45d2-9d85-9e953f552b6f",
-        "docker_root_dir": "/home/student/.local/share/docker",
-        "docker_socket": "unix:///run/user/1001/docker.sock",
-        "user_uid": 1001,
-        "rootless": true,
-        "windows_drive_mount_absent": true,
-        "container_cgroup_memory_max_bytes": 33554432,
-        "container_gitverse_dns": true,
-        "desktop_engine_id": "6ff731da-b035-452d-88eb-97a5d7106bdf",
-        "engines_are_distinct": true,
-        "foreground_wsl_keepalive": true,
-        "scope": "Restored endpoint identity, rootless security, actual 32 MiB cgroup enforcement and DNS from a disposable container. Both engine endpoints coexist; Desktop was not restarted. No CI job, application deployment or hostile-code isolation is established."
-      },
-      "path": "../course/evidence/ci-isolation.json"
-    },
-    {
-      "id": "database-restore",
-      "title": "Логическое восстановление БД",
-      "group": "reliability",
-      "summary": "Полный dump приложения восстановлен в отдельную БД; схема, проекты, marker и очистка сверены",
-      "data": {
-        "checked_at": "2026-10-28T08:56:39.030Z",
-        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Own Docker Compose PostgreSQL; application writers stopped",
-        "project": "itmo-build-deploy-course",
-        "source_database": "mesh_development",
-        "restored_to_separate_database": true,
-        "archive_sha256": "e3c028c978fa45b5c067db9d77ed1b4b398710b8b49ecda68b18007d9d3b5c60",
-        "archive_bytes": 164409,
-        "dump_seconds": 1.274,
-        "restore_seconds": 4.288,
-        "schema_migrations_match": true,
-        "public_tables_match": true,
-        "project_row_count_match": true,
-        "unique_probe_restored": true,
-        "backup_file_ignored": true,
-        "scope": "A full logical copy of the application database was restored into a new isolated database; migrations, table set, project count and a unique marker matched. The source database was not replaced. Queue, private-file volume, off-host retention, disk disaster recovery and a system-wide RTO/RPO are not established.",
-        "temporary_database_removed": true,
-        "source_probe_removed": true
-      },
-      "path": "../course/evidence/database-restore.json"
-    },
-    {
-      "id": "documentation-ui",
-      "title": "Интерактивное руководство",
-      "group": "delivery",
-      "summary": "Поиск, схемы, точное копирование команд, фильтры результатов, галерея, мобильная версия и WCAG A/AA",
-      "data": {
-        "checked_at": "2026-11-30T22:51:11.510Z",
-        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Fresh headless Edge; loopback static documentation server",
-        "checks": [
-          "Nine sections navigate and expose a single active heading",
-          "Full handbook search opens results and resets correctly",
-          "Three architecture maps support pointer and keyboard component details",
-          "Commands copy their exact source to clipboard",
-          "Evidence filters hide other groups and expose the original recorded JSON",
-          "Architecture decisions disclose reasoning and consequences",
-          "Gallery opens full-resolution images",
-          "WCAG A/AA automated accessibility checks pass on overview, architecture and evidence",
-          "390px mobile navigation closes on selection without page overflow",
-          "Documentation server refuses runtime credentials and traversal paths"
-        ],
-        "not_checked": [],
-        "network_dependencies": "None: styles, scripts, handbook and images are local",
-        "screenshots": [
-          "docs/engineering/overview-preview.png",
-          "docs/engineering/architecture-preview.png",
-          "docs/engineering/mobile-preview.png"
-        ],
-        "scope": "Documentation navigation, search, diagram interaction, exact command copy, evidence filtering, gallery, accessibility and mobile layout. Does not establish live application or cluster readiness."
-      },
-      "path": "../course/evidence/documentation-ui.json"
-    },
-    {
-      "id": "backend",
-      "title": "Backend и стиль кода",
-      "group": "application",
-      "summary": "RSpec и RuboCop в собранном verification-образе",
-      "data": {
-        "checked_at": "2026-10-09T07:38:37.512Z",
-        "revision": "fda6d6434a60188e5e69c3b8319996385b367086",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Dedicated coursework PostgreSQL test DBs and verification image",
-        "checks": [
-          {
-            "name": "database",
-            "status": "passed",
-            "summary": "test databases prepared"
-          },
-          {
-            "name": "rspec",
-            "status": "passed",
-            "summary": "129 examples, 0 failures"
-          },
-          {
-            "name": "rubocop",
-            "status": "passed",
-            "summary": "237 files inspected, no offenses detected"
-          }
-        ],
-        "scope": "RSpec and RuboCop executed inside a Linux verification container against only mesh_test and mesh_queue_test."
-      },
-      "path": "../course/evidence/backend.json"
-    },
-    {
-      "id": "playwright",
-      "title": "Пользовательские сценарии",
-      "group": "application",
-      "summary": "Бриф, предложение, материалы и сохранение проекта",
-      "data": {
-        "config": {
-          "argv": [
-            "C:\\Program Files\\nodejs\\node.exe",
-            "C:\\Users\\egor_\\OneDrive\\Desktop\\ИТМО\\Технологии сборки и развертывания ПО\\itmo-build-deploy\\node_modules\\@playwright\\test\\cli.js",
-            "test",
-            "tests/e2e/projects.spec.ts"
-          ],
-          "configFile": "C:\\Users\\egor_\\OneDrive\\Desktop\\ИТМО\\Технологии сборки и развертывания ПО\\itmo-build-deploy\\playwright.config.ts",
-          "rootDir": "C:/Users/egor_/OneDrive/Desktop/ИТМО/Технологии сборки и развертывания ПО/itmo-build-deploy/tests/e2e",
-          "failOnFlakyTests": false,
-          "forbidOnly": false,
-          "fullyParallel": false,
-          "globalSetup": null,
-          "globalTeardown": null,
-          "globalTimeout": 0,
-          "grep": {},
-          "grepInvert": null,
-          "maxFailures": 0,
-          "metadata": {
-            "actualWorkers": 1
-          },
-          "preserveOutput": "always",
-          "projects": [
-            {
-              "outputDir": "C:/Users/egor_/OneDrive/Desktop/ИТМО/Технологии сборки и развертывания ПО/itmo-build-deploy/test-results",
-              "repeatEach": 1,
-              "retries": 0,
-              "metadata": {
-                "actualWorkers": 1
-              },
-              "id": "",
-              "name": "",
-              "testDir": "C:/Users/egor_/OneDrive/Desktop/ИТМО/Технологии сборки и развертывания ПО/itmo-build-deploy/tests/e2e",
-              "testIgnore": [],
-              "testMatch": [
-                "**/*.@(spec|test).?(c|m)[jt]s?(x)"
-              ],
-              "timeout": 120000
-            }
-          ],
-          "quiet": false,
-          "reporter": [
-            [
-              "list",
-              null
-            ],
-            [
-              "json",
-              {
-                "outputFile": "docs/course/evidence/playwright.json"
-              }
-            ]
-          ],
-          "reportSlowTests": {
-            "max": 5,
-            "threshold": 300000
-          },
-          "shard": null,
-          "tags": [],
-          "updateSnapshots": "missing",
-          "updateSourceMethod": "patch",
-          "version": "1.63.0",
-          "workers": 1,
-          "webServer": null
-        },
-        "suites": [
-          {
-            "title": "projects.spec.ts",
-            "file": "projects.spec.ts",
-            "column": 0,
-            "line": 0,
-            "specs": [
-              {
-                "title": "public brief has working materials navigation, persistent bookmarks and accessible layouts",
-                "ok": true,
-                "tags": [],
-                "tests": [
-                  {
-                    "timeout": 120000,
-                    "annotations": [],
-                    "expectedStatus": "passed",
-                    "projectId": "",
-                    "projectName": "",
-                    "results": [
-                      {
-                        "workerIndex": 0,
-                        "parallelIndex": 0,
-                        "status": "passed",
-                        "duration": 5952,
-                        "errors": [],
-                        "stdout": [],
-                        "stderr": [],
-                        "retry": 0,
-                        "startTime": "2026-10-09T07:34:38.174Z",
-                        "annotations": [],
-                        "attachments": []
-                      }
-                    ],
-                    "status": "expected"
-                  }
-                ],
-                "id": "3a2958b1096c5d9a8472-e3a4f3f4633217256bd8",
-                "file": "projects.spec.ts",
-                "line": 16,
-                "column": 5
-              },
-              {
-                "title": "author keeps the draft when the client changes the brief and submits against the reviewed version",
-                "ok": true,
-                "tags": [],
-                "tests": [
-                  {
-                    "timeout": 120000,
-                    "annotations": [],
-                    "expectedStatus": "passed",
-                    "projectId": "",
-                    "projectName": "",
-                    "results": [
-                      {
-                        "workerIndex": 0,
-                        "parallelIndex": 0,
-                        "status": "passed",
-                        "duration": 12523,
-                        "errors": [],
-                        "stdout": [],
-                        "stderr": [],
-                        "retry": 0,
-                        "startTime": "2026-10-09T07:34:45.082Z",
-                        "annotations": [],
-                        "attachments": []
-                      }
-                    ],
-                    "status": "expected"
-                  }
-                ],
-                "id": "3a2958b1096c5d9a8472-fd9a611535ad5232683f",
-                "file": "projects.spec.ts",
-                "line": 67,
-                "column": 5
-              }
-            ]
-          }
-        ],
-        "errors": [],
-        "stats": {
-          "startTime": "2026-10-09T07:34:35.613Z",
-          "duration": 24650.931,
-          "expected": 2,
-          "skipped": 0,
-          "unexpected": 0,
-          "flaky": 0
-        }
-      },
-      "path": "../course/evidence/playwright.json"
-    },
-    {
-      "id": "compose-volume",
-      "title": "Сохранность данных Compose",
-      "group": "application",
-      "summary": "Пересоздание контейнера PostgreSQL и повторное чтение SQL marker",
-      "data": {
-        "checked_at": "2026-10-09T07:32:47.028Z",
-        "revision": "fda6d6434a60188e5e69c3b8319996385b367086",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Isolated coursework Docker Compose",
-        "project": "itmo-build-deploy-course",
-        "db_container_before": "d5a183a11f43f3bc2d6905aa9bc6813e3788e539f6555f77df75627b6ece2853",
-        "db_container_after": "77f38adfc716eb2e755d4da9d086b95f8121fbd952472f29295466d41413ff12",
-        "data_preserved": true,
-        "images": [
-          {
-            "service": "api",
-            "reference": "itmo-build-deploy-api:0.1.0",
-            "id": "sha256:abf97bd31cfebd6a9bc4225775622441dc2f11ccf40d72be930c57cf947527dc",
-            "size_bytes": 98668221,
-            "repo_digests": [
-              "itmo-build-deploy-api@sha256:abf97bd31cfebd6a9bc4225775622441dc2f11ccf40d72be930c57cf947527dc"
-            ]
-          },
-          {
-            "service": "web",
-            "reference": "itmo-build-deploy-web:0.1.0",
-            "id": "sha256:3087a71e1b125b17e49099a17bdfb051e83af647bc2bc26fad4d32783541e626",
-            "size_bytes": 118520695,
-            "repo_digests": [
-              "itmo-build-deploy-web@sha256:3087a71e1b125b17e49099a17bdfb051e83af647bc2bc26fad4d32783541e626"
-            ]
-          },
-          {
-            "service": "db",
-            "reference": "itmo-build-deploy-postgres:0.1.0",
-            "id": "sha256:91966bf2fd24361fc4be420fa9de81fc7161b1ea266f8342a946d4baa1f77eef",
-            "size_bytes": 123077182,
-            "repo_digests": [
-              "itmo-build-deploy-postgres@sha256:91966bf2fd24361fc4be420fa9de81fc7161b1ea266f8342a946d4baa1f77eef"
-            ]
-          }
-        ],
-        "scope": "A unique SQL probe survived actual DB container recreation with the named volume retained."
-      },
-      "path": "../course/evidence/compose-volume.json"
-    },
-    {
-      "id": "kubernetes-application",
-      "title": "Приёмка MESH в Kubernetes",
-      "group": "application",
-      "summary": "HTTPS, сессия и проект после замены pod API; одноузловой k3d",
-      "data": {
-        "checked_at": "2026-10-09T08:56:04.504Z",
-        "revision": "9808e7cbd594cd55228a4517b2d64e7d14e3ffd6",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Isolated single-node k3d coursework namespace",
-        "project_id": "1c53a7b2-fe55-4761-b62c-320f0c4c8a20",
-        "checks": [
-          "Verified HTTPS chain and hostname",
-          "CSRF-protected registration",
-          "Authenticated project creation",
-          "Idempotent POST",
-          "Replacement of one API pod",
-          "Existing session and project remain readable"
-        ],
-        "api_pods_before": [
-          "0d03ad7f-b26b-408a-b8d0-d9c297deb859",
-          "e1abb109-0da3-4ab9-a5e2-78a2f7af9203"
-        ],
-        "api_pods_after": [
-          "aba6de72-ca20-4ce1-8296-b78fd817459c",
-          "e1abb109-0da3-4ab9-a5e2-78a2f7af9203"
-        ],
-        "scope": "An independent synthetic account and project are retained in the course database for demonstration. Credentials and cookies are omitted."
-      },
-      "path": "../course/evidence/kubernetes-application.json"
+      "path": "../course/evidence/shared-storage-acceptance.json",
+      "historical": true
     },
     {
       "id": "registry",
-      "title": "TLS Registry и GitVerse",
+      "title": "Registry и GitVerse",
       "group": "delivery",
-      "summary": "VM1 публикует, независимая VM2 получает и исполняет тот же digest",
+      "summary": "Отдельный сценарий: push с VM1 и pull/run того же digest на VM2",
       "data": {
         "checked_at": "2026-10-09T08:36:15.182Z",
         "revision": "d35fb796e6aeb1784b8f9c71d4fc26aee510f02a",
@@ -1129,1315 +1498,117 @@ window.MESH_DOCS = {
         ],
         "scope": "Own Registry uses verified TLS and authentication; GitVerse publication originates on VM1; VM2 pulls and executes both artifacts."
       },
-      "path": "../course/evidence/registry.json"
+      "path": "../course/evidence/registry.json",
+      "historical": true
     },
     {
-      "id": "ansible-local",
-      "title": "Идемпотентность конфигурации",
-      "group": "delivery",
-      "summary": "Применение роли внутри Ubuntu, повторный changed=0 и отрицательные проверки",
-      "data": {
-        "checked_at": "2026-10-09T08:15:19.634Z",
-        "revision": "9f896632f01031fece450120805d4a2a01843814",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "QEMU Ubuntu VM1; Ansible executed inside the guest with ansible_connection=local",
-        "checks": [
-          {
-            "name": "docker-first",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "docker-second",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "lessons-first",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "lessons-second",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "tags-loops",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "skip-loops",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "tags-none",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "extra-vars",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "mode-permissions",
-            "status": "passed",
-            "local_connection": true
-          },
-          {
-            "name": "invalid-parameter",
-            "status": "passed",
-            "local_connection": true
-          }
-        ],
-        "scope": "Docker role, idempotence, variables, conditions, loops, tags and expected invalid-input rejection."
-      },
-      "path": "../course/evidence/ansible-local.json"
-    },
-    {
-      "id": "github",
-      "title": "GitHub Actions",
-      "group": "delivery",
-      "summary": "Статусы отдельных jobs и полного workflow с точной ревизией; неполный прогон не считается поставкой",
-      "data": {
-        "checked_at": "2026-11-30T14:28:08.604959+00:00",
-        "repository": {
-          "url": "https://github.com/Ingaleee/itmo-build-deploy",
-          "private": true,
-          "default_branch": "main"
-        },
-        "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
-        "pull_requests": [
-          {
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/pull/1",
-            "state": "closed",
-            "merged": true,
-            "merged_at": "2026-10-09T07:19:19Z",
-            "base": "develop",
-            "head": "feature/course-labs",
-            "revision": "2bddd8774ef85eb5f67673cbe765ccf250689185"
-          },
-          {
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/pull/2",
-            "state": "closed",
-            "merged": true,
-            "merged_at": "2026-10-09T09:44:18Z",
-            "base": "main",
-            "head": "develop",
-            "revision": "34c7d1e9cdcd081362e96acbfc5e58078fe1a9bd"
-          }
-        ],
-        "runs": [
-          {
-            "id": 46434656456,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "revision": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456"
-          },
-          {
-            "id": 37924486679,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "success",
-            "revision": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37924486679"
-          },
-          {
-            "id": 37920702328,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "success",
-            "revision": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37920702328"
-          },
-          {
-            "id": 37917026423,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "failure",
-            "revision": "b517ac3418eb1c05ea30510e49d19ef3cb01178f",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37917026423"
-          },
-          {
-            "id": 37915248638,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "revision": "81871cda8ca816193d99fecb39c057f965efbe19",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37915248638"
-          },
-          {
-            "id": 37913196182,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "revision": "34994f10b9cbe3b81f20e4e1842f915150c8cf0e",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37913196182"
-          },
-          {
-            "id": 37908421916,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "revision": "5ee259e792cbd160368f82051d1566a45dc32726",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37908421916"
-          },
-          {
-            "id": 37907636506,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "revision": "9808e7cbd594cd55228a4517b2d64e7d14e3ffd6",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37907636506"
-          },
-          {
-            "id": 37905964281,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "revision": "d35fb796e6aeb1784b8f9c71d4fc26aee510f02a",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37905964281"
-          },
-          {
-            "id": 37901861296,
-            "name": "ITMO laboratory verification",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "revision": "9f896632f01031fece450120805d4a2a01843814",
-            "url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/37901861296"
-          }
-        ],
-        "check_annotations": [
-          {
-            "name": "backend",
-            "conclusion": "success",
-            "messages": []
-          },
-          {
-            "name": "ansible",
-            "conclusion": "success",
-            "messages": []
-          },
-          {
-            "name": "lint",
-            "conclusion": "success",
-            "messages": []
-          },
-          {
-            "name": "images",
-            "conclusion": "cancelled",
-            "messages": [
-              "The run was canceled forcefully by @Ingaleee."
-            ]
-          }
-        ],
-        "jobs": [
-          {
-            "name": "images",
-            "status": "completed",
-            "conclusion": "cancelled",
-            "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915361648",
-            "runner_name": "itmo-build-deploy-jit-1796048503"
-          },
-          {
-            "name": "lint",
-            "status": "completed",
-            "conclusion": "success",
-            "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915361983",
-            "runner_name": "itmo-build-deploy-jit-1796047424"
-          },
-          {
-            "name": "ansible",
-            "status": "completed",
-            "conclusion": "success",
-            "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915364011",
-            "runner_name": "itmo-build-deploy-jit-1796047874"
-          },
-          {
-            "name": "backend",
-            "status": "completed",
-            "conclusion": "success",
-            "html_url": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/46434656456/job/141915465984",
-            "runner_name": "itmo-build-deploy-jit-1796047519"
-          }
-        ],
-        "scope": "Actual GitHub repository visibility, merged PRs, revisions, latest jobs and run conclusions. Only success establishes a completed CI stage; cancelled or pending runs do not.",
-        "status": "blocked",
-        "blocked_reason": "На 86f0fc4 завершились lint, backend и Ansible syntax. Images прерван вместе с WSL после заполнения Windows-диска; workflow отменён. Новые образы и deploy этим прогоном не подтверждены."
-      },
-      "path": "../course/evidence/github.json"
-    },
-    {
-      "id": "gitlab",
-      "title": "GitLab CI и Registry",
-      "group": "delivery",
-      "summary": "Проверки и Registry в отдельном private проекте; исторический k3d deploy имеет свою ревизию",
-      "data": {
-        "checked_at": "2026-11-30T19:05:05.186379+00:00",
-        "project_url": "https://gitlab.com/Ingaleee/itmo-build-deploy",
-        "visibility": "private",
-        "default_branch": "main",
-        "pipelines": [
-          {
-            "id": 3132870956,
-            "sha": "86f0fc44d688759862877b3f167d1fb1e9b76cb0",
-            "ref": "main",
-            "status": "failed",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/3132870956"
-          },
-          {
-            "id": 2950280373,
-            "sha": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
-            "ref": "main",
-            "status": "skipped",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2950280373"
-          },
-          {
-            "id": 2930466357,
-            "sha": "646469d434f18922f079a59ed3b21bd703f769b0",
-            "ref": "main",
-            "status": "skipped",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930466357"
-          },
-          {
-            "id": 2930300325,
-            "sha": "b4060f2c059f47894aeaf1c8abf659b51daac1ae",
-            "ref": "main",
-            "status": "success",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930300325"
-          },
-          {
-            "id": 2930185105,
-            "sha": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
-            "ref": "main",
-            "status": "success",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930185105"
-          },
-          {
-            "id": 2930174006,
-            "sha": "ccbf3f1e984f778537fa29e2d0cc5fdd14e30dc8",
-            "ref": "main",
-            "status": "failed",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/2930174006"
-          }
-        ],
-        "jobs": [
-          {
-            "id": 18490912018,
-            "name": "images",
-            "status": "skipped",
-            "stage": "build",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912018"
-          },
-          {
-            "id": 18490912017,
-            "name": "ansible",
-            "status": "skipped",
-            "stage": "test",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912017"
-          },
-          {
-            "id": 18490912016,
-            "name": "backend",
-            "status": "skipped",
-            "stage": "test",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912016"
-          },
-          {
-            "id": 18490912015,
-            "name": "verify",
-            "status": "failed",
-            "stage": "verify",
-            "web_url": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/jobs/18490912015"
-          }
-        ],
-        "scope": "Actual private GitLab project, pipeline and jobs. Success only establishes completed stages.",
-        "status": "blocked",
-        "blocked_reason": "Последняя job verify не запускалась: GitLab сообщил stuck_pending_no_matching_runners, started_at отсутствует. Проектный runner приостановлен до восстановления локальных ресурсов. Исторические успешные pipeline относятся к своим ревизиям.",
-        "latest_failure": {
-          "job_id": 18490912015,
-          "failure_reason": "stuck_pending_no_matching_runners",
-          "started_at": null,
-          "finished_at": "2026-11-30T16:03:34.383Z",
-          "runner_id": null,
-          "course_runner_paused": true
-        }
-      },
-      "path": "../course/evidence/gitlab.json"
-    },
-    {
-      "id": "kubernetes-two-vm",
-      "title": "Независимые машины и сеть",
-      "group": "cluster",
-      "summary": "Два Ready узла, разные guest identities, межузловой HTTP, Service DNS и NodePort",
-      "data": {
-        "checked_at": "2026-10-28T09:42:11.091Z",
-        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "assignment_date": "2026-10-15",
-        "version": "v1.35.5+k3s1",
-        "environment": "Two full Ubuntu QEMU/TCG guests with distinct kernels",
-        "namespace": "itmo-build-deploy-two-vm",
-        "nodes": [
-          {
-            "name": "itmo-build-deploy-vm1",
-            "internal_ip": "172.29.240.11",
-            "ready": true,
-            "role": "control-plane",
-            "hostname": "itmo-build-deploy-vm1",
-            "kernel": "6.8.0-147-generic",
-            "os": "Ubuntu 24.04.5 LTS",
-            "virtualization": "qemu",
-            "service": "active",
-            "boot_id": "4fcf1fc1-9975-47e6-9ba4-734b41ed6e96",
-            "machine_id": "e12874be08df46fd905112d293db3b28",
-            "dmi_uuid": "b46b2540-82fd-4c4d-954b-000000000011",
-            "kubelet_version": "v1.35.5+k3s1",
-            "container_runtime": "containerd://2.2.3-k3s1"
-          },
-          {
-            "name": "itmo-build-deploy-vm2",
-            "internal_ip": "172.29.240.12",
-            "ready": true,
-            "role": "worker",
-            "hostname": "itmo-build-deploy-vm2",
-            "kernel": "6.8.0-147-generic",
-            "os": "Ubuntu 24.04.5 LTS",
-            "virtualization": "qemu",
-            "service": "active",
-            "boot_id": "83492f51-ecb1-44f1-b59e-7d38f94567bb",
-            "machine_id": "f9ec5cc9997649729ff4abf57021946b",
-            "dmi_uuid": "b46b2540-82fd-4c4d-954b-000000000012",
-            "kubelet_version": "v1.35.5+k3s1",
-            "container_runtime": "containerd://2.2.3-k3s1"
-          }
-        ],
-        "checks": [
-          {
-            "source_node": "itmo-build-deploy-vm2",
-            "target_node": "itmo-build-deploy-vm1",
-            "source_pod": "network-probe-46hl7",
-            "target_pod": "network-probe-xpfkr",
-            "target_pod_ip": "10.42.0.19",
-            "cross_node_http": true,
-            "service_dns_http": true
-          },
-          {
-            "source_node": "itmo-build-deploy-vm1",
-            "target_node": "itmo-build-deploy-vm2",
-            "source_pod": "network-probe-xpfkr",
-            "target_pod": "network-probe-46hl7",
-            "target_pod_ip": "10.42.2.15",
-            "cross_node_http": true,
-            "service_dns_http": true
-          }
-        ],
-        "host_nodeport_http": 200,
-        "runtime_verified": true,
-        "sources": [
-          "https://github.com/k3s-io/k3s/releases/tag/v1.35.5%2Bk3s1",
-          "https://docs.k3s.io/quick-start",
-          "https://docs.k3s.io/installation/requirements"
-        ],
-        "scope": "Installation, two Ready nodes, distinct guest/boot identities, cross-node pod HTTP, Kubernetes Service DNS and host NodePort. Full MESH deployment on this two-VM cluster is not established by these checks."
-      },
-      "path": "../course/evidence/kubernetes-two-vm.json"
-    },
-    {
-      "id": "kubernetes-practice-images",
-      "title": "Происхождение образов",
-      "group": "cluster",
-      "summary": "Полнота слоёв и unpacked snapshots для закреплённых digest",
-      "data": {
-        "checked_at": "2026-10-28T09:27:31.039Z",
-        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "guests": [
-          {
-            "vm": "vm1",
-            "images": [
-              {
-                "key": "dashboard",
-                "ref": "docker.io/kubernetesui/dashboard@sha256:ca93706ef4e400542202d620b8094a7e4e568ca9b1869c71b053cdf8b5dc3029",
-                "content_complete": true,
-                "unpacked": true
-              },
-              {
-                "key": "scraper",
-                "ref": "docker.io/kubernetesui/metrics-scraper@sha256:43227e8286fd379ee0415a5e2156a9439c4056807e3caa38e1dd413b0644807a",
-                "content_complete": true,
-                "unpacked": true
-              },
-              {
-                "key": "nginx",
-                "ref": "docker.io/library/nginx@sha256:09ab424a8c788f8d0fe3a64429f6d19dfa526885c8609b748d0943a75dcb9f8c",
-                "content_complete": true,
-                "unpacked": true
-              }
-            ]
-          },
-          {
-            "vm": "vm2",
-            "images": [
-              {
-                "key": "nginx",
-                "ref": "docker.io/library/nginx@sha256:09ab424a8c788f8d0fe3a64429f6d19dfa526885c8609b748d0943a75dcb9f8c",
-                "content_complete": true,
-                "unpacked": true
-              }
-            ]
-          }
-        ],
-        "scope": "Pinned public image content, canonical references and unpacked snapshots verified with ctr images check --quiet. This does not establish workload readiness or browser login."
-      },
-      "path": "../course/evidence/kubernetes-practice-images.json"
-    },
-    {
-      "id": "kubernetes-node-metrics",
-      "title": "Метрики обеих Ubuntu ВМ",
-      "group": "cluster",
-      "summary": "Свежие CPU/RAM samples; гостевые метрики, а не физическая Windows",
-      "data": {
-        "checked_at": "2026-10-28T09:27:33.894Z",
-        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Two Ubuntu QEMU/TCG guests",
-        "resolution_seconds": 60,
-        "kubelet_timeout_seconds": 30,
-        "probe_timeout_seconds": 10,
-        "startup_window_seconds": 600,
-        "tls_key_agreement": "Classical TLS via GODEBUG=tlsmlkem=0; CA validation retained",
-        "nodes": [
-          {
-            "name": "itmo-build-deploy-vm1",
-            "timestamp": "2026-10-28T09:27:15Z",
-            "usage": {
-              "cpu": "4439325224n",
-              "memory": "1432268Ki"
-            }
-          },
-          {
-            "name": "itmo-build-deploy-vm2",
-            "timestamp": "2026-10-28T09:27:25Z",
-            "usage": {
-              "cpu": "1993785198n",
-              "memory": "555116Ki"
-            }
-          }
-        ],
-        "scope": "Metrics API returns fresh CPU and memory samples for both guest nodes; these are guest metrics, not physical Windows CPU/RAM."
-      },
-      "path": "../course/evidence/kubernetes-node-metrics.json"
-    },
-    {
-      "id": "kubernetes-dashboard",
-      "title": "Dashboard и metrics-scraper",
-      "group": "cluster",
-      "summary": "Готовность workloads и краткоживущий токен; браузер проверяется отдельно",
-      "data": {
-        "checked_at": "2026-10-28T09:27:54.411Z",
-        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "assignment_date": "2026-10-22",
-        "environment": "Two independent Ubuntu QEMU guests / K3s",
-        "namespace": "itmo-build-deploy-dashboard",
-        "version": "v2.7.0",
-        "ready_pods": [
-          {
-            "name": "dashboard-metrics-scraper-6dc4c8888d-x8xgh",
-            "node": "itmo-build-deploy-vm1",
-            "ready": true
-          },
-          {
-            "name": "kubernetes-dashboard-7788d678c8-qj2kf",
-            "node": "itmo-build-deploy-vm1",
-            "ready": true
-          }
-        ],
-        "token_created": true,
-        "token_duration": "1h",
-        "token_file_ignored": true,
-        "human_access": "Read-only viewer; Secrets read and workload mutation explicitly denied",
-        "access_checks": [
-          {
-            "verb": "list",
-            "resource": "nodes",
-            "allowed": true
-          },
-          {
-            "verb": "list",
-            "resource": "replicasets.apps",
-            "allowed": true
-          },
-          {
-            "verb": "get",
-            "resource": "secrets",
-            "allowed": false
-          },
-          {
-            "verb": "create",
-            "resource": "deployments.apps",
-            "allowed": false
-          }
-        ],
-        "former_admin_sample_revoked": true,
-        "metrics_api_available": true,
-        "scope": "Dashboard and scraper workloads are Ready; the viewer token is read-only, with Secrets access and deployment creation denied. Browser login and UI resource display require the separate UI check."
-      },
-      "path": "../course/evidence/kubernetes-dashboard.json"
-    },
-    {
-      "id": "kubernetes-dashboard-ui",
-      "title": "Вход и данные в Dashboard",
-      "group": "cluster",
-      "summary": "Реальный вход в отдельном браузере, два узла и nginx ReplicaSet",
-      "data": null,
-      "path": "../course/evidence/kubernetes-dashboard-ui.json"
-    },
-    {
-      "id": "kubernetes-replicaset",
-      "title": "Восстановление и масштабирование",
-      "group": "cluster",
-      "summary": "Три Ready → удаление → новый UID → пять Ready и HTTP каждой реплики",
-      "data": {
-        "checked_at": "2026-10-28T09:38:49.640Z",
-        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "assignment_date": "2026-10-22",
-        "namespace": "itmo-build-deploy-replicaset",
-        "environment": "Two independent Ubuntu QEMU guests / K3s",
-        "initial": {
-          "replicas": 3,
-          "replicaset_uid": "018085b9-a636-46e3-a02e-85ab7bb485c6",
-          "pods": [
-            {
-              "name": "nginx-replicaset-8r7t2",
-              "uid": "e8db8f89-c6db-4731-ab18-eb7cf0577c99",
-              "node": "itmo-build-deploy-vm2",
-              "ip": "10.42.2.19",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-rs5hq",
-              "uid": "57dacff8-de59-48eb-854f-2857fc3ae097",
-              "node": "itmo-build-deploy-vm1",
-              "ip": "10.42.0.22",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-wzpgw",
-              "uid": "a940c2f3-64b3-4b6d-8be7-28e270010252",
-              "node": "itmo-build-deploy-vm1",
-              "ip": "10.42.0.18",
-              "ready": true
-            }
-          ]
-        },
-        "preparation_rebalanced": true,
-        "deleted": {
-          "name": "nginx-replicaset-8r7t2",
-          "uid": "e8db8f89-c6db-4731-ab18-eb7cf0577c99",
-          "node": "itmo-build-deploy-vm2",
-          "ip": "10.42.2.19",
-          "ready": true
-        },
-        "recovered": {
-          "replicas": 3,
-          "replicaset_uid": "018085b9-a636-46e3-a02e-85ab7bb485c6",
-          "pods": [
-            {
-              "name": "nginx-replicaset-rs5hq",
-              "uid": "57dacff8-de59-48eb-854f-2857fc3ae097",
-              "node": "itmo-build-deploy-vm1",
-              "ip": "10.42.0.22",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-vhgtn",
-              "uid": "75756f68-1577-4a38-87ee-a49604c48544",
-              "node": "itmo-build-deploy-vm2",
-              "ip": "10.42.2.20",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-wzpgw",
-              "uid": "a940c2f3-64b3-4b6d-8be7-28e270010252",
-              "node": "itmo-build-deploy-vm1",
-              "ip": "10.42.0.18",
-              "ready": true
-            }
-          ]
-        },
-        "replacement": {
-          "name": "nginx-replicaset-vhgtn",
-          "uid": "75756f68-1577-4a38-87ee-a49604c48544",
-          "node": "itmo-build-deploy-vm2",
-          "ip": "10.42.2.20",
-          "ready": true
-        },
-        "scaled": {
-          "replicas": 5,
-          "replicaset_uid": "018085b9-a636-46e3-a02e-85ab7bb485c6",
-          "pods": [
-            {
-              "name": "nginx-replicaset-6wkvs",
-              "uid": "ad02cbbc-3f3a-4d5e-92e1-7f028a5acc75",
-              "node": "itmo-build-deploy-vm2",
-              "ip": "10.42.2.21",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-c2xxj",
-              "uid": "e91a5955-2096-4a35-a18a-54cfffb6c37f",
-              "node": "itmo-build-deploy-vm2",
-              "ip": "10.42.2.22",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-rs5hq",
-              "uid": "57dacff8-de59-48eb-854f-2857fc3ae097",
-              "node": "itmo-build-deploy-vm1",
-              "ip": "10.42.0.22",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-vhgtn",
-              "uid": "75756f68-1577-4a38-87ee-a49604c48544",
-              "node": "itmo-build-deploy-vm2",
-              "ip": "10.42.2.20",
-              "ready": true
-            },
-            {
-              "name": "nginx-replicaset-wzpgw",
-              "uid": "a940c2f3-64b3-4b6d-8be7-28e270010252",
-              "node": "itmo-build-deploy-vm1",
-              "ip": "10.42.0.18",
-              "ready": true
-            }
-          ]
-        },
-        "http": [
-          {
-            "pod": "nginx-replicaset-6wkvs",
-            "http_responded": true
-          },
-          {
-            "pod": "nginx-replicaset-c2xxj",
-            "http_responded": true
-          },
-          {
-            "pod": "nginx-replicaset-rs5hq",
-            "http_responded": true
-          },
-          {
-            "pod": "nginx-replicaset-vhgtn",
-            "http_responded": true
-          },
-          {
-            "pod": "nginx-replicaset-wzpgw",
-            "http_responded": true
-          }
-        ],
-        "source": "ReplicaSet (Практика).docx and nginx-replicaset.yaml supplied 2026-10-22",
-        "scope": "Actual 3 Ready nginx replicas, deletion and recovery with a new pod UID, scaling to 5 Ready replicas across two nodes, and HTTP from all five pods. Five replicas remain for demonstration."
-      },
-      "path": "../course/evidence/kubernetes-replicaset.json"
-    },
-    {
-      "id": "kubernetes-observability-acceptance",
-      "title": "Контролируемый отказ API",
+      "id": "database-restore",
+      "title": "Логическое восстановление БД",
       "group": "reliability",
-      "summary": "Targets UP, firing/active alert и восстановление; окружение k3d",
+      "summary": "Dump восстановлен в отдельную временную БД; схема, данные и очистка сверены",
       "data": {
-        "checked_at": "2026-10-09T09:06:21.788Z",
-        "revision": "5ee259e792cbd160368f82051d1566a45dc32726",
+        "checked_at": "2026-10-28T08:56:39.030Z",
+        "revision": "1e48ae623f32b1a18f2a4e57b83e3b4a09e69941",
         "worktree_dirty": true,
         "platform": "win32",
         "node": "v22.17.0",
-        "environment": "Isolated coursework Kubernetes namespace",
-        "targets": [
-          {
-            "job": "course-api",
-            "health": "up"
-          }
-        ],
-        "metrics": [
-          {
-            "expression": "up{job=\"course-api\"}",
-            "samples": 1
-          },
-          {
-            "expression": "mesh_outbox_pending",
-            "samples": 1
-          },
-          {
-            "expression": "mesh_outbox_oldest_seconds",
-            "samples": 1
-          },
-          {
-            "expression": "up{job=\"course-node\"}",
-            "samples": 1
-          },
-          {
-            "expression": "node_memory_MemAvailable_bytes",
-            "samples": 1
-          },
-          {
-            "expression": "node_cpu_seconds_total",
-            "samples": 176
-          }
-        ],
-        "dashboard": {
-          "uid": "itmo-build-deploy",
-          "panels": 6
-        },
-        "log_probe": {
-          "marker": "9287cdb0-b25b-4894-8324-481e4d710580",
-          "matching_records": 5
-        },
-        "alert": {
-          "tested": true,
-          "name": "CourseBackendUnavailable",
-          "prometheus": "firing",
-          "alertmanager": "active",
-          "api_restored": true
-        },
-        "scope": "Live scrape, finite metric samples, provisioned dashboard and LogQL probe. Alert completion is recorded only when tested."
+        "environment": "Own Docker Compose PostgreSQL; application writers stopped",
+        "project": "itmo-build-deploy-course",
+        "source_database": "mesh_development",
+        "restored_to_separate_database": true,
+        "archive_sha256": "e3c028c978fa45b5c067db9d77ed1b4b398710b8b49ecda68b18007d9d3b5c60",
+        "archive_bytes": 164409,
+        "dump_seconds": 1.274,
+        "restore_seconds": 4.288,
+        "schema_migrations_match": true,
+        "public_tables_match": true,
+        "project_row_count_match": true,
+        "unique_probe_restored": true,
+        "backup_file_ignored": true,
+        "scope": "A full logical copy of the application database was restored into a new isolated database; migrations, table set, project count and a unique marker matched. The source database was not replaced. Queue, private-file volume, off-host retention, disk disaster recovery and a system-wide RTO/RPO are not established.",
+        "temporary_database_removed": true,
+        "source_probe_removed": true
       },
-      "path": "../course/evidence/kubernetes-observability-acceptance.json"
-    },
-    {
-      "id": "kubernetes-logs",
-      "title": "Доставка и поиск логов",
-      "group": "reliability",
-      "summary": "Уникальный marker найден в Loki, данные только выделенного namespace",
-      "data": {
-        "checked_at": "2026-10-09T10:06:23.100Z",
-        "revision": "81871cda8ca816193d99fecb39c057f965efbe19",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Isolated coursework namespace",
-        "accepted_records": 144,
-        "skipped_records": 0,
-        "services": [
-          "api",
-          "web",
-          "worker",
-          "dispatcher",
-          "gateway",
-          "db"
-        ],
-        "scope": "Timestamped stdout/stderr records accepted by Loki. LogQL and alert verification are separate checks."
-      },
-      "path": "../course/evidence/kubernetes-logs.json"
-    },
-    {
-      "id": "terraform-lifecycle",
-      "title": "Жизненный цикл инфраструктуры",
-      "group": "delivery",
-      "summary": "Apply, повторный plan без изменений и destroy отдельного пустого namespace",
-      "data": {
-        "checked_at": "2026-10-09T09:28:42.643Z",
-        "revision": "795b750bf77f5acdb62b5df0eed925bfaf29a029",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "namespace": "itmo-build-deploy-iac-probe-1791538103480",
-        "environment": "An independently generated empty namespace inside only the course k3d cluster",
-        "apply_summary": "Apply complete! Resources: 3 added, 0 changed, 0 destroyed.\u001b[0m",
-        "second_plan_exitcode": 0,
-        "destroy_summary": "Destroy complete! Resources: 3 destroyed.\u001b[0m",
-        "deleted": true,
-        "scope": "Creation, no-change plan and deletion of three probe resources. The application namespace and its data were preserved."
-      },
-      "path": "../course/evidence/terraform-lifecycle.json"
-    },
-    {
-      "id": "terraform-cloud-validation",
-      "title": "Конфигурация облачной ВМ",
-      "group": "delivery",
-      "summary": "Init/validate без создания облачных ресурсов",
-      "data": {
-        "checked_at": "2026-10-09T09:46:45.401Z",
-        "revision": "34994f10b9cbe3b81f20e4e1842f915150c8cf0e",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Local Windows Terraform; disabled cloud module",
-        "provider": "yandex-cloud/yandex 0.238.0",
-        "platform_lock": [
-          "windows_amd64",
-          "linux_amd64"
-        ],
-        "init": "completed using the documented Yandex mirror",
-        "validate": "passed",
-        "cloud_resources_created": false,
-        "scope": "Configuration/schema validation only. Cloud plan, apply, SSH and destroy were not executed."
-      },
-      "path": "../course/evidence/terraform-cloud-validation.json"
-    },
-    {
-      "id": "terraform-two-vm",
-      "title": "Окружение двух ВМ через Terraform",
-      "group": "delivery",
-      "summary": "Создание сети и двух launchers с сохранением дисков, повторный plan без изменений",
-      "data": {
-        "checked_at": "2026-11-30T22:45:40.303Z",
-        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Terraform network and two stopped QEMU launchers; guest boot checked separately",
-        "guests": {
-          "vm1": {
-            "hostname": "itmo-build-deploy-vm1",
-            "id": "670b5683cb7033c229625a62f9b2ecd75ca14016d8d8e7230e3424a298bd779d",
-            "memory_mib": 2048
-          },
-          "vm2": {
-            "hostname": "itmo-build-deploy-vm2",
-            "id": "8a96a5257def244b0088ac6cbb1cac3a3ddf36220eafdd4368ff63b5bdff4a8e",
-            "memory_mib": 2048
-          }
-        },
-        "migrated_stopped_launchers": [],
-        "second_plan_exitcode": 0,
-        "scope": "Terraform creates the network and both launchers; persistent guest disks are external and preserved. Guest boot, Kubernetes and application acceptance are separate checks. No cloud resources or charges.",
-        "persistent_guest_disk_stats_preserved": true,
-        "launcher_memory_limit_mib_each": 2496,
-        "guest_memory_mib_each": 2048,
-        "translation_cache_mib_each": 256
-      },
-      "path": "../course/evidence/terraform-two-vm.json"
-    },
-    {
-      "id": "ansible-storage",
-      "title": "Общее хранилище двух узлов",
-      "group": "delivery",
-      "summary": "Применение NFS-конфигурации и повторная идемпотентная настройка",
-      "data": {
-        "checked_at": "2026-11-30T22:40:08.710Z",
-        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Two dedicated Ubuntu guests; ephemeral Ansible control container",
-        "results": [
-          {
-            "pass": 1,
-            "failed": 0,
-            "idempotent": false
-          },
-          {
-            "pass": 2,
-            "failed": 0,
-            "idempotent": true
-          }
-        ],
-        "scope": "NFS client on both guests, dedicated root-squashed export on VM1 for the two guest IPs, repeat apply changed=0. Cross-node mounted-file persistence is checked by application acceptance."
-      },
-      "path": "../course/evidence/ansible-storage.json"
-    },
-    {
-      "id": "kubernetes-two-vm-application",
-      "title": "MESH на двух машинах",
-      "group": "cluster",
-      "summary": "HTTP-версия сборки, две API replica на разных узлах, сохранность проекта и общего файла",
-      "data": null,
-      "path": "../course/evidence/kubernetes-two-vm-application.json"
-    },
-    {
-      "id": "kubernetes-two-vm-observability-acceptance",
-      "title": "Наблюдаемость двух машин",
-      "group": "cluster",
-      "summary": "CPU, RAM и диск каждого узла, состояние Kubernetes, логи, алерт и восстановление",
-      "data": null,
-      "path": "../course/evidence/kubernetes-two-vm-observability-acceptance.json"
-    },
-    {
-      "id": "static",
-      "title": "Проверки исходников",
-      "group": "delivery",
-      "summary": "Контракт, TypeScript, regression tests, Helm, actionlint и Terraform validate",
-      "data": {
-        "checked_at": "2026-11-30T22:48:34.128Z",
-        "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
-        "worktree_dirty": true,
-        "platform": "win32",
-        "node": "v22.17.0",
-        "environment": "Native file and unit checks; no infrastructure execution",
-        "checks": [
-          {
-            "name": "YAML/JSON syntax, Compose isolation and CI dependency gates",
-            "status": "passed",
-            "yaml_files": 27
-          },
-          {
-            "name": "Node syntax scripts\\course\\accept-compact-queue.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\accept-compose.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\accept-kubernetes.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\accept-observability.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\accept-registry.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\accept-shared-storage.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\ansible-local.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\ansible-storage.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\ansible.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\audit-delivery.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\backend-check.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\backup-restore.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\build-docs.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\capture-dashboard.cjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\check-docs.cjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\check.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\ci-engine.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\ci-engine.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\cleanup-ci.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\cleanup-ci.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\cluster-edge.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\cluster-metrics.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\cluster-metrics.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\cluster-profile.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\cluster-profile.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\collect-logs.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\common.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\config-validation.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\config-validation.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\connect-vm-git.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\gateway-dependency.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\gitverse.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\install-gitlab-runner.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\kubernetes-observability.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\kubernetes-oct22.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\kubernetes.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\log-forwarder.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\log-forwarder.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\metrics-tcg.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\prepare-deploy-job.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\prepare-observability.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\prepare-oct22-guests.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\prepare-vms.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\prepare.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\resource-guard.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\resource-guard.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\save-ci-evidence.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\serve-docs.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\start-gitlab-runner.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\start-vm-runner.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\start-wsl-runner.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\terraform-provider.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\terraform-two-vm.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\trust-native-registry.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\two-vm-acceptance.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\two-vm-acceptance.test.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\two-vm-kubernetes.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\two-vm-launcher.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\verify.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\vm-access.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Node syntax scripts\\course\\write-release.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "check-contract.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "check-boundaries.mjs",
-            "status": "passed"
-          },
-          {
-            "name": "Release and course regression tests",
-            "status": "passed"
-          },
-          {
-            "name": "TypeScript web",
-            "status": "passed"
-          },
-          {
-            "name": "TypeScript partner",
-            "status": "passed"
-          },
-          {
-            "name": "Git diff whitespace",
-            "status": "passed"
-          },
-          {
-            "name": "Helm lint (synthetic digests)",
-            "status": "passed"
-          },
-          {
-            "name": "Helm render (synthetic digests)",
-            "status": "passed"
-          },
-          {
-            "name": "Helm two-node profile",
-            "status": "passed"
-          },
-          {
-            "name": "Rendered Kubernetes probes, digest refs, Secrets and HTTPS routing",
-            "status": "passed"
-          },
-          {
-            "name": "GitHub workflows actionlint",
-            "status": "passed"
-          },
-          {
-            "name": "Terraform QEMU configuration validate",
-            "status": "passed"
-          },
-          {
-            "name": "Terraform two-node configuration validate",
-            "status": "passed"
-          },
-          {
-            "name": "Terraform two-node positive and negative plans",
-            "status": "passed"
-          },
-          {
-            "name": "Shell syntax infra/course/vm-entrypoint.sh",
-            "status": "passed"
-          },
-          {
-            "name": "Shell syntax scripts/course/registry-certificates.sh",
-            "status": "passed"
-          },
-          {
-            "name": "Shell syntax scripts/course/setup-rootless-ci.sh",
-            "status": "passed"
-          },
-          {
-            "name": "Private course credentials excluded from publishable files",
-            "status": "passed"
-          }
-        ],
-        "skipped": [],
-        "scope": "No Docker, Ubuntu guest, Ansible apply, live Kubernetes, scrape, log ingestion or remote CI success is established."
-      },
-      "path": "../course/evidence/static.json"
+      "path": "../course/evidence/database-restore.json",
+      "historical": true
     }
   ],
   "screenshots": [
     {
-      "file": "kubernetes-project.png",
-      "title": "Пользовательский результат",
-      "caption": "MESH через HTTPS в одноузловом k3d. Проект сохранён и доступен после замены API pod.",
-      "path": "../course/screenshots/kubernetes-project.png"
+      "path": "../screenshots/home-redesign/first-screen-desktop.png",
+      "title": "Каталог проектов",
+      "caption": "Продуктовый интерфейс исходного приложения. Сохранённый экран, отдельно от инфраструктурной приёмки 0.2.3."
     },
     {
-      "file": "grafana-dashboard.png",
-      "title": "Метрики и логи",
-      "caption": "Grafana для окружения приложения. Работоспособность алерта и Loki подтверждена отдельными сценариями отказа и marker.",
-      "path": "../course/screenshots/grafana-dashboard.png"
+      "path": "../screenshots/project-redesign/first-screen-desktop.png",
+      "title": "Бриф и проект",
+      "caption": "Карточка проекта и условия задачи. Сохранённый продуктовый экран исходного приложения."
     },
     {
-      "file": "gitlab-success.png",
-      "title": "Поставка через CI",
-      "caption": "GitLab pipeline на ревизии, указанной в evidence: проверки, сборка образов и deploy.",
-      "path": "../course/screenshots/gitlab-success.png"
+      "path": "../screenshots/proposal-redesign/proposal-desktop.png",
+      "title": "Предложение автора",
+      "caption": "Подход, условия и материалы предложения. Сохранённый продуктовый экран."
+    },
+    {
+      "path": "../screenshots/workspace-redesign/workspace-desktop.png",
+      "title": "Рабочее пространство",
+      "caption": "Версии результата, приватные материалы, отзывы и зафиксированные условия. Сохранённый продуктовый экран."
+    },
+    {
+      "path": "../course/screenshots/kubernetes-project.png",
+      "title": "MESH через Kubernetes HTTPS",
+      "caption": "Ранее принятая одноузловая поставка k3d. Двухмашинная приёмка 0.2.3 хранится в протоколах выпуска."
+    },
+    {
+      "path": "../course/screenshots/grafana-dashboard.png",
+      "title": "Grafana: метрики и логи",
+      "caption": "Ранее сохранённое наблюдение приложения; результаты двухмашинного контура приведены отдельно."
+    },
+    {
+      "path": "../course/screenshots/gitlab-success.png",
+      "title": "GitLab pipeline",
+      "caption": "Исторический pipeline. Текущие GitHub и GitLab прогоны 0.2.3 доступны по ссылкам принятого выпуска."
+    },
+    {
+      "path": "../course/screenshots/docker-kvm-two-vm-running-2026-12-04.jpg",
+      "title": "Два KVM launcher",
+      "caption": "Docker Desktop с двумя запущенными Ubuntu-гостями. Идентичности проверены по SSH и Kubernetes API."
+    },
+    {
+      "path": "../course/screenshots/docker-wsl-isolation-2026-12-03.png",
+      "title": "Изоляция сборочной Ubuntu",
+      "caption": "Отдельный WSL-профиль CI. Rootless Docker проверяется по engine ID и data-root."
+    },
+    {
+      "path": "../course/screenshots/gitlab-registry-access-2026-12-03.jpg",
+      "title": "Доступ к приватному Registry",
+      "caption": "Сохранённая настройка доступа. Значения токенов не входят в документацию."
+    },
+    {
+      "path": "../course/screenshots/two-vm-cpu-2026-12-04.jpg",
+      "title": "CPU обоих узлов",
+      "caption": "Серии CPU с node labels VM1 и VM2. Сохранённое наблюдение двухмашинного стенда."
+    },
+    {
+      "path": "../course/screenshots/two-vm-memory-2026-12-04.jpg",
+      "title": "Память обоих узлов",
+      "caption": "Память каждого Ubuntu-гостя, отдельно от физической памяти Windows."
+    },
+    {
+      "path": "../course/screenshots/two-vm-root-disk-2026-12-04.jpg",
+      "title": "Корневые диски Ubuntu",
+      "caption": "Корневые файловые системы обеих ВМ; tmpfs и overlay исключены. Сохранённый снимок стенда."
     }
   ],
-  "generated_at": "2026-11-30T22:53:23.009Z",
-  "source": {
-    "revision": "36d678a8b3e2af451ca619127fb36e506bc15dab",
-    "worktree_dirty": true,
-    "platform": "win32",
-    "node": "v22.17.0"
-  }
+  "release": {
+    "version": "0.2.3",
+    "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+    "captured_at": "2026-12-04T22:22:43.801069+00:00",
+    "github": "https://github.com/Ingaleee/itmo-build-deploy/actions/runs/47430602301",
+    "gitlab": "https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/3155601002",
+    "url": "https://github.com/Ingaleee/itmo-build-deploy/releases/tag/v0.2.3",
+    "protocols": 24,
+    "sha256": "04edbe791134f8173de9bc6b9dc3f3f6f0dab66b36f628e434e00e17fb92c62d"
+  },
+  "generated_at": "2026-12-05T06:49:43.058Z"
 };

@@ -1,19 +1,173 @@
-import { readFile, writeFile, access } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
-import { requireCourseRoot, sourceInfo } from "./common.mjs";
+import { createHash } from "node:crypto";
+import { access, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { requireCourseRoot } from "./common.mjs";
+
 await requireCourseRoot();
 const handbook = JSON.parse(await readFile("docs/engineering/handbook.json", "utf8"));
-const ids = handbook.sections.map((s) => s.id);
-assert.equal(new Set(ids).size, ids.length);
-for (const reference of handbook.references || []) assert.ok(reference.url.startsWith("https://"));
+const bytes = await readFile("docs/engineering/release-evidence.json");
+const archive = JSON.parse(bytes);
+assert.equal(handbook.version, archive.release.replace(/^v/, ""));
+assert.match(archive.revision, /^[a-f0-9]{40}$/);
+assert.equal(archive.github.status, "success");
+assert.equal(archive.gitlab.status, "success");
+assert.equal(
+  new Set(handbook.sections.map((section) => section.id)).size,
+  handbook.sections.length,
+);
+const release = {
+  version: handbook.version,
+  revision: archive.revision,
+  captured_at: archive.captured_at,
+  github: archive.github.url,
+  gitlab: archive.gitlab.url,
+  url: `https://github.com/Ingaleee/itmo-build-deploy/releases/tag/${archive.release}`,
+  protocols: Object.keys(archive.evidence).length,
+  sha256: createHash("sha256").update(bytes).digest("hex"),
+};
+const github = `docs/course/evidence/ci/github/${new URL(release.github).pathname.split("/").at(-1)}`;
+const gitlab = `docs/course/evidence/ci/gitlab/${new URL(release.gitlab).pathname.split("/").at(-1)}`;
 const records = [
   [
-    "shared-storage-acceptance",
-    "Общий файл между машинами",
+    "kubernetes-two-vm",
+    "Две независимые Ubuntu ВМ",
     "cluster",
-    "Два NFS-клиента проверяют запись и чтение в обе стороны под UID/GID приложения и отказ root в записи",
+    "KVM, отдельные machine/boot ID, два Ready узла, межузловой HTTP, Service DNS и NodePort",
+    "docs/course/evidence/kubernetes-two-vm.json",
   ],
+  [
+    "terraform-two-vm",
+    "Terraform: apply и повторный plan",
+    "cluster",
+    "Сеть и QEMU launchers применены; повторный plan без изменений, диски сохраняются отдельно",
+    "docs/course/evidence/terraform-two-vm.json",
+  ],
+  [
+    "kubernetes-two-vm-deployment",
+    "Поставка образов по digest",
+    "cluster",
+    "Миграции и Helm-поставка API, frontend и фоновых процессов",
+    `${github}/deploy/kubernetes-two-vm-deployment.json`,
+  ],
+  [
+    "kubernetes-two-vm-application",
+    "Обновление и сохранность данных",
+    "cluster",
+    "HTTPS, CSRF, проект и файл из 0.2.1; две API-реплики после замены пода",
+    `${github}/deploy/kubernetes-two-vm-application.json`,
+  ],
+  [
+    "kubernetes-two-vm-observability",
+    "Состав наблюдаемости",
+    "cluster",
+    "Prometheus, Grafana, Loki, Alertmanager, node-exporter и kube-state-metrics",
+    `${github}/deploy/kubernetes-two-vm-observability.json`,
+  ],
+  [
+    "kubernetes-two-vm-observability-acceptance",
+    "Метрики, алерт и восстановление",
+    "cluster",
+    "CPU, RAM и диск обеих ВМ; 9 панелей, Loki marker, firing/active и восстановленный API",
+    `${github}/deploy/kubernetes-two-vm-observability-acceptance.json`,
+  ],
+  [
+    "backend",
+    "Backend: RSpec и RuboCop",
+    "application",
+    "129 примеров без ошибок; 237 Ruby-файлов без замечаний",
+    `${gitlab}/backend/backend.json`,
+  ],
+  [
+    "compose-volume",
+    "Данные после пересоздания PostgreSQL",
+    "application",
+    "Пересоздание контейнера БД и чтение той же контрольной записи",
+    `${github}/images/compose-volume.json`,
+  ],
+  [
+    "compose",
+    "Интеграционный запуск Compose",
+    "application",
+    "Runtime-образы, главная страница, readiness и session endpoint",
+    `${github}/images/compose.json`,
+  ],
+  [
+    "ui-assets",
+    "HTTPS и файлы интерфейса",
+    "application",
+    "MESH 0.2.3 и все 14 JS/CSS/font-файлов: HTTP 200, непустые байты и SHA-256",
+    "docs/course/evidence/kubernetes-two-vm-ui-assets.json",
+  ],
+  [
+    "edge-headers",
+    "Маршрутизация и Host policy",
+    "application",
+    "Канонический Host: 200; X-Forwarded-Host переопределён; посторонний Host: 403",
+    "docs/course/evidence/kubernetes-edge-headers.json",
+  ],
+  [
+    "github-images",
+    "GitHub: происхождение образов",
+    "delivery",
+    "Независимое read-only чтение манифестов, config SHA, OCI revision и linux/amd64",
+    `docs/course/evidence/published-github-images-${release.revision.slice(0, 8)}.json`,
+  ],
+  [
+    "gitlab-images",
+    "GitLab: происхождение образов",
+    "delivery",
+    "Отдельный Registry prefix того же исходного кода, сверка digest и revision",
+    `docs/course/evidence/published-gitlab-images-${release.revision.slice(0, 8)}.json`,
+  ],
+  [
+    "ansible-syntax",
+    "Ansible в текущем CI",
+    "delivery",
+    "Проверки Ansible в отдельной Ubuntu CI",
+    `${gitlab}/ansible/ansible-syntax.json`,
+  ],
+  [
+    "kubernetes-logs",
+    "Доставка журналов",
+    "reliability",
+    "Журналы постоянного namespace и результаты доставки в Loki",
+    `${github}/deploy/kubernetes-logs.json`,
+  ],
+];
+const evidence = records.map(([id, title, group, summary, original]) => {
+  const data = archive.evidence[original];
+  assert.ok(data, `Missing accepted protocol: ${original}`);
+  assert.equal(data.revision, release.revision);
+  return {
+    id,
+    title,
+    group,
+    summary,
+    data,
+    original,
+    path: "release-evidence.json",
+    historical: false,
+  };
+});
+for (const [provider, title] of [
+  ["github", "GitHub Actions: полный цикл"],
+  ["gitlab", "GitLab CI: проверка и публикация"],
+]) {
+  evidence.push({
+    id: provider,
+    title,
+    group: "delivery",
+    summary:
+      provider === "github"
+        ? "Push-run: проверки, сборка, две ВМ, поставка приложения и наблюдаемость"
+        : "Проверка того же коммита, backend, Ansible, Registry и Compose",
+    data: { ...archive[provider], revision: release.revision, checked_at: release.captured_at },
+    path: "release-evidence.json",
+    historical: false,
+  });
+}
+for (const [id, title, group, summary] of [
   [
     "compact-queue-acceptance",
     "Обработка четырёх очередей",
@@ -21,276 +175,160 @@ const records = [
     "Отложенные задания прошли dispatcher и настоящий async worker; результат каждого потребителя проверен по файлу",
   ],
   [
-    "compact-profile",
-    "Компактный бюджет памяти",
-    "delivery",
-    "Две ВМ по 2 GiB; штатный async supervisor очереди, отдельная проверка библиотеки и ожидающая runtime-приёмка",
+    "shared-storage-acceptance",
+    "NFS: доступ и UID/GID",
+    "cluster",
+    "Чтение и запись с двух машин под UID/GID приложения; root не получает право записи",
   ],
   [
-    "runtime-preflight",
-    "Ресурсы текущего стенда",
+    "registry",
+    "Registry и GitVerse",
     "delivery",
-    "Свободный диск и память перед сборкой и запуском двух машин; блокировка не является дефектом приложения",
-  ],
-  [
-    "application-source-provenance",
-    "Связь приложения с проверенной ревизией",
-    "delivery",
-    "Сопоставление текущих исходников с исторической проверкой; новая версия требует собственной приёмки",
-  ],
-  [
-    "ci-isolation",
-    "Изоляция текущего runner",
-    "delivery",
-    "Проверка фактического endpoint; запуск блокируется, если он ведёт в движок рабочей станции",
+    "Отдельный сценарий: push с VM1 и pull/run того же digest на VM2",
   ],
   [
     "database-restore",
     "Логическое восстановление БД",
     "reliability",
-    "Полный dump приложения восстановлен в отдельную БД; схема, проекты, marker и очистка сверены",
-  ],
-  [
-    "documentation-ui",
-    "Интерактивное руководство",
-    "delivery",
-    "Поиск, схемы, точное копирование команд, фильтры результатов, галерея, мобильная версия и WCAG A/AA",
-  ],
-  [
-    "backend",
-    "Backend и стиль кода",
-    "application",
-    "RSpec и RuboCop в собранном verification-образе",
-  ],
-  [
-    "playwright",
-    "Пользовательские сценарии",
-    "application",
-    "Бриф, предложение, материалы и сохранение проекта",
-  ],
-  [
-    "compose-volume",
-    "Сохранность данных Compose",
-    "application",
-    "Пересоздание контейнера PostgreSQL и повторное чтение SQL marker",
-  ],
-  [
-    "kubernetes-application",
-    "Приёмка MESH в Kubernetes",
-    "application",
-    "HTTPS, сессия и проект после замены pod API; одноузловой k3d",
-  ],
-  [
-    "registry",
-    "TLS Registry и GitVerse",
-    "delivery",
-    "VM1 публикует, независимая VM2 получает и исполняет тот же digest",
-  ],
-  [
-    "ansible-local",
-    "Идемпотентность конфигурации",
-    "delivery",
-    "Применение роли внутри Ubuntu, повторный changed=0 и отрицательные проверки",
-  ],
-  [
-    "github",
-    "GitHub Actions",
-    "delivery",
-    "Статусы отдельных jobs и полного workflow с точной ревизией; неполный прогон не считается поставкой",
-  ],
-  [
-    "gitlab",
-    "GitLab CI и Registry",
-    "delivery",
-    "Проверки и Registry в отдельном private проекте; исторический k3d deploy имеет свою ревизию",
-  ],
-  [
-    "kubernetes-two-vm",
-    "Независимые машины и сеть",
-    "cluster",
-    "Два Ready узла, разные guest identities, межузловой HTTP, Service DNS и NodePort",
-  ],
-  [
-    "kubernetes-practice-images",
-    "Происхождение образов",
-    "cluster",
-    "Полнота слоёв и unpacked snapshots для закреплённых digest",
-  ],
-  [
-    "kubernetes-node-metrics",
-    "Метрики обеих Ubuntu ВМ",
-    "cluster",
-    "Свежие CPU/RAM samples; гостевые метрики, а не физическая Windows",
-  ],
-  [
-    "kubernetes-dashboard",
-    "Dashboard и metrics-scraper",
-    "cluster",
-    "Готовность workloads и краткоживущий токен; браузер проверяется отдельно",
-  ],
-  [
-    "kubernetes-dashboard-ui",
-    "Вход и данные в Dashboard",
-    "cluster",
-    "Реальный вход в отдельном браузере, два узла и nginx ReplicaSet",
-  ],
-  [
-    "kubernetes-replicaset",
-    "Восстановление и масштабирование",
-    "cluster",
-    "Три Ready → удаление → новый UID → пять Ready и HTTP каждой реплики",
-  ],
-  [
-    "kubernetes-observability-acceptance",
-    "Контролируемый отказ API",
-    "reliability",
-    "Targets UP, firing/active alert и восстановление; окружение k3d",
-  ],
-  [
-    "kubernetes-logs",
-    "Доставка и поиск логов",
-    "reliability",
-    "Уникальный marker найден в Loki, данные только выделенного namespace",
-  ],
-  [
-    "terraform-lifecycle",
-    "Жизненный цикл инфраструктуры",
-    "delivery",
-    "Apply, повторный plan без изменений и destroy отдельного пустого namespace",
-  ],
-  [
-    "terraform-cloud-validation",
-    "Конфигурация облачной ВМ",
-    "delivery",
-    "Init/validate без создания облачных ресурсов",
-  ],
-  [
-    "terraform-two-vm",
-    "Окружение двух ВМ через Terraform",
-    "delivery",
-    "Создание сети и двух launchers с сохранением дисков, повторный plan без изменений",
-  ],
-  [
-    "ansible-storage",
-    "Общее хранилище двух узлов",
-    "delivery",
-    "Применение NFS-конфигурации и повторная идемпотентная настройка",
-  ],
-  [
-    "kubernetes-two-vm-application",
-    "MESH на двух машинах",
-    "cluster",
-    "HTTP-версия сборки, две API replica на разных узлах, сохранность проекта и общего файла",
-  ],
-  [
-    "kubernetes-two-vm-observability-acceptance",
-    "Наблюдаемость двух машин",
-    "cluster",
-    "CPU, RAM и диск каждого узла, состояние Kubernetes, логи, алерт и восстановление",
-  ],
-  [
-    "static",
-    "Проверки исходников",
-    "delivery",
-    "Контракт, TypeScript, regression tests, Helm, actionlint и Terraform validate",
-  ],
-];
-const evidence = [];
-for (const [id, title, group, summary] of records) {
-  let data = null;
-  try {
-    data = JSON.parse(await readFile(`docs/course/evidence/${id}.json`, "utf8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  evidence.push({ id, title, group, summary, data, path: `../course/evidence/${id}.json` });
-}
-const screenshots = [];
-for (const [file, title, caption] of [
-  [
-    "kubernetes-project.png",
-    "Пользовательский результат",
-    "MESH через HTTPS в одноузловом k3d. Проект сохранён и доступен после замены API pod.",
-  ],
-  [
-    "grafana-dashboard.png",
-    "Метрики и логи",
-    "Grafana для окружения приложения. Работоспособность алерта и Loki подтверждена отдельными сценариями отказа и marker.",
-  ],
-  [
-    "gitlab-success.png",
-    "Поставка через CI",
-    "GitLab pipeline на ревизии, указанной в evidence: проверки, сборка образов и deploy.",
-  ],
-  [
-    "dashboard-two-nodes.png",
-    "Две независимые машины",
-    "Nodes в Kubernetes Dashboard после входа. Оба узла работают в самостоятельных Ubuntu ВМ.",
-  ],
-  [
-    "dashboard-replicaset-five.png",
-    "Пять реплик после восстановления",
-    "ReplicaSet после удаления pod с новым UID замены и масштабирования до пяти. HTTP каждой реплики проверен отдельно.",
+    "Dump восстановлен в отдельную временную БД; схема, данные и очистка сверены",
   ],
 ]) {
-  if (
-    await access(`docs/course/screenshots/${file}`).then(
-      () => true,
-      () => false,
-    )
-  )
-    screenshots.push({ file, title, caption, path: `../course/screenshots/${file}` });
+  const data = JSON.parse(await readFile(`docs/course/evidence/${id}.json`, "utf8"));
+  evidence.push({
+    id,
+    title,
+    group,
+    summary,
+    data,
+    path: `../course/evidence/${id}.json`,
+    historical: true,
+  });
+}
+
+const screenshots = [];
+for (const [image, title, caption] of [
+  [
+    "../screenshots/home-redesign/first-screen-desktop.png",
+    "Каталог проектов",
+    "Продуктовый интерфейс исходного приложения. Сохранённый экран, отдельно от инфраструктурной приёмки 0.2.3.",
+  ],
+  [
+    "../screenshots/project-redesign/first-screen-desktop.png",
+    "Бриф и проект",
+    "Карточка проекта и условия задачи. Сохранённый продуктовый экран исходного приложения.",
+  ],
+  [
+    "../screenshots/proposal-redesign/proposal-desktop.png",
+    "Предложение автора",
+    "Подход, условия и материалы предложения. Сохранённый продуктовый экран.",
+  ],
+  [
+    "../screenshots/workspace-redesign/workspace-desktop.png",
+    "Рабочее пространство",
+    "Версии результата, приватные материалы, отзывы и зафиксированные условия. Сохранённый продуктовый экран.",
+  ],
+  [
+    "../course/screenshots/kubernetes-project.png",
+    "MESH через Kubernetes HTTPS",
+    "Ранее принятая одноузловая поставка k3d. Двухмашинная приёмка 0.2.3 хранится в протоколах выпуска.",
+  ],
+  [
+    "../course/screenshots/grafana-dashboard.png",
+    "Grafana: метрики и логи",
+    "Ранее сохранённое наблюдение приложения; результаты двухмашинного контура приведены отдельно.",
+  ],
+  [
+    "../course/screenshots/gitlab-success.png",
+    "GitLab pipeline",
+    "Исторический pipeline. Текущие GitHub и GitLab прогоны 0.2.3 доступны по ссылкам принятого выпуска.",
+  ],
+  [
+    "../course/screenshots/docker-kvm-two-vm-running-2026-12-04.jpg",
+    "Два KVM launcher",
+    "Docker Desktop с двумя запущенными Ubuntu-гостями. Идентичности проверены по SSH и Kubernetes API.",
+  ],
+  [
+    "../course/screenshots/docker-wsl-isolation-2026-12-03.png",
+    "Изоляция сборочной Ubuntu",
+    "Отдельный WSL-профиль CI. Rootless Docker проверяется по engine ID и data-root.",
+  ],
+  [
+    "../course/screenshots/gitlab-registry-access-2026-12-03.jpg",
+    "Доступ к приватному Registry",
+    "Сохранённая настройка доступа. Значения токенов не входят в документацию.",
+  ],
+  [
+    "../course/screenshots/two-vm-cpu-2026-12-04.jpg",
+    "CPU обоих узлов",
+    "Серии CPU с node labels VM1 и VM2. Сохранённое наблюдение двухмашинного стенда.",
+  ],
+  [
+    "../course/screenshots/two-vm-memory-2026-12-04.jpg",
+    "Память обоих узлов",
+    "Память каждого Ubuntu-гостя, отдельно от физической памяти Windows.",
+  ],
+  [
+    "../course/screenshots/two-vm-root-disk-2026-12-04.jpg",
+    "Корневые диски Ubuntu",
+    "Корневые файловые системы обеих ВМ; tmpfs и overlay исключены. Сохранённый снимок стенда.",
+  ],
+]) {
+  await access(path.join("docs/engineering", image));
+  screenshots.push({ path: image, title, caption });
 }
 const dataset = {
   handbook,
   evidence,
   screenshots,
+  release,
   generated_at: new Date().toISOString(),
-  source: sourceInfo(),
 };
 await writeFile(
   "docs/engineering/data.js",
   "window.MESH_DOCS = " + JSON.stringify(dataset, null, 2).replaceAll("<", "\\u003c") + ";\n",
 );
-const report = [
-  "# MESH: архитектура, поставка и эксплуатация",
-  "",
-  "Студент: **Соловьев Егор Юрьевич**. Группа: **4206**.",
-  "Проект: MESH / Ingaleee/itmo-build-deploy.",
-  "Дата обновления: 1 декабря 2026 года. Версия приложения: 0.2.0.",
+
+const document = [
+  "# MESH · Архитектура, поставка и эксплуатация",
   "",
   handbook.subtitle,
   "",
-  "Интерактивная версия: [Инженерное руководство](../engineering/index.html). Подробные операционные процедуры: [RUNBOOK](RUNBOOK.md). Этот документ генерируется из docs/engineering/handbook.json; результаты проверок подставляются из evidence без изменения их дат и ревизий.",
+  `Подтверждённый выпуск: **${release.version}**, ревизия ${release.revision}.`,
+  "",
+  `[Интерактивное руководство](index.html) · [Runbook](../course/RUNBOOK.md) · [Протоколы](release-evidence.json) · [Релиз](${release.url})`,
+  "",
+  "![MESH Platform Engineering](assets/platform-overview.svg)",
   "",
 ];
 for (const section of handbook.sections) {
-  report.push(`## ${section.label}: ${section.title}`, "", section.lead, "");
-  for (const block of section.blocks || []) report.push(`### ${block.title}`, "", block.text, "");
-  if (section.table)
-    for (const row of section.table.rows)
-      report.push(
-        `**${row[0]}.** ` +
-          row
-            .slice(1)
-            .map((value, i) => `${section.table.columns[i + 1]}: ${value}`)
-            .join(". ") +
-          ".",
-        "",
-      );
-  for (const decision of section.decisions || [])
-    report.push(
+  document.push(`## ${section.label}: ${section.title}`, "", section.lead, "");
+  for (const block of section.blocks || []) {
+    document.push(`### ${block.title}`, "", block.text, "");
+  }
+  if (section.table) {
+    document.push(
+      "| " + section.table.columns.join(" | ") + " |",
+      "| " + section.table.columns.map(() => "---").join(" | ") + " |",
+    );
+    for (const row of section.table.rows) {
+      document.push("| " + row.map((cell) => cell.replaceAll("|", "\\|")).join(" | ") + " |");
+    }
+    document.push("");
+  }
+  for (const decision of section.decisions || []) {
+    document.push(
       `### ${decision.id}: ${decision.title}`,
       "",
-      `Решение: ${decision.decision}`,
+      decision.decision,
       "",
-      `Основание: ${decision.reason}`,
+      `**Основание.** ${decision.reason}`,
       "",
-      `Последствия: ${decision.tradeoff}`,
+      `**Последствия.** ${decision.tradeoff}`,
       "",
     );
-  for (const command of section.commands || [])
-    report.push(
+  }
+  for (const command of section.commands || []) {
+    document.push(
       `### ${command.title}`,
       "",
       "```powershell",
@@ -300,52 +338,37 @@ for (const section of handbook.sections) {
       command.effect,
       "",
     );
+  }
 }
-report.push(
-  "## Проверки и происхождение результатов",
+document.push("## Протоколы приёмки", "", "| Проверка | Ревизия | Источник |", "|---|---|---|");
+for (const item of evidence) {
+  document.push(
+    `| ${item.title}${item.historical ? " · отдельный прогон" : ""} | ${item.data.revision?.slice(0, 12) || "в JSON"} | [Результат](${item.path}) |`,
+  );
+}
+document.push(
   "",
-  "Результаты описывают конкретный прогон, а не непрерывный мониторинг. CI подтверждает только указанную ревизию. Последующие инфраструктурные изменения имеют собственные локальные проверки и runtime evidence. Полный MESH проверен в k3d; приёмка двух Ubuntu ВМ проверяет другой контур. Исторический выпуск v0.1.0 не перезаписывается.",
+  "Протоколы фиксируют конкретный прогон и не означают, что ресурсы запущены постоянно. Один control-plane, один PostgreSQL и один NFS server остаются точками отказа.",
+  "",
+  "## Галерея",
   "",
 );
-for (const item of evidence) {
-  report.push(`### ${item.title}`, "", item.summary + ".", "");
-  if (item.data)
-    report.push(
-      `Зафиксировано: ${item.data.checked_at || "смотреть JSON"}. Ревизия: ${item.data.revision || item.data.pipelines?.[0]?.sha || "указана внутри результата"}. Файл: evidence/${item.id}.json.`,
-      "",
-    );
-  else
-    report.push(
-      "Успешный результат пока не зафиксирован; готовность этого пункта не заявляется.",
-      "",
-    );
-  if (item.data?.scope) report.push("Граница результата: " + item.data.scope, "");
-  if (item.data?.status === "changed")
-    report.push(
-      "Текущие исходники изменены; историческая проверка не подтверждает новую версию.",
-      "",
-    );
-  if (item.data?.status === "blocked")
-    report.push(
-      "Статус: запуск заблокирован. " +
-        (item.data.blocked_reason ||
-          "Причина и требуемые условия продолжения указаны в исходном JSON; этот результат не подтверждает успешную поставку."),
-      "",
-    );
+for (const item of screenshots) {
+  document.push(`### ${item.title}`, "", `![${item.title}](${item.path})`, "", item.caption, "");
 }
-report.push("## Спецификации и исходные материалы", "");
-for (const reference of handbook.references || [])
-  report.push(`[${reference.title}](${reference.url}).`, "");
-await writeFile("docs/course/REPORT.md", report.join("\n").trimEnd() + "\n");
-const hash = createHash("sha256")
-  .update(await readFile("docs/engineering/handbook.json"))
-  .digest("hex");
+document.push("## Спецификации", "");
+for (const reference of handbook.references || []) {
+  assert.ok(reference.url.startsWith("https://"));
+  document.push(`- [${reference.title}](${reference.url})`);
+}
+await writeFile("docs/engineering/SYSTEM.md", document.join("\n").trimEnd() + "\n");
 console.log(
   JSON.stringify({
-    sections: ids.length,
-    evidence: evidence.length,
-    recorded: evidence.filter((e) => e.data).length,
+    sections: handbook.sections.length + 2,
+    release: release.version,
+    runtime_revision: release.revision,
+    protocols: release.protocols,
     screenshots: screenshots.length,
-    handbook_sha256: hash,
+    archive_sha256: release.sha256,
   }),
 );

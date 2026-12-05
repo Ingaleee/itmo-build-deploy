@@ -40,4 +40,4 @@ Release выявил CRLF shell portability issue; исходники shell пр
 4. Измеренные production user SLIs/error budget, durable telemetry retention, backup encryption/retention/offsite/PITR и recovery на другом host.
 5. Две собственные коммерческие истории кандидата и самостоятельная демонстрация кода.
 
-[Publishing guarantees](publishing-lab.md), [incident/partner communication](publishing-reliability.md), [15-minute interview](interview-demo.md). [New machine-readable evidence index](evidence/publishing-implementation.json) содержит hashes; это контроль согласованности, не trusted CI подпись. Исторический showcase-implementation.json сохранён как предыдущий snapshot.
+[Publishing guarantees](publishing-lab.md), [incident/partner communication](publishing-reliability.md), [Инженерное руководство](engineering/index.html). [New machine-readable evidence index](evidence/publishing-implementation.json) содержит hashes; это контроль согласованности, не trusted CI подпись. Исторический showcase-implementation.json сохранён как предыдущий snapshot.

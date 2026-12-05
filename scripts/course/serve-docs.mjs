@@ -11,6 +11,9 @@ const types = {
   ".json": "application/json; charset=utf-8",
   ".md": "text/plain; charset=utf-8",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".svg": "image/svg+xml",
   ".pdf": "application/pdf",
 };
 http
@@ -27,7 +30,7 @@ http
       }
       if (url.endsWith("/")) url += "index.html";
       if (
-        !["/docs/engineering/", "/docs/course/", "/output/pdf/"].some((prefix) =>
+        !["/docs/engineering/", "/docs/course/", "/docs/screenshots/"].some((prefix) =>
           url.startsWith(prefix),
         )
       )
@@ -35,7 +38,7 @@ http
       const target = path.resolve(root, "." + url);
       const relative = path.relative(root, target).replaceAll("\\", "/");
       if (
-        !["docs/engineering/", "docs/course/", "output/pdf/"].some((prefix) =>
+        !["docs/engineering/", "docs/course/", "docs/screenshots/"].some((prefix) =>
           relative.startsWith(prefix),
         ) ||
         !types[path.extname(target)] ||

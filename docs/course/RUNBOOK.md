@@ -1,8 +1,12 @@
-# Операционное руководство MESH
+# MESH · Операционное руководство
 
 Команды выполняются из корня `itmo-build-deploy` в PowerShell 7.
 Архитектура, область применения и результаты: [интерактивное руководство](../engineering/index.html).
 Значения паролей, токены и приватные ключи берутся только из защищённого runtime-кэша.
+
+## Подтверждённая поставка
+
+Выпуск 0.2.3 принят на d1a9d613. [GitHub CI](https://github.com/Ingaleee/itmo-build-deploy/actions/runs/47430602301) и [GitLab CI](https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/3155601002) завершились успешно. Протоколы приложения, двух ВМ, Terraform и наблюдаемости сохранены в [наборе выпуска](../engineering/release-evidence.json). Это результаты конкретного прогона; команда запуска не означает, что среда уже работает.
 
 ## Предпосылки и выбор окружения
 
@@ -21,17 +25,19 @@ Compose, k3d с приложением или две полные Ubuntu ВМ. �
 кэша внутри Linux само по себе не гарантирует уменьшения VHDX в Windows.
 Не удалять qcow2/VHDX ради освобождения места. После обрыва проверить среду
 и повторить прерванный этап; прежние успешные jobs остаются отдельным результатом.
-QEMU TCG использует программную эмуляцию и загружается медленнее аппаратной ВМ.
-WHPX на этой машине дал kernel panic, поэтому для воспроизводимого профиля выбран TCG.
+Принятый профиль использует KVM: доступность ускорителя проверяется бездисковой пробой QEMU.
+После полного перезапуска WSL проверьте доступность /dev/kvm и штатного kvm_intel.
+Явный COURSE_VM_ACCELERATOR=kvm завершает запуск ошибкой при отсутствии ускорителя.
+TCG оставлен отдельным программным резервным режимом и работает значительно медленнее.
 Не открывайте один qcow2 одновременно из native QEMU и Docker launcher.
 
-| Контур | Kubeconfig / project | Доступ |
-|---|---|---|
-| Compose | itmo-build-deploy-course | localhost:3400 / API:3401 |
-| MESH / k3d | .cache/course/kubeconfig.local; k3d-itmo-build-deploy-course | HTTPS:3443; API:3444 |
-| Две Ubuntu / K3s | .cache/course/kubernetes-two-vm/kubeconfig.local; itmo-build-deploy-two-vm | HTTPS:3443; API:3464; SSH:3421/3422 |
-| Dashboard | itmo-build-deploy-dashboard | HTTPS loopback:3473 при активном forward |
-| Руководство | node scripts/course/serve-docs.mjs | http://127.0.0.1:3475/docs/engineering/ |
+| Контур           | Kubeconfig / project                                                       | Доступ                                   |
+| ---------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
+| Compose          | itmo-build-deploy-course                                                   | localhost:3400 / API:3401                |
+| MESH / k3d       | .cache/course/kubeconfig.local; k3d-itmo-build-deploy-course               | HTTPS:3443; API:3444                     |
+| Две Ubuntu / K3s | .cache/course/kubernetes-two-vm/kubeconfig.local; itmo-build-deploy-two-vm | HTTPS:3443; API:3464; SSH:3421/3422      |
+| Dashboard        | itmo-build-deploy-dashboard                                                | HTTPS loopback:3473 при активном forward |
+| Руководство      | node scripts/course/serve-docs.mjs                                         | http://127.0.0.1:3475/docs/engineering/  |
 
 До действия сверяйте context и namespace. Следующий раздел описывает воспроизведение,
 а не утверждает, что все перечисленные среды сейчас запущены.
@@ -62,7 +68,7 @@ node scripts/course/accept-compose.mjs
 ```
 
 Приложение http://localhost:3400, API http://localhost:3401.
-Учебные аккаунты: client@mesh.local, creator@mesh.local и ops@mesh.local,
+Локальные synthetic accounts: client@mesh.local, creator@mesh.local и ops@mesh.local,
 демонстрационный пароль MeshDemo2026! Эти аккаунты создаёт seed только своей БД.
 `accept-compose --start` сам поднимает окружение и выполняет seed.
 Проверка записывает SQL marker, пересоздаёт контейнер БД, читает ту же строку,
@@ -106,45 +112,10 @@ marketplace_projects и уникальная проба. Исходная БД �
 
 ## Две Ubuntu ВМ
 
-Первоначальная подготовка Docker/TCG:
-
-```powershell
-pwsh -NoProfile -File scripts/course/start-vms.ps1
-```
-
-Terraform описывает гипервизоры, сеть и loopback ports. Ubuntu cloud image
-проверяется по официальному SHA256. State и диски находятся вне Git.
-После первого boot дождаться cloud-init. Внутри каждой ВМ работает собственное
-ядро и Docker; контейнер launcher не является заменой Ubuntu guest.
-
-На этом ПК вариант с уже подготовленными дисками без нестабильного WHPX:
-
-```powershell
-pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm1 -Action Start -MemoryMiB 4096 -Accelerator tcg
-pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm2 -Action Start -MemoryMiB 1024 -Accelerator tcg
-```
-
-Native QEMU находится в `.cache/tools/qemu`, installer не запускался.
-Скрипт проверяет, что Docker launcher остановлен и диск не открыт им.
-Для SSH из PowerShell путь known_hosts с пробелами передаётся в кавычках:
-
-```powershell
-$courseKnownHosts='UserKnownHostsFile="'+((Resolve-Path .cache/course/vms/known_hosts).Path.Replace('\','/'))+'"'
-ssh -o $courseKnownHosts -i .cache/course/vms/id_ed25519 -p 3421 student@127.0.0.1
-# VM2 использует порт 3422
-```
-
-Показать `hostname`, `uname -r`, `cat /etc/os-release`, `cloud-init status`.
-Не показывать private SSH keys. Остановить native guests штатно:
-
-```powershell
-pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm2 -Action Stop
-pwsh -NoProfile -File scripts/course/native-vm.ps1 -VMName vm1 -Action Stop
-```
-
-Для Docker/TCG сначала выключить гостя по SSH, затем остановить только его launcher.
-`RecoverPanic` допускается лишь после подтверждённого kernel panic и сохраняет
-диск/лог в backup; это не обычный способ остановки.
+Основной профиль запускает два независимых Ubuntu-гостя по 2048 MiB с аппаратным KVM.
+Provisioning и сетевые проверки описаны в разделе «Двухмашинный Kubernetes».
+Резервные native/TCG-скрипты сохранены в scripts/course для адресной диагностики;
+они используют те же диски и не запускаются одновременно с Docker launchers.
 
 ## Git и Ansible
 
@@ -219,7 +190,7 @@ kubeconfig и существующий стенд. `COURSE_DEPLOY_ROOT` указ
 ```powershell
 $env:COURSE_CLUSTER_PROFILE='two-vm'
 # COURSE_API_IMAGE, COURSE_WEB_IMAGE, COURSE_POSTGRES_IMAGE:
-# gitverse.ru/ingale/itmo-build-deploy-<component>@sha256:<digest>
+# registry.gitlab.com/ingaleee/itmo-build-deploy/github/itmo-build-deploy-<component>@sha256:<digest>
 node scripts/course/kubernetes.mjs
 node scripts/course/accept-kubernetes.mjs
 node scripts/course/kubernetes-observability.mjs
@@ -254,7 +225,7 @@ HTTPS edge использует NodePort 30443 и loopback 3443. Приёмка 
 
 Эта команда относится к уже созданному demo cluster. При первом запуске
 `kubernetes.mjs` создаёт его самостоятельно. Перед Kubernetes остановить
-учебный Compose и ВМ, чтобы освободить память.
+Compose проекта и ВМ, чтобы освободить память.
 
 API/web image refs должны заканчиваться на настоящий immutable digest.
 Для уже опубликованных образов:
@@ -330,7 +301,7 @@ Client config отделён от Docker Desktop; Registry credentials живу�
 `.github/workflows/course.yml` содержит verify → backend/Ansible → images →
 main Kubernetes на двух ВМ и observability. Последний этап выполняется выделенным
 Windows runner, остальные - Linux rootless runner. Полные SHA-tags публикуются
-в GHCR и GitVerse; deploy использует GitVerse digest. Для временного Compose
+в private GitLab Registry; deploy использует immutable digest того же build job. Для временного Compose
 после job удаляются только containers и volumes текущего CI run. Постоянный
 двухузловой кластер, его PVC и local demo volumes не удаляются.
 GitLab mirror: https://gitlab.com/Ingaleee/itmo-build-deploy (private).
@@ -340,7 +311,7 @@ GitLab mirror: https://gitlab.com/Ingaleee/itmo-build-deploy (private).
 `itmo-build-deploy-course` привязан только к этому проекту, работает только
 с protected refs и tag `itmo-build-deploy`; общие instance runners выключены.
 Главная ветка должна быть protected. Не запускать GitHub и GitLab jobs одновременно
-на одном учебном Docker, особенно Kubernetes и builds.
+на одном выделенном Docker, особенно Kubernetes и builds.
 
 Установщик официального GitLab Runner 19.4.1 проверяет SHA-256:
 
@@ -365,7 +336,7 @@ GitHub Actions artifact quota аккаунта заполнена. Загруз�
 в `/home/student/itmo-build-deploy-ci-evidence/<provider>/<run-id>/<job>`.
 Он экспортирует только файлы текущей source revision. Ошибки tests, builds,
 Ansible, Compose, Kubernetes и observability продолжают блокировать pipeline.
-Копии результатов для отчёта: `docs/course/evidence/ci`.
+Локальные копии результатов: `docs/course/evidence/ci`.
 
 ## Terraform
 
@@ -419,15 +390,14 @@ Docker-контейнеры запускают QEMU, но не заменяют 
 через QEMU Ethernet socket в отдельной bridge-сети launchers. API, SSH и NodePort
 на Windows доступны только через loopback. Один control-plane не обеспечивает HA.
 
-Конфигурация находится в `infra/course/kubernetes-two-vm`. Профиль TCG: VM1
+Конфигурация находится в `infra/course/kubernetes-two-vm`. Проверенный KVM-профиль: VM1
 8 vCPU / 2048 MiB guest, VM2 4 vCPU / 2048 MiB guest, translation cache 256 MiB.
 Увеличение CPU не является увеличением физической памяти; фактические параметры
 проверяются по аргументам процессов QEMU. Перед запуском требуется не менее
 4992 MiB Linux MemAvailable: 4096 MiB гостей и 896 MiB накладных расходов QEMU.
 Дополнительно проверяются 512 MiB свободного запаса Windows. Гостевая RAM
-учитывается в общем WSL backend. Полный запуск приложения и мониторинга
-в компактном бюджете ещё требует измерения; прежние результаты и requests/limits
-контейнеров не являются таким замером. Чистая остановка сохраняет диски и состояние.
+учитывается в общем WSL backend. Выпуск 0.2.3 принят с приложением и мониторингом на этих двух гостях.
+Ресурсные guards определяют условие запуска, а не обещание SLA. Чистая остановка сохраняет диски и состояние.
 
 `values-compact.yaml` сохраняет две API replica. Solid Queue использует отдельный
 `config/queue.course.yml` и штатный `SOLID_QUEUE_SUPERVISOR_MODE=async`: dispatcher,
@@ -442,7 +412,8 @@ PostgreSQL отложенные задания всех четырёх очер�
 ```powershell
 # Проверенные загрузки и SHA-256; без запуска ВМ:
 pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Prepare
-# Полные Ubuntu гости:
+# Полные Ubuntu гости с проверенным аппаратным ускорителем:
+$env:COURSE_VM_ACCELERATOR='kvm'
 pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Start -Launcher Docker
 # Первый install или безопасное продолжение совпадающей конфигурации:
 pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Install -Launcher Docker
@@ -452,10 +423,10 @@ pwsh -NoProfile -File scripts/course/two-vm-kubernetes.ps1 -Action Verify -Launc
 
 Приёмка сопоставляет boot ID, machine ID и DMI UUID по SSH и Kubernetes NodeInfo,
 проверяет два Ready узла, HTTP между pod в обе стороны, Service DNS и NodePort
-с Windows. Результат сохраняется только после всех проверок. Это не доказательство
-переноса MESH из k3d в двухмашинный контур.
+с Windows. Результат сохраняется только после всех проверок. Это проверка инфраструктуры. Приёмка MESH, выполненная поверх неё в выпуске 0.2.3,
+подтверждена отдельными протоколами приложения и наблюдаемости.
 
-Для TCG SSH использует Curve25519/AES-GCM с проверкой host key. K3s systemd drop-in
+В этом профиле SSH использует Curve25519/AES-GCM с проверкой host key. K3s systemd drop-in
 задаёт `GODEBUG=tlsmlkem=0`: классический обмен ключами TLS без гибридного ML-KEM.
 Шифрование и проверка CA сохраняются. Этот профиль не заявляет постквантовую защиту.
 Firewall и swap автоматически не выключаются; их несовместимая конфигурация
@@ -533,12 +504,10 @@ node scripts/course/build-docs.mjs
 node scripts/course/serve-docs.mjs
 # В другом терминале:
 node scripts/course/check-docs.cjs
-python docs/course/tools/report-pdf.py
 ```
 
-`docs/engineering/handbook.json` — единый источник пояснений. Build формирует
-самодостаточный набор данных для браузера и REPORT.md. PDF строится из того же
-содержания и реальных снимков. Даты и ревизии берутся из evidence, без подмены
-исторического CI новым статусом. После изменения PDF нужно отрендерить все страницы
-через Poppler и проверить вёрстку. Для браузера достаточно статических файлов;
-внешние CDN, аккаунты и интернет не требуются.
+Архитектурное описание хранится в docs/engineering/handbook.json. Сборщик создаёт
+автономный data.js и текстовый SYSTEM.md. Подтверждённый выпуск читается из
+docs/engineering/release-evidence.json; даты и ревизии результатов сохраняются.
+Документация открывается по HTTP loopback или напрямую из index.html. Печать
+доступна в интерфейсе. Внешние CDN, шрифты и сервисы не нужны.

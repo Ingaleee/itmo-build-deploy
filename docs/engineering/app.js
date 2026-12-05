@@ -1,7 +1,7 @@
 /* Offline documentation UI. All strings are inserted as text, never HTML. */
 (() => {
   "use strict";
-  const { handbook, evidence, screenshots, generated_at, source } = window.MESH_DOCS;
+  const { handbook, evidence, screenshots, release } = window.MESH_DOCS;
   const $ = (id) => document.getElementById(id);
   const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -43,14 +43,14 @@
     {
       id: "evidence",
       label: "Проверки",
-      eyebrow: "08 / Доказательства",
+      eyebrow: "09 / Приёмка",
       title: "Что подтверждено на практике",
       lead: "Каждая проверка имеет окружение, дату и происхождение. Откройте исходный результат: снимок успешного прогона не означает, что среда запущена сейчас.",
     },
     {
       id: "gallery",
-      label: "Демонстрация",
-      eyebrow: "09 / Работающая система",
+      label: "Галерея",
+      eyebrow: "10 / Работающая система",
       title: "Результат виден в интерфейсе",
       lead: "Реальные снимки приложения, CI, наблюдаемости и Kubernetes. Каждое изображение относится к названному окружению; техническая приёмка приведена отдельно.",
     },
@@ -82,12 +82,39 @@
     if (page.id === "overview") {
       const verifiedNodes =
         evidence.find((e) => e.id === "kubernetes-two-vm")?.data?.nodes?.length || "—";
-      const checkCount = evidence.find((e) => e.id === "static")?.data?.checks?.length || "—";
+      const panel = element("div", "release-panel");
+      append(
+        panel,
+        element("span", "release-kicker", "ПРИНЯТЫЙ ВЫПУСК / " + release.version),
+        element("h2", "", "Изменение проходит путь до работающего приложения"),
+        element(
+          "p",
+          "",
+          "Две Ubuntu ВМ с KVM, поставка по digest и сохранность данных между выпусками. Каждый результат связан с конкретной ревизией.",
+        ),
+      );
+      const actions = element("div", "release-actions");
+      for (const [label, url] of [
+        ["Релиз " + release.version, release.url],
+        ["GitHub CI ↗", release.github],
+        ["GitLab CI ↗", release.gitlab],
+        ["Протоколы JSON", "release-evidence.json"],
+      ]) {
+        const link = element("a", "", label);
+        link.href = url;
+        actions.append(link);
+      }
+      panel.append(actions);
+      section.append(panel);
       const stats = element("div", "stats");
+      const backendSummary = evidence
+        .find((item) => item.id === "backend")
+        ?.data?.checks?.find((check) => check.name === "rspec")?.summary;
+      const examples = backendSummary?.match(/(\d+) examples/)?.[1] || "—";
       for (const [number, label] of [
         [verifiedNodes, "Независимые Ubuntu ВМ"],
-        [checkCount, "Проверок исходников"],
-        ["3 → 5", "Реплики с проверкой HTTP"],
+        [release.protocols, "Протокола принятого выпуска"],
+        [examples, "RSpec examples без ошибок"],
         ["SHA-256", "Идентичность артефакта"],
       ])
         append(
@@ -99,9 +126,15 @@
         element(
           "p",
           "note",
-          "Область применения: локальные интеграционные окружения. Сохранность данных и восстановление pod проверены отдельно; отказоустойчивость всей системы и численные SLO не заявляются.",
+          "Профиль исполнения: две независимые Ubuntu ВМ и выделенная среда сборки. Протоколы связаны с точной ревизией; эксплуатационные границы и восстановление описаны в разделе «Надёжность».",
         ),
       );
+    }
+    if (page.id === "product") {
+      const image = element("img", "product-preview");
+      image.src = "../screenshots/home-redesign/first-screen-desktop.png";
+      image.alt = "MESH: каталог проектов и авторов, сохранённый продуктовый интерфейс";
+      section.append(image);
     }
     if (page.id === "architecture") section.append(makeDiagram());
     if (page.blocks) {
@@ -250,15 +283,17 @@
             (item.data && !["blocked", "changed", "prepared"].includes(item.data.status)
               ? ""
               : " pending"),
-          item.data?.status === "blocked"
-            ? "Запуск заблокирован проверкой"
-            : item.data?.status === "prepared"
-              ? "Профиль подготовлен; приёмка ожидает"
-              : item.data?.status === "changed"
-                ? "Требуется проверка новой версии"
-                : item.data
-                  ? "Результат зафиксирован"
-                  : "Результат не зафиксирован",
+          item.historical
+            ? "Отдельный исторический прогон"
+            : item.data?.status === "blocked"
+              ? "Запуск заблокирован проверкой"
+              : item.data?.status === "prepared"
+                ? "Профиль подготовлен; приёмка ожидает"
+                : item.data?.status === "changed"
+                  ? "Требуется проверка новой версии"
+                  : item.data
+                    ? "Принятый выпуск " + release.version
+                    : "Результат не зафиксирован",
         ),
         element("h3", "", item.title),
         element("p", "", item.summary),
@@ -463,14 +498,14 @@
             "CPU / RAM / диск / K8s",
             805,
             60,
-            "Целевой Prometheus обнаруживает каждый node-exporter отдельно и сохраняет node label. Grafana показывает CPU, RAM, корневую файловую систему и состояние K8s. Dashboard доступен через loopback и read-only RBAC. Новый полный runtime-результат проверяется отдельно.",
+            "Prometheus обнаруживает node-exporter обоих гостей и сохраняет node label. Приёмка 0.2.3 подтвердила CPU, RAM, корневой диск и состояние K8s, 9 панелей Grafana, Loki marker, firing/active alert и восстановление API.",
           ],
           [
             "MESH / shared NFS",
             "Две API replica / RWX",
             805,
             255,
-            "Целевая поставка распределяет две API replica по разным hostname. Общие файлы доступны через NFS VM1; Ansible ограничивает export двумя guest IP. Приёмка проверяет один файл у обеих replica до и после замены pod. Отдельная тренировка ReplicaSet проверяет цикл 3 → замена → 5 с HTTP каждого pod.",
+            "Две API replica размещаются на разных hostname. Topology spread учитывает pod-template-hash, отдельно для каждой версии. NFS на VM1 доступен обоим гостям. Приёмка 0.2.3 проверяет общий файл и размещение после замены API pod; состояние данных вынесено из процесса.",
           ],
         ],
         edges: [
@@ -601,8 +636,7 @@
   window.addEventListener("hashchange", () => showPage(location.hash.slice(1)));
   showPage(location.hash.slice(1));
   $("version").textContent = handbook.version;
-  $("provenance").textContent =
-    `Сборка ${generated_at.slice(0, 10)} · основа ${source.revision.slice(0, 8)}${source.worktree_dirty ? "+" : ""}`;
+  $("provenance").textContent = `Приёмка ${release.version} · ${release.revision.slice(0, 8)}`;
   $("menu").onclick = () => {
     const open = document.querySelector(".sidebar").classList.toggle("open");
     $("menu").setAttribute("aria-expanded", String(open));

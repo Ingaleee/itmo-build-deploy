@@ -1,55 +1,56 @@
-# Coursework copy of MESH-showcase
+# MESH · Возможности платформы
 
-Use `docs/course/README.md` for current coursework commands and results.
-This is a separate private copy. The material below describes the source
-showcase and its historical verification, not a new run of this course copy.
+MESH соединяет заказчиков и независимых авторов в одном рабочем процессе.
+Продуктовые состояния отражаются в интерфейсе, проверяются Rails API и сохраняются
+в PostgreSQL. Материалы доступны участникам проекта; версии работы и отзывы
+сохраняют историю согласования.
 
-# MESH-showcase
+[Архитектура и поставка](README.md) · [Инженерное руководство](docs/engineering/index.html)
 
-Независимая копия Ruby backend и Next.js frontend для инженерной демонстрации. Основной продукт — соседний MESH. Здесь свои credentials, cookies, PostgreSQL, storage и Docker projects; исходники основного продукта этой работой не менялись.
+## От задачи к результату
 
-## Начать показ
+| Шаг          | Действие                                            | Состояние системы                           |
+| ------------ | --------------------------------------------------- | ------------------------------------------- |
+| Бриф         | Заказчик формулирует задачу, бюджет и сроки         | Проект опубликован в каталоге               |
+| Предложение  | Автор описывает подход, стоимость и срок            | Предложение связано с проектом и автором    |
+| Согласование | Заказчик выбирает предложение                       | Условия фиксируются для дальнейшей работы   |
+| Передача     | Автор загружает версию результата                   | Материалы и комментарии доступны участникам |
+| Проверка     | Заказчик принимает работу или запрашивает изменения | История версий и событий сохраняется        |
 
-```powershell
-npm run demo
-```
+## Интерфейс
 
-Нужны Docker Desktop и Node.js 22/npm. Первая сборка требует registry access и памяти для ClamAV. Повторный запуск сохраняет secrets/data, применяет миграции, готовит synthetic accounts, проверяет реальный scanner, запускает partner/dashboard и выполняет CLI/browser сценарии.
+### Каталог и поиск
 
-[Publishing Lab](http://localhost:3200/publishing) · [MESH](http://localhost:3200/) · [Grafana](http://localhost:32092/d/mesh-reliability)
+![Каталог проектов MESH](docs/screenshots/home-redesign/first-screen-desktop.png)
 
-Synthetic operator: ops@mesh.local / MeshDemo2026!. Эти credentials относятся только к lab. Изображения/данные marketplace сохранены, Ruby — главный материал демонстрации.
+### Проект и предложение
 
-```powershell
-npm run demo:publishing
-npm run demo:incident
-```
+![Карточка проекта](docs/screenshots/project-redesign/first-screen-desktop.png)
 
-[Сценарий на 15 минут](docs/interview-demo.md), [Publishing: код и гарантии](docs/publishing-lab.md), [фактические результаты](docs/execution-status.md), [security review](docs/security-review.md), [живой Kubernetes](docs/kubernetes-live-lab.md).
+### Версии результата и рабочие материалы
 
-## Окружения
+![Рабочее пространство](docs/screenshots/workspace-redesign/workspace-desktop.png)
 
-| Окружение                         | Вход                                                               | Изоляция                                                          |
-| --------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| Interview preview                 | localhost:3200, debug API:3201, finance gateway:3202, partner:3216 | mesh-showcase, synthetic accounts, private files                  |
-| Telemetry                         | Prometheus:32091, Grafana:32092, Alertmanager:32093                | Loopback; authenticated internal receiver                         |
-| Production demonstration          | HTTPS localhost:3243                                               | mesh-showcase-release; restricted DB role; immutable v2 inventory |
-| GitHub verification configuration | localhost:3300–3303                                                | Unique job Compose project, fresh secrets                         |
-| Architecture lab                  | API:3214, Prometheus:3215                                          | Separate logical DB/files with measured cleanup                   |
-| Kubernetes exercise               | k3d-mesh-showcase                                                  | Dedicated DB/role/PVC, explicit kubeconfig; currently stopped     |
+Снимки относятся к сохранённой продуктовой версии исходного приложения.
+Они не подменяют протоколы текущей поставки: для инфраструктуры и выпуска 0.2.3
+используется [отдельный набор результатов](docs/engineering/release-evidence.json).
 
-Production и Kubernetes не запускать одновременно с тяжёлым preview на тесном host. Остановка сохраняет volumes; данные не удаляются ради rollback. Development helper setup.ps1 остаётся доступен, для полного interview stand используйте npm run demo.
+## Модель доступа и состояния
 
-## Что подтверждено
+Сессия и CSRF проверяются на API-границе. Операции ограничены ролью и участием
+в проекте. Идемпотентность защищает повторные запросы, а ограничения БД дополняют
+проверки приложения. Фоновая обработка вынесена из HTTP-процесса в worker и dispatcher.
 
-118 Ruby examples в Debian development и native Alpine runtime; 13/13 полных browser scenarios; 51 OpenAPI operations; строгий scan девяти runtime images — 0 HIGH/CRITICAL, включая unfixed, без exceptions. Publishing прошёл bad package → validation → release → lost response → lookup → rollback с тремя remote POST, verified private bytes и тремя actual HTTP 200 signed callbacks.
+## Доменные области
 
-Terraform real apply/drift/repair, Helm failed-rollout rollback, real NetworkPolicy deny и worker/DB recovery выполнены на single-node k3d. Kubernetes использовал предыдущие Debian application images; более поздние Alpine проверки имеют отдельный scope.
+Identity управляет доступом; marketplace и talent — каталогом и авторами;
+engagements — предложениями, условиями и передачей работ; finance — состояниями
+расчётов; notifications — событиями; publishing — отдельным сценарием выпуска
+материалов. Локальный gateway моделирует внешний сервис расчётов.
 
-Сохраняются более ранние измерения 50k fanout, load lab и DB+files restore. Они не превращаются в новые замеры после каждой правки: даты и scope указаны в evidence.
+## Эксплуатационный профиль
 
-## Что требует отдельного продолжения
-
-GitHub repository пользователь отложил. Remote Actions/GHCR runs и runner Online ещё отсутствуют; конфигурация не называется выполненным pipeline. Ansible syntax проверен, convergence на Ubuntu VM не выполнен. Offsite/PITR, production SLO и физическая HA требуют другой среды/данных. Платные ресурсы и внешние сообщения не создавались.
-
-[Исторический transfer](docs/evidence/showcase-transfer.json), [separation](docs/evidence/showcase-separation.json), [новый evidence index](docs/evidence/publishing-implementation.json).
+Рабочие команды и изоляция окружений описаны в [runbook](docs/course/RUNBOOK.md).
+Профиль Compose использует порты 3400/3401; двухмашинный K3s — HTTPS 3443.
+Платёжный gateway и partner являются симуляторами. Реальные внешние операции
+не включаются переключением интерфейса или запуском локального окружения.

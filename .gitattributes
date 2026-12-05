@@ -1,12 +1,23 @@
 * text=auto
+.gitattributes text eol=lf
+*.js text eol=lf
 *.sh text eol=lf
 Dockerfile* text eol=lf
 *.rb text eol=lf
 *.mjs text eol=lf
+*.cjs text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.svg text eol=lf
 *.ts text eol=lf
 *.tsx text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf
 *.json text eol=lf
+# Accepted release evidence must retain the published asset's exact bytes.
+docs/engineering/release-evidence.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 *.pdf binary
 *.png binary
+*.jpg binary
+*.jpeg binary

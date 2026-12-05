@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { chromium } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const fs = require("node:fs/promises");
+const { createHash } = require("node:crypto");
 const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineering/";
 (async () => {
   const browser = await chromium.launch({ channel: "msedge", headless: true });
@@ -21,16 +22,24 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
     await page.goto(base);
     const checks = [];
     const links = page.locator(".nav-link");
-    assert.equal(await links.count(), 9);
-    for (let index = 0; index < 9; index++) {
+    assert.equal(await links.count(), 10);
+    for (let index = 0; index < 10; index++) {
       await links.nth(index).click();
       assert.equal(await page.locator(".section.active").count(), 1);
       assert.ok(await page.locator(".section.active h1").isVisible());
     }
-    checks.push("Nine sections navigate and expose a single active heading");
+    checks.push("Ten sections navigate and expose a single active heading");
+    const accepted = await page.evaluate(() => window.MESH_DOCS.release);
+    assert.equal(accepted.version, "0.2.3");
+    assert.equal(accepted.revision, "d1a9d613a74000a779c66f52f3ed77912ca0b468");
+    assert.equal(accepted.protocols, 24);
+    checks.push(
+      "Accepted release metadata retains the verified runtime revision across documentation changes",
+    );
     await page.locator("#search").fill("идентичность");
     assert.ok((await page.locator(".search-result").count()) > 0);
     await page.locator(".search-result").first().click();
+    await page.waitForFunction(() => document.getElementById("search").value === "");
     assert.equal(await page.locator("#search").inputValue(), "");
     checks.push("Full handbook search opens results and resets correctly");
     await page.goto(base + "#architecture");
@@ -93,6 +102,22 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
     );
     await page.keyboard.press("Escape");
     checks.push("Gallery opens full-resolution images");
+    const loaded = await page.evaluate(async () => {
+      return Promise.all(
+        window.MESH_DOCS.screenshots.map(
+          (item) =>
+            new Promise((resolve) => {
+              const image = new Image();
+              image.onload = () => resolve(image.naturalWidth > 0);
+              image.onerror = () => resolve(false);
+              image.src = item.path;
+            }),
+        ),
+      );
+    });
+    assert.equal(loaded.length, 13);
+    assert.ok(loaded.every(Boolean), "Every gallery image must be available");
+    checks.push("All thirteen application and infrastructure gallery images load");
     for (const id of ["overview", "architecture", "evidence"]) {
       await page.goto(base + "#" + id);
       const result = await new AxeBuilder({ page })
@@ -137,11 +162,24 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
     assert.deepEqual(errors, []);
     assert.deepEqual(badResponses, []);
     const { evidence } = await import("./common.mjs");
+    const documentationAssets = {};
+    for (const filename of [
+      "index.html",
+      "app.js",
+      "style.css",
+      "data.js",
+      "release-evidence.json",
+    ]) {
+      documentationAssets[filename] = createHash("sha256")
+        .update(await fs.readFile("docs/engineering/" + filename))
+        .digest("hex");
+    }
     await evidence("documentation-ui", {
       environment: offline
         ? "Fresh headless Edge; offline file URL"
         : "Fresh headless Edge; loopback static documentation server",
       checks,
+      documentation_assets_sha256: documentationAssets,
       not_checked: offline ? ["HTTP server access control (file mode has no HTTP server)"] : [],
       network_dependencies: "None: styles, scripts, handbook and images are local",
       screenshots: [

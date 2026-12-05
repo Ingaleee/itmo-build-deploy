@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="440" viewBox="0 0 1440 440" role="img" aria-labelledby="title desc">
+  <title id="title">MESH — Product and Platform Engineering</title>
+  <desc id="desc">Продуктовая платформа, воспроизводимая поставка и эксплуатация. Принятый релиз 0.2.3: два KVM узла, GitHub и GitLab CI, SHA-256 артефакты.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#102a33"/><stop offset="1" stop-color="#173f43"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#a9d3c1" stroke-opacity=".07"/></pattern>
+  </defs>
+  <rect width="1440" height="440" rx="16" fill="url(#bg)"/>
+  <rect width="1440" height="440" rx="16" fill="url(#grid)"/>
+  <path d="M0 438H1440" stroke="#68e0b1" stroke-width="4"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="58" y="65" fill="#96cbb8" font-size="14" letter-spacing="4">PRODUCT / DELIVERY / OPERATIONS</text>
+    <text x="54" y="174" fill="#fcfaf4" font-size="104" font-weight="750" letter-spacing="-6">MESH</text>
+    <text x="60" y="226" fill="#fcfaf4" font-size="26" font-weight="500">От идеи до работающей системы</text>
+    <text x="60" y="267" fill="#b3cec7" font-size="18">Продуктовая архитектура и воспроизводимая поставка</text>
+    <g transform="translate(60 321)">
+      <rect width="132" height="41" rx="20" fill="#72e7b8"/>
+      <text x="66" y="27" text-anchor="middle" fill="#122c32" font-size="15" font-weight="700">RELEASE 0.2.3</text>
+      <text x="154" y="27" fill="#e0ede7" font-size="15">KVM / K3s · GitHub + GitLab · SHA-256</text>
+    </g>
+    <g transform="translate(825 76)">
+      <path d="M120 69V110M120 176V219M120 252H330V176" fill="none" stroke="#72e7b8" stroke-width="2"/>
+      <g fill="#173c43" stroke="#50756d">
+        <rect width="240" height="68" rx="10"/><rect y="110" width="240" height="68" rx="10"/>
+        <rect y="219" width="240" height="68" rx="10"/><rect x="275" y="110" width="210" height="68" rx="10"/>
+      </g>
+      <g fill="#fcfaf4" text-anchor="middle" font-size="17" font-weight="600">
+        <text x="120" y="29">APPLICATION</text><text x="120" y="139">BUILD → REGISTRY</text>
+        <text x="120" y="248">KUBERNETES</text><text x="380" y="139">OBSERVABILITY</text>
+      </g>
+      <g fill="#abcfc1" text-anchor="middle" font-size="13">
+        <text x="120" y="51">Rails API · Next.js · PostgreSQL</text><text x="120" y="161">Tests · immutable digest</text>
+        <text x="120" y="271">2 Ubuntu VM · Helm · persistent data</text><text x="380" y="161">Metrics · logs · alert · recovery</text>
+      </g>
+    </g>
+  </g>
+</svg>
