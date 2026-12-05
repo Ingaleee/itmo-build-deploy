@@ -29,6 +29,30 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
       assert.ok(await page.locator(".section.active h1").isVisible());
     }
     checks.push("Ten sections navigate and expose a single active heading");
+    const documentationScope = await page.evaluate(() => ({
+      sections: window.MESH_DOCS.handbook.sections.map((section) => section.id),
+      screenshots: window.MESH_DOCS.screenshots.map((item) => item.path),
+      title: window.MESH_DOCS.handbook.title,
+    }));
+    assert.deepEqual(documentationScope.sections, [
+      "overview",
+      "infrastructure",
+      "containers",
+      "delivery",
+      "operations",
+      "reliability",
+      "security",
+      "decisions",
+    ]);
+    assert.match(documentationScope.title, /DevOps Engineering/);
+    assert.ok(
+      documentationScope.screenshots.every(
+        (filename) =>
+          filename.startsWith("../course/screenshots/") && !filename.includes("kubernetes-project"),
+      ),
+    );
+    assert.equal(await page.locator(".product-preview").count(), 0);
+    checks.push("Documentation covers only the DevOps lifecycle and infrastructure screenshots");
     const accepted = await page.evaluate(() => window.MESH_DOCS.release);
     assert.equal(accepted.version, "0.2.3");
     assert.equal(accepted.revision, "d1a9d613a74000a779c66f52f3ed77912ca0b468");
@@ -42,10 +66,11 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
     await page.waitForFunction(() => document.getElementById("search").value === "");
     assert.equal(await page.locator("#search").inputValue(), "");
     checks.push("Full handbook search opens results and resets correctly");
-    await page.goto(base + "#architecture");
-    await page.getByRole("button", { name: "Rails API: подробнее", exact: true }).click();
+    await page.goto(base + "#infrastructure");
+    await page.getByRole("button", { name: "Runtime", exact: true }).click();
+    await page.getByRole("button", { name: "API workload: подробнее", exact: true }).click();
     assert.ok(await page.locator("#detail").isVisible());
-    assert.match(await page.locator("#detail-body").innerText(), /авторизац/);
+    assert.match(await page.locator("#detail-body").innerText(), /pod-template-hash/);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Поставка", exact: true }).click();
     assert.ok(
@@ -76,6 +101,9 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
       "node scripts/course/verify.mjs --infrastructure",
     );
     checks.push("Commands copy their exact source to clipboard");
+    await page.waitForFunction(
+      () => getComputedStyle(document.getElementById("toast")).opacity === "0",
+    );
     await page.goto(base + "#evidence");
     await page.getByRole("button", { name: "Две ВМ", exact: true }).click();
     const visible = page.locator(".evidence-item:visible");
@@ -115,10 +143,10 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
         ),
       );
     });
-    assert.equal(loaded.length, 13);
+    assert.equal(loaded.length, 8);
     assert.ok(loaded.every(Boolean), "Every gallery image must be available");
-    checks.push("All thirteen application and infrastructure gallery images load");
-    for (const id of ["overview", "architecture", "evidence"]) {
+    checks.push("All eight infrastructure gallery images load");
+    for (const id of ["overview", "infrastructure", "evidence"]) {
       await page.goto(base + "#" + id);
       const result = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
@@ -133,9 +161,14 @@ const base = process.env.COURSE_DOCS_URL || "http://127.0.0.1:3475/docs/engineer
       );
     }
     checks.push(
-      "WCAG A/AA automated accessibility checks pass on overview, architecture and evidence",
+      "WCAG A/AA automated accessibility checks pass on overview, infrastructure and evidence",
     );
     await page.goto(base + "#overview");
+    await page.evaluate(() => {
+      document.activeElement?.blur();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    await page.waitForFunction(() => window.scrollY === 0);
     await page.screenshot({ path: "docs/engineering/overview-preview.png", fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Открыть навигацию" }).click();

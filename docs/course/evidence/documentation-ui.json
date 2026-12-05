@@ -1,12 +1,13 @@
 {
-  "checked_at": "2026-12-05T06:49:55.390Z",
-  "revision": "d1a9d613a74000a779c66f52f3ed77912ca0b468",
+  "checked_at": "2026-12-05T07:26:10.598Z",
+  "revision": "2852d9fbf30aa2b51a95c1bb6648fd95967a1317",
   "worktree_dirty": true,
   "platform": "win32",
   "node": "v22.17.0",
   "environment": "Fresh headless Edge; offline file URL",
   "checks": [
     "Ten sections navigate and expose a single active heading",
+    "Documentation covers only the DevOps lifecycle and infrastructure screenshots",
     "Accepted release metadata retains the verified runtime revision across documentation changes",
     "Full handbook search opens results and resets correctly",
     "Three architecture maps support pointer and keyboard component details",
@@ -14,15 +15,15 @@
     "Evidence filters hide other groups and expose the original recorded JSON",
     "Architecture decisions disclose reasoning and consequences",
     "Gallery opens full-resolution images",
-    "All thirteen application and infrastructure gallery images load",
-    "WCAG A/AA automated accessibility checks pass on overview, architecture and evidence",
+    "All eight infrastructure gallery images load",
+    "WCAG A/AA automated accessibility checks pass on overview, infrastructure and evidence",
     "390px mobile navigation closes on selection without page overflow"
   ],
   "documentation_assets_sha256": {
-    "index.html": "84376dcf95e280d84c98f16e1c30b7c1897e6add6b2590188731c0c02c6d371b",
-    "app.js": "97d340380c71c027c78009d6db09cc4cc9dd59abac29f43675f2107f9513bb71",
-    "style.css": "2d166766543e7894b18d11607681cfcb9254659b53a7405d8d1eb7ee5dfa6688",
-    "data.js": "a97ca9829901a8c8d4e4c6627fe87205300c6c53c16d7fcc5bd8c69e117d6627",
+    "index.html": "7587d5bce5910e27bdc5113ebeb614ae167d038c65722a25af2459d579bc1666",
+    "app.js": "34be10a92ac4a09bc3c75a79f866e883aa8e162f65b8762444405dc84e42f742",
+    "style.css": "918842dbbaba89af7f16732f6d317d271f720104a1b60b5d885ad83dea1eca67",
+    "data.js": "b82fc354d5c44a13198d1ce48f84ca5fa9c681752b430a9d894e2ba2addf27b2",
     "release-evidence.json": "04edbe791134f8173de9bc6b9dc3f3f6f0dab66b36f628e434e00e17fb92c62d"
   },
   "not_checked": [

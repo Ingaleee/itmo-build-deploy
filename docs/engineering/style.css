@@ -1071,14 +1071,6 @@ dialog::backdrop {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.product-preview {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 30px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
 @media (max-width: 600px) {
   .release-panel {
     padding: 24px 20px;

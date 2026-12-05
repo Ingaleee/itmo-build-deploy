@@ -57,5 +57,5 @@ http
     }
   })
   .listen(3475, "127.0.0.1", () =>
-    console.log("MESH handbook: http://127.0.0.1:3475/docs/engineering/"),
+    console.log("DevOps handbook: http://127.0.0.1:3475/docs/engineering/"),
   );

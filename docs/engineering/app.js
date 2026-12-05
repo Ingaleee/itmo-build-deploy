@@ -51,8 +51,8 @@
       id: "gallery",
       label: "Галерея",
       eyebrow: "10 / Работающая система",
-      title: "Результат виден в интерфейсе",
-      lead: "Реальные снимки приложения, CI, наблюдаемости и Kubernetes. Каждое изображение относится к названному окружению; техническая приёмка приведена отдельно.",
+      title: "Инфраструктура в работе",
+      lead: "Сохранённые экраны CI, Registry, виртуализации и наблюдаемости. У каждого снимка указан контекст; итоговые результаты выпуска доступны в протоколах.",
     },
   ];
   pages.forEach((page, index) => {
@@ -86,7 +86,7 @@
       append(
         panel,
         element("span", "release-kicker", "ПРИНЯТЫЙ ВЫПУСК / " + release.version),
-        element("h2", "", "Изменение проходит путь до работающего приложения"),
+        element("h2", "", "От git push до проверенного состояния среды"),
         element(
           "p",
           "",
@@ -107,14 +107,12 @@
       panel.append(actions);
       section.append(panel);
       const stats = element("div", "stats");
-      const backendSummary = evidence
-        .find((item) => item.id === "backend")
-        ?.data?.checks?.find((check) => check.name === "rspec")?.summary;
-      const examples = backendSummary?.match(/(\d+) examples/)?.[1] || "—";
+      const publishedImages =
+        evidence.find((item) => item.id === "github-images")?.data?.images?.length || "—";
       for (const [number, label] of [
         [verifiedNodes, "Независимые Ubuntu ВМ"],
         [release.protocols, "Протокола принятого выпуска"],
-        [examples, "RSpec examples без ошибок"],
+        [publishedImages, "Проверенных runtime-образа"],
         ["SHA-256", "Идентичность артефакта"],
       ])
         append(
@@ -126,17 +124,13 @@
         element(
           "p",
           "note",
-          "Профиль исполнения: две независимые Ubuntu ВМ и выделенная среда сборки. Протоколы связаны с точной ревизией; эксплуатационные границы и восстановление описаны в разделе «Надёжность».",
+          "Provision → Configure → Build → Deploy → Observe. У каждого этапа есть владелец, конфигурация и критерий завершения. Сборка и двухмашинная среда работают последовательно.",
         ),
       );
     }
-    if (page.id === "product") {
-      const image = element("img", "product-preview");
-      image.src = "../screenshots/home-redesign/first-screen-desktop.png";
-      image.alt = "MESH: каталог проектов и авторов, сохранённый продуктовый интерфейс";
-      section.append(image);
+    if (page.id === "infrastructure") {
+      section.append(makeDiagram());
     }
-    if (page.id === "architecture") section.append(makeDiagram());
     if (page.blocks) {
       const blocks = element("div", "blocks");
       page.blocks.forEach((block) =>
@@ -255,7 +249,7 @@
       list = element("div", "evidence-list");
     const groups = {
       all: "Все результаты",
-      application: "Приложение",
+      application: "Runtime-проверки",
       delivery: "Поставка",
       cluster: "Две ВМ",
       reliability: "Надёжность",
@@ -332,16 +326,16 @@
       body = element("div", "topology");
     const maps = {
       app: {
-        label: "Приложение",
+        label: "Runtime",
         caption:
-          "Сплошные линии — основной запрос. Пунктир — фоновые процессы и телеметрия. Выберите компонент для деталей.",
+          "Связи контейнерной нагрузки: вход, вычисления, данные и телеметрия. Компоненты раскрывают инфраструктурные обязанности.",
         nodes: [
           [
-            "Браузер",
-            "Пользовательский путь",
+            "HTTPS client",
+            "Проверка входа",
             15,
             140,
-            "Клиент не обращается к БД напрямую. Сессия и CSRF проверяются API; Next.js отображает состояние.",
+            "Приёмка проверяет TLS chain и hostname, ожидаемую версию, доступность маршрута и сохранность данных через реальный HTTP-вход.",
           ],
           [
             "Edge / Ingress",
@@ -351,18 +345,18 @@
             "Caddy в Compose, Ingress в k3d или HTTPS edge на двух узлах направляет запросы в web и API. Внешние порты стендов привязаны к loopback.",
           ],
           [
-            "Next.js",
-            "Интерфейс",
+            "Web workload",
+            "Отдельный image",
             405,
             25,
-            "Веб-приложение использует типы OpenAPI. Runtime-образ строится отдельно от API.",
+            "Runtime-образ frontend строится отдельно, публикуется по digest и содержит /release.json с версией и source SHA. Readiness использует лёгкий endpoint.",
           ],
           [
-            "Rails API",
-            "Контракт и доступ",
+            "API workload",
+            "2 replicas / probes",
             405,
             140,
-            "API владеет авторизацией, сессией, CSRF и бизнес-операциями. Состояние и материалы вынесены из процесса.",
+            "Две API-реплики с readiness и liveness, non-root runtime и общим NFS PVC. Состояние вынесено в PostgreSQL; placement учитывает pod-template-hash при rolling update.",
           ],
           [
             "Worker / dispatcher",
@@ -379,11 +373,11 @@
             "Основная база, очередь и данные симулятора разделены логически. Migration role владеет схемой; runtime role ограничена операциями с данными.",
           ],
           [
-            "Private files",
-            "Материалы проекта",
+            "NFS / RWX",
+            "Общий persistent volume",
             640,
             265,
-            "Отдельный persistent volume. Пересоздание API не должно удалять материалы; backup и размещение хранилища рассматриваются отдельно.",
+            "Ansible настраивает NFS export VM1 для двух guest IP с root_squash. Файл доступен с обеих API-реплик и сохраняется после замены пода.",
           ],
           [
             "Observability",
@@ -449,7 +443,7 @@
             "HTTP · state · alert",
             640,
             265,
-            "Проверяются HTTPS, сессия, сохранённый проект после замены pod, доставка логов и алерт с восстановлением.",
+            "Проверяются HTTPS, сохранность прежней записи БД и общего файла после обновления и замены pod, доставка логов и алерт с восстановлением.",
           ],
         ],
         edges: [
@@ -501,7 +495,7 @@
             "Prometheus обнаруживает node-exporter обоих гостей и сохраняет node label. Приёмка 0.2.3 подтвердила CPU, RAM, корневой диск и состояние K8s, 9 панелей Grafana, Loki marker, firing/active alert и восстановление API.",
           ],
           [
-            "MESH / shared NFS",
+            "Workloads / NFS",
             "Две API replica / RWX",
             805,
             255,
@@ -613,7 +607,7 @@
       body,
       caption,
     );
-    draw("app");
+    draw("cluster");
     return wrapper;
   }
   function showPage(id) {
@@ -630,8 +624,8 @@
     $("search").value = "";
     document.querySelector(".sidebar").classList.remove("open");
     $("menu").setAttribute("aria-expanded", "false");
-    window.scrollTo(0, 0);
-    document.title = target.label + " · MESH Engineering";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    document.title = target.label + " · DevOps Engineering";
   }
   window.addEventListener("hashchange", () => showPage(location.hash.slice(1)));
   showPage(location.hash.slice(1));

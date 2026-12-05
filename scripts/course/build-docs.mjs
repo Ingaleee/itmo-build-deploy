@@ -208,31 +208,6 @@ for (const [id, title, group, summary] of [
 const screenshots = [];
 for (const [image, title, caption] of [
   [
-    "../screenshots/home-redesign/first-screen-desktop.png",
-    "Каталог проектов",
-    "Продуктовый интерфейс исходного приложения. Сохранённый экран, отдельно от инфраструктурной приёмки 0.2.3.",
-  ],
-  [
-    "../screenshots/project-redesign/first-screen-desktop.png",
-    "Бриф и проект",
-    "Карточка проекта и условия задачи. Сохранённый продуктовый экран исходного приложения.",
-  ],
-  [
-    "../screenshots/proposal-redesign/proposal-desktop.png",
-    "Предложение автора",
-    "Подход, условия и материалы предложения. Сохранённый продуктовый экран.",
-  ],
-  [
-    "../screenshots/workspace-redesign/workspace-desktop.png",
-    "Рабочее пространство",
-    "Версии результата, приватные материалы, отзывы и зафиксированные условия. Сохранённый продуктовый экран.",
-  ],
-  [
-    "../course/screenshots/kubernetes-project.png",
-    "MESH через Kubernetes HTTPS",
-    "Ранее принятая одноузловая поставка k3d. Двухмашинная приёмка 0.2.3 хранится в протоколах выпуска.",
-  ],
-  [
     "../course/screenshots/grafana-dashboard.png",
     "Grafana: метрики и логи",
     "Ранее сохранённое наблюдение приложения; результаты двухмашинного контура приведены отдельно.",
@@ -289,7 +264,7 @@ await writeFile(
 );
 
 const document = [
-  "# MESH · Архитектура, поставка и эксплуатация",
+  "# DevOps Engineering · Инфраструктура, поставка и эксплуатация",
   "",
   handbook.subtitle,
   "",
@@ -297,7 +272,7 @@ const document = [
   "",
   `[Интерактивное руководство](index.html) · [Runbook](../course/RUNBOOK.md) · [Протоколы](release-evidence.json) · [Релиз](${release.url})`,
   "",
-  "![MESH Platform Engineering](assets/platform-overview.svg)",
+  "![Build & Deploy Engineering](assets/platform-overview.svg)",
   "",
 ];
 for (const section of handbook.sections) {
