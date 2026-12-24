@@ -28,6 +28,7 @@ worker и dispatcher. Оно позволяет проверять реальн�
 | ------------------------- | ------------------------------------------------ | ----------------------------------------- | -------------------------------------------------------- |
 | Две Ubuntu ВМ · KVM · K3s | Terraform · Ansible · GitHub Actions · GitLab CI | Полный commit SHA + OCI revision + digest | HTTPS · данные · метрики · логи · алерт · восстановление |
 
+[Отчёт о поставке и эксплуатации 0.2.3](docs/course/FINAL_REPORT.md) ·
 [Принятый выпуск 0.2.3](https://github.com/Ingaleee/itmo-build-deploy/releases/tag/v0.2.3) ·
 [GitHub CI](https://github.com/Ingaleee/itmo-build-deploy/actions/runs/47430602301) ·
 [GitLab CI](https://gitlab.com/Ingaleee/itmo-build-deploy/-/pipelines/3155601002) ·
